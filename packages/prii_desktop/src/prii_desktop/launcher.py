@@ -38,6 +38,7 @@ from pathlib import Path
 
 from .appserver import make_desktop_app
 from .config import DesktopConfig
+from .menus import MenuController, install_native_menus, pywebview_menu
 from .launchpad import (
     DesktopBridge,
     Session,
@@ -46,6 +47,7 @@ from .launchpad import (
     launchpad_spec,
     render_launchpad_html,
     route_from_argv,
+    scrub_managed_environment,
     session_url,
     should_show,
     stored_session,
@@ -95,7 +97,7 @@ def _pid_alive(pid: int) -> bool:
 
         process_query_limited_information = 0x1000
         still_active = 259
-        kernel32 = ctypes.windll.kernel32
+        kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
         handle = kernel32.OpenProcess(
             process_query_limited_information,
             False,
@@ -142,17 +144,31 @@ def running_instance_base(lock_file: Path) -> str | None:
     return None
 
 
-def write_lock(lock_file: Path, base: str, health_url: str) -> None:
+def write_lock(
+    lock_file: Path, base: str, health_url: str, mode: str | None = None
+) -> None:
     payload = json.dumps(
         {
             "pid": os.getpid(),
             "base": base,
             "health": health_url,
             "born": time.time(),
+            # The Launch Pad access mode of the running session, so a second
+            # start can say what it is attaching to. Never a credential.
+            "mode": mode,
         }
     )
     with contextlib.suppress(Exception):
         lock_file.write_text(payload, encoding="utf-8")
+
+
+def running_instance_mode(lock_file: Path) -> str | None:
+    """The access mode a running instance recorded, if any."""
+    try:
+        mode = json.loads(lock_file.read_text(encoding="utf-8")).get("mode")
+    except Exception:  # noqa: BLE001 - absent or invalid lock
+        return None
+    return mode if mode in ("guest", "operator") else None
 
 
 def clear_lock(lock_file: Path) -> None:
@@ -170,6 +186,12 @@ def restart_process(
     ]
     clean_args.extend(extra)
 
+    # The next process starts from the shell's environment, not this session's:
+    # a Launch Pad write credential or secret must not survive into it. The copy
+    # leaves this process's own environment (which its Guest guard reads per
+    # request) untouched until the exec replaces it.
+    environment = dict(scrub_managed_environment(dict(os.environ)))
+
     def restart() -> None:
         time.sleep(0.25)
         clear_lock(lock_file)
@@ -177,7 +199,7 @@ def restart_process(
             exec_args = [sys.executable, *clean_args]
         else:
             exec_args = [sys.executable, sys.argv[0], *clean_args]
-        os.execv(sys.executable, exec_args)
+        os.execve(sys.executable, exec_args, environment)
 
     threading.Thread(target=restart, name="app-restart", daemon=True).start()
 
@@ -215,16 +237,17 @@ def start_server(config: DesktopConfig, port: int):
         log_level="warning",
     )
     server = uvicorn.Server(uvicorn_config)
-    server.startup_error = None
+    # Diagnostics read back by wait_healthy(); uvicorn.Server has no such fields.
+    server.startup_error = None  # type: ignore[attr-defined]
 
     def run() -> None:
         try:
             server.run()
         except (Exception, SystemExit) as exc:  # surfaced by wait_healthy
-            server.startup_error = exc
+            server.startup_error = exc  # type: ignore[attr-defined]
 
     thread = threading.Thread(target=run, name="uvicorn", daemon=True)
-    server.thread = thread
+    server.thread = thread  # type: ignore[attr-defined]
     thread.start()
     return server
 
@@ -362,7 +385,12 @@ def start_app(
         base = f"http://127.0.0.1:{port}"
         url = _session_target(config, base, argv, session)
         bridge.set_app_url(url)
-        write_lock(lock_file, base, base + config.health_path)
+        write_lock(
+            lock_file,
+            base,
+            base + config.health_path,
+            session.mode if session is not None else None,
+        )
         server = start_server(config, port)
         runtime["server"] = server
         wait_healthy(base + config.health_path, server=server)
@@ -400,6 +428,46 @@ def _session_target(
     return session_url(base, session.start_route, query)
 
 
+def _install_menus(
+    config: DesktopConfig,
+    spec,
+    bridge: DesktopBridge,
+    window,
+    lock_file: Path,
+    argv: list[str],
+    holder: dict[str, MenuController],
+) -> list:
+    """Build the menu bar and the macOS-only Dock and right-click menus.
+
+    Menus are a convenience: any failure here is written to the launcher log and
+    leaves the window exactly as it was before menus existed.
+    """
+
+    def note(message: str) -> None:
+        log(message)
+        _record_failure(config, message)
+
+    try:
+        controller = MenuController(
+            config,
+            spec,
+            window=lambda: window,
+            app_url=lambda: bridge.app_url,
+            open_setup=bridge.open_setup,
+            open_launchpad=bridge.open_launchpad if spec is not None else None,
+            restart=lambda: restart_process(lock_file, argv),
+            record=note,
+        )
+        holder["controller"] = controller
+        controller.native = install_native_menus(controller, note)
+        controller.watch_window(window, context_menu=controller.native is not None)
+        return pywebview_menu(controller.menu_bar(), controller.run)
+    except Exception as exc:  # noqa: BLE001
+        holder.pop("controller", None)
+        note(f"menu: not installed: {type(exc).__name__}: {exc}")
+        return []
+
+
 def _run_window(config: DesktopConfig, lock_file: Path, argv: list[str]) -> None:
     """Run first-launch setup, the Launch Pad, and the producer in one window."""
     import webview
@@ -409,8 +477,16 @@ def _run_window(config: DesktopConfig, lock_file: Path, argv: list[str]) -> None
         or "--setup" in argv
         or "--repair" in argv
     )
-    spec = launchpad_spec(config)
-    show_pad = should_show(config, argv)
+    declaration_error: str | None = None
+    try:
+        spec = launchpad_spec(config)
+        show_pad = should_show(config, argv)
+    except ValueError as exc:
+        # A broken declaration is a producer bug, not a missing pywebview: say so
+        # in the window instead of falling back to the browser.
+        spec, show_pad = None, False
+        declaration_error = invalid_declaration_message(exc)
+    menu_holder: dict[str, MenuController] = {}
     bridge = DesktopBridge(
         config,
         argv=argv,
@@ -418,6 +494,7 @@ def _run_window(config: DesktopConfig, lock_file: Path, argv: list[str]) -> None
         reopen_launchpad=(
             (lambda: reopen_launchpad(lock_file, argv)) if spec is not None else None
         ),
+        menus=lambda: menu_holder.get("controller"),
     )
     if show_pad:
         bridge.await_launch()
@@ -437,6 +514,7 @@ def _run_window(config: DesktopConfig, lock_file: Path, argv: list[str]) -> None
         min_size=(760, 560),
     )
     bridge.bind_window(window)
+    menu_bar = _install_menus(config, spec, bridge, window, lock_file, argv, menu_holder)
     runtime: dict[str, object] = {}
     window_closed = threading.Event()
 
@@ -448,6 +526,17 @@ def _run_window(config: DesktopConfig, lock_file: Path, argv: list[str]) -> None
     window.events.closed += on_closed
 
     def on_ready() -> None:
+        if declaration_error is not None:
+            log(declaration_error)
+            window.load_html(
+                _error_html(
+                    config.app_title,
+                    declaration_error,
+                    config.brand_accent_strong,
+                    log_path=_record_failure(config, declaration_error),
+                )
+            )
+            return
         if show_setup:
             bridge.completed.wait()
             if window_closed.is_set():
@@ -466,11 +555,18 @@ def _run_window(config: DesktopConfig, lock_file: Path, argv: list[str]) -> None
                 session.start_route = requested
         start_app(config, lock_file, bridge, window, argv, runtime, session)
 
-    webview.start(on_ready)
+    webview.start(on_ready, menu=menu_bar)
     server = runtime.get("server")
     if server is not None:
         finish(server, lock_file)
     clear_lock(lock_file)
+
+
+def invalid_declaration_message(exc: Exception) -> str:
+    return (
+        f"The Launch Pad declaration (LAUNCHPAD in desktop/config.py) is invalid: "
+        f"{exc}. Check it with: python -m prii_desktop launchpad --check"
+    )
 
 
 def _block_until_interrupt(server, lock_file: Path) -> None:
@@ -501,6 +597,16 @@ def launch(config: DesktopConfig, argv: list[str] | None = None) -> None:
 
             target = display_url(existing, argv)
             log(f"{config.app_title} is already running; opening {target}")
+            mode = running_instance_mode(lock_file)
+            if mode == "operator":
+                log(
+                    "The running session is in Operator mode. Its write credential "
+                    "stays with the original window, so changes made from the "
+                    "browser are refused; use that window, or close it and start "
+                    "again."
+                )
+            elif mode == "guest":
+                log("The running session is a read-only Guest session.")
             webbrowser.open(target)
             return
 
@@ -511,6 +617,10 @@ def launch(config: DesktopConfig, argv: list[str] | None = None) -> None:
         except Exception as exc:  # noqa: BLE001 - fall back to browser
             log(f"pywebview unavailable ({exc}); opening the default browser.")
 
+    try:
+        launchpad_spec(config)
+    except ValueError as exc:
+        raise SystemExit(invalid_declaration_message(exc)) from exc
     apply_environment(config)
     port = free_port()
     base = f"http://127.0.0.1:{port}"
@@ -526,7 +636,12 @@ def launch(config: DesktopConfig, argv: list[str] | None = None) -> None:
         elif query:
             url = session_url(url, "/", query)
     if not (args & {"--smoke", "--no-window"}):
-        write_lock(lock_file, base, base + config.health_path)
+        write_lock(
+            lock_file,
+            base,
+            base + config.health_path,
+            headless[1].mode if headless is not None else None,
+        )
     server = start_server(config, port)
 
     if "--smoke" in args:
