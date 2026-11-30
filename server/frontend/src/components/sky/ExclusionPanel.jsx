@@ -7,6 +7,7 @@ import { BLIND_SPOTS, PRINCIPLE, receiptFileName, receiptJson } from '@/sky/excl
 import { runExclusion } from '@/sky/exclusion/runExclusion';
 import { MAX_FILE_CHARACTERS } from '@/sky/exclusion/aircraftTracks';
 import { ALTITUDE_RINGS, CARDINALS, CHART_RADIUS } from '@/sky/skyChart';
+import { Field, Input, Mono, Select } from './fields';
 import { button, degrees, field, isoOf } from './format';
 
 // "Rule out the ordinary" (Phase 6, P6-C; TWIN-118, FDX-032..040): a reported sight line, checked against the Sun, Moon,
@@ -27,32 +28,6 @@ function readFileText(file) {
     reader.readAsText(file);
   });
 }
-
-function Field({ id, label, hint, error, children }) {
-  return (
-    <div className="text-sm">
-      <label htmlFor={id} className="block">{label}</label>
-      {children}
-      {hint ? <p id={`${id}-hint`} className="mt-0.5 text-xs text-muted-foreground">{hint}</p> : null}
-      {error ? <p id={`${id}-error`} role="alert" className="mt-0.5 text-xs text-destructive">{error}</p> : null}
-    </div>
-  );
-}
-
-function Input({ id, error, hint, ...rest }) {
-  const described = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(' ') || undefined;
-  return <input id={id} className={field} aria-invalid={error ? 'true' : undefined} aria-describedby={described} {...rest} />;
-}
-
-function Select({ id, error, options, ...rest }) {
-  return (
-    <select id={id} className={field} aria-invalid={error ? 'true' : undefined} aria-describedby={error ? `${id}-error` : undefined} {...rest}>
-      {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
-    </select>
-  );
-}
-
-const Mono = ({ children, ...rest }) => <span className="font-mono" {...rest}>{children}</span>;
 
 function Overlay({ geometry, observation, candidates }) {
   const { sightline, objects, below, unavailable, horizon } = geometry;

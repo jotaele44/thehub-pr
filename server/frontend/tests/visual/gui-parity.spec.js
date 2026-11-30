@@ -1206,6 +1206,91 @@ test.describe('sky workspace', () => {
     expect(requests.filter((r) => /tracks\.csv|sky-exclusion/.test(r.url))).toEqual([]);
   });
 
+  test('checks a line of sight over terrain: refuses a form with a gap, says CLEAR and OBSTRUCTED with the ground it read, refuses terrain it cannot read, and downloads a record that sends nothing', async ({ page }) => {
+    test.setTimeout(120000);
+    const requests = [];
+    page.on('request', (request) => requests.push({ url: request.url(), method: request.method() }));
+    await page.clock.install({ time: new Date('2026-11-04T09:00:00Z') });
+    await mockApi(page);
+    await mockSwpc(page);
+    await mockCelesTrak(page);
+    await mockCudem(page);
+    await page.goto('/skywatcher?view=sky&t=2026-11-04T09:30:42Z', { waitUntil: 'networkidle' });
+    const panel = page.locator('[data-sky-los]');
+    await expect(panel).toBeVisible();
+    await expect(panel.locator('[data-los-note]')).toContainText('CLEAR here is not the same as visible');
+    await expect(panel.locator('[data-los-note]')).toContainText('Nothing you type here is stored, sent anywhere or made a case');
+
+    // An empty form is refused at the first field that decides the answer, in words, and gives no verdict.
+    const check = panel.getByRole('button', { name: 'Check the line' });
+    await check.click();
+    await expect(panel.getByText('The first place\'s latitude is required.')).toBeVisible();
+    await expect(panel.getByLabel('First place: latitude (° north)')).toBeFocused();
+    await expect(panel.locator('[data-testid="los-state"]')).toHaveCount(0);
+
+    // The first place from the observer above; its height is not copied, so the form still refuses until it is said what it is measured from.
+    await panel.getByRole('button', { name: 'Start the first place from the observer above' }).click();
+    await expect(panel.getByLabel('First place: latitude (° north)')).not.toHaveValue('');
+    await expect(panel.getByLabel('First place: height (m)')).toHaveValue('');
+    await panel.getByLabel('First place: latitude (° north)').fill('18.4663');
+    await panel.getByLabel('First place: longitude (° east)').fill('-66.1057');
+    await panel.getByLabel('First place: height (m)').fill('10');
+    await check.click();
+    await expect(panel.getByText(/Say whether the first place's height is above the ground/)).toBeVisible();
+    await panel.getByLabel('First place: height measured from').selectOption('AGL');
+    await panel.getByLabel('Second place: latitude (° north)').fill('18.4663');
+    await panel.getByLabel('Second place: longitude (° east)').fill('-65.9873');
+    await panel.getByLabel('Second place: height (m)').fill('10');
+    await panel.getByLabel('Second place: height measured from').selectOption('AGL');
+
+    // About 12 km over level ground at 10 m: the Earth's curve leaves the line clear.
+    await check.click();
+    await expect(panel.locator('[data-testid="los-state"]')).toHaveText('CLEAR', { timeout: 30000 });
+    await expect(panel.locator('[data-testid="los-headline"]')).toContainText('not the same as visible');
+    await expect(panel.locator('[data-testid="los-places"]')).toContainText('above the ground, which is');
+    await expect(panel.locator('[data-los-chart] svg')).toBeVisible();
+    await expect(panel.locator('[data-los-blocked]')).toHaveCount(0);
+    await expect(panel.locator('[data-los-table] summary')).toContainText('samples');
+    await expect(panel.locator('[data-testid="los-terrain"]')).toContainText('PRVD02');
+
+    // About 30 km over the same ground: past the sum of the two horizons, the curve rises into the line.
+    await panel.getByLabel('Second place: longitude (° east)').fill('-65.8227');
+    await check.click();
+    await expect(panel.locator('[data-testid="los-state"]')).toHaveText('OBSTRUCTED', { timeout: 30000 });
+    await expect(panel.locator('[data-testid="los-headline"]')).toContainText('The ground rises into the line');
+    await expect(panel.locator('[data-los-blocked]')).toBeVisible();
+    await panel.screenshot({ path: process.env.LOS_SCREENSHOT ?? 'test-results/los-panel.png' });
+
+    // A place beyond CUDEM is a refusal with the reason, never a verdict.
+    await panel.getByLabel('Second place: longitude (° east)').fill('-65.2');
+    await check.click();
+    await expect(panel.getByRole('alert')).toContainText('The terrain could not be read');
+    await expect(panel.getByRole('alert')).toContainText('outside the CUDEM coverage');
+    await expect(panel.locator('[data-testid="los-state"]')).toHaveCount(0);
+
+    // The record downloads under its own name, says what it is, and its digest is the one on the page.
+    await panel.getByLabel('Second place: longitude (° east)').fill('-65.9873');
+    await check.click();
+    await expect(panel.locator('[data-testid="los-state"]')).toHaveText('CLEAR', { timeout: 30000 });
+    const [download] = await Promise.all([page.waitForEvent('download'), panel.getByRole('button', { name: 'Download the record (JSON)' }).click()]);
+    expect(download.suggestedFilename()).toMatch(/^sky-line-of-sight-\d{8}T\d{6}Z-[0-9a-f]{12}\.json$/);
+    const record = JSON.parse(readFileSync(await download.path(), 'utf8'));
+    expect(record).toMatchObject({ contract: 'sky-line-of-sight-record-v1', certification: { status: 'NOT_CERTIFIED' }, result: { state: 'CLEAR' } });
+    expect(record.terrain.datum).toMatch(/PRVD02/);
+    expect(JSON.stringify(record)).not.toMatch(/anomal|UFO|UAP|extraterrestrial|unexplained/i);
+    await expect(panel.locator('[data-testid="los-digest"]')).toHaveText(record.contentDigest);
+
+    // Nothing typed here left the browser: the only requests beyond the app's own are reads of NOAA's tiles and the other Sky products, none carrying the form.
+    const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
+    const READ_HOSTS = new Set(['services.swpc.noaa.gov', 'celestrak.org', 'noaa-nos-coastal-lidar-pds.s3.amazonaws.com']);
+    const hostOf = (url) => new URL(url).hostname;
+    const outside = requests.filter((r) => !LOCAL_HOSTS.has(hostOf(r.url)));
+    expect(outside.some((r) => hostOf(r.url) === 'noaa-nos-coastal-lidar-pds.s3.amazonaws.com')).toBe(true);
+    expect(outside.filter((r) => r.method !== 'GET' || !READ_HOSTS.has(hostOf(r.url)))).toEqual([]);
+    expect(requests.filter((r) => r.method !== 'GET' && !new URL(r.url).pathname.startsWith('/api/'))).toEqual([]);
+    expect(requests.filter((r) => /18\.4663|65\.9873|sky-line-of-sight/.test(r.url))).toEqual([]);
+  });
+
   test('refuses an observer it cannot compute for, in words, with no readout', async ({ page }) => {
     await mockApi(page);
     await mockSwpc(page);

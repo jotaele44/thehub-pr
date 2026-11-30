@@ -11,6 +11,8 @@ import { loadSatelliteElements } from '../sky/satelliteElements';
 import { lookAt } from '../sky/satellites';
 import { computeHorizon, destination, elevationAngle, radiusOfCurvature, DEFAULT_REFRACTION_K } from '../sky/exclusion/horizon';
 import { lineOfSight } from '../sky/exclusion/lineOfSight';
+import { EMPTY_LINE_DRAFT } from '../sky/exclusion/lineOfSightForm';
+import { runLineOfSight } from '../sky/exclusion/runLineOfSight';
 import { terrainFromCudem } from '../sky/exclusion/terrain';
 
 const runLive = process.env.GIS_LIVE_PROVIDER_TESTS === '1';
@@ -201,6 +203,57 @@ live('live authoritative GIS providers', () => {
     expect(disagreements).toBe(0);
     expect(compared).toBeGreaterThan(250);
     expect(obstructed).toBeGreaterThan(20);
+  }, 240000);
+
+  it('the line-of-sight tool reads real CUDEM between two places and its answers hold on real ground: reciprocal, the same for a height above the ground or above the datum, never clear where data is missing', async () => {
+    // Not a truth test either. It checks what must hold whatever the ground is: the run is the same looking back, a height above
+    // the ground and the same height above the datum are the same line, CLEAR means every sample had data, UNKNOWN means some had none.
+    const draft = (from, to, basis = 'AGL', heights = [2, 10]) => ({
+      ...EMPTY_LINE_DRAFT,
+      fromLat: String(from.lat), fromLon: String(from.lon), fromHeight: String(heights[0]), fromBasis: basis,
+      toLat: String(to.lat), toLon: String(to.lon), toHeight: String(heights[1]), toBasis: basis,
+    });
+    const summit = { lat: 18.172281, lon: -66.5916862 };
+    const sanJuan = { lat: 18.4663, lon: -66.1057 };
+    const out = await runLineOfSight({ draft: draft(summit, sanJuan) });
+    if (!out.ok && out.field === null) {
+      console.log('GIS_LIVE_UNAVAILABLE', JSON.stringify({ sourceId: CUDEM_PR.sourceId, place: 'line of sight tool', error: out.message }));
+      return;
+    }
+    expect(out.ok).toBe(true);
+    const back = await runLineOfSight({ draft: draft(sanJuan, summit, 'AGL', [10, 2]) });
+    expect(back.ok).toBe(true);
+    const asDatum = await runLineOfSight({
+      draft: draft(summit, sanJuan, 'DATUM', [out.resolved.from.heightAboveDatumMetres, out.resolved.to.heightAboveDatumMetres]),
+    });
+    expect(asDatum.ok).toBe(true);
+    const receipts = {};
+    for (const [name, run] of Object.entries({ out, back, asDatum })) {
+      const { result } = run;
+      if (result.state === 'CLEAR') expect(result.samplesWithoutData).toBe(0);
+      if (result.state === 'UNKNOWN') expect(result.samplesWithoutData).toBeGreaterThan(0);
+      expect(run.terrain.tilesRead.length).toBeGreaterThan(0);
+      expect(run.record.contentDigest).toMatch(/^[0-9a-f]{64}$/);
+      receipts[name] = { state: result.state, distanceKm: Math.round(result.distanceMetres / 100) / 10, minClearance: result.minClearanceMetres === null ? null : Math.round(result.minClearanceMetres * 10) / 10, withoutData: result.samplesWithoutData };
+    }
+    // Puerto Rico's highest point and the capital's coast, on the datum
+    expect(out.resolved.from.groundMetres).toBeGreaterThan(1100);
+    expect(out.resolved.from.groundMetres).toBeLessThan(1400);
+    expect(out.resolved.to.groundMetres).toBeGreaterThan(-5);
+    expect(out.resolved.to.groundMetres).toBeLessThan(80);
+    // looking back is the same line: the same state and, to the engine's own sampling, the same clearance
+    expect(back.result.state).toBe(out.result.state);
+    // (the engine's distance is on a sphere of the local radius of curvature: looking back differs by metres at most, 2.5 m over 100 km)
+    expect(Math.abs(back.result.distanceMetres - out.result.distanceMetres)).toBeLessThan(5);
+    if (out.result.minClearanceMetres !== null) expect(Math.abs(back.result.minClearanceMetres - out.result.minClearanceMetres)).toBeLessThan(2);
+    // a height above the ground and that height plus the ground, above the datum, are one line
+    expect(asDatum.result.state).toBe(out.result.state);
+    expect(asDatum.result.minClearanceMetres).toBeCloseTo(out.result.minClearanceMetres ?? 0, 6);
+    // a place at sea beyond CUDEM's bathymetry has no ground to add a height to: refused at that height, not read as zero
+    const offshore = await runLineOfSight({ draft: draft(sanJuan, { lat: 18.75, lon: -66.1 }) });
+    if (!offshore.ok) expect(offshore.field).toBe('toHeight');
+    else if (offshore.result.state === 'CLEAR') expect(offshore.result.samplesWithoutData).toBe(0);
+    console.log('GIS_LIVE_LINE_OF_SIGHT', JSON.stringify({ sourceId: CUDEM_PR.sourceId, receipts, offshore: offshore.ok ? offshore.result.state : `refused at ${offshore.field}` }));
   }, 240000);
 
   it('NOAA NGS GEOID18 (PROJ mirror) agrees with NGS\'s own geoid service across Puerto Rico and the USVI', async () => {
