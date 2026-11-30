@@ -100,7 +100,8 @@ def _template_change(repo: Path) -> None:
     (repo / ".github/workflows/codeql.yml").write_text("name: CodeQL\n# bumped\n")
 
 
-def _run(repo: Path, *, token: str = "", open_pr: str = "", gh_fail: bool = False):
+def _run(repo: Path, *, token: str = "", open_pr: str = "", gh_fail: bool = False,
+         sync_branch: str = ""):
     bin_dir = repo.parent / "bin"
     bin_dir.mkdir(exist_ok=True)
     gh = bin_dir / "gh"
@@ -119,15 +120,23 @@ def _run(repo: Path, *, token: str = "", open_pr: str = "", gh_fail: bool = Fals
         "GH_FAIL": "1" if gh_fail else "0",
         # Never the runner's own job summary when the suite runs in Actions.
         "GITHUB_STEP_SUMMARY": str(repo.parent / "summary.md"),
+        "RESULT_FILE": str(repo.parent / "outcome"),
     })
+    if sync_branch:
+        env["SYNC_BRANCH"] = sync_branch
     result = subprocess.run(["bash", str(SCRIPT)], cwd=repo, env=env,
                             text=True, capture_output=True, check=False)
     calls = log.read_text().splitlines() if log.exists() else []
     return result, calls
 
 
-def _remote_branch(repo: Path) -> str:
-    return _git(repo, "ls-remote", "origin", f"refs/heads/{BRANCH}").strip()
+def _remote_branch(repo: Path, branch: str = BRANCH) -> str:
+    return _git(repo, "ls-remote", "origin", f"refs/heads/{branch}").strip()
+
+
+def _outcome(repo: Path) -> str:
+    path = repo.parent / "outcome"
+    return path.read_text().strip() if path.exists() else ""
 
 
 def _refuse_pushes(repo: Path) -> None:
@@ -146,6 +155,7 @@ def test_no_drift_without_token_does_nothing(producer: Path) -> None:
     result, calls = _run(producer)
     assert result.returncode == 0, result.stderr
     assert "already matches the canonical templates" in result.stdout
+    assert _outcome(producer) == "clean"
     assert calls == []
     assert _remote_branch(producer) == ""
 
@@ -156,6 +166,8 @@ def test_no_drift_with_token_still_runs_the_preflight(producer: Path) -> None:
     assert result.returncode == 1
     assert "dry-run push to example/example-pr was refused" in result.stdout
     assert PERMISSIONS in result.stdout
+    assert "SYNC_PAT" not in result.stdout
+    assert _outcome(producer) == "error"
     assert calls == []
 
 
@@ -179,6 +191,7 @@ def test_pin_only_change_opens_no_pr(producer: Path) -> None:
     result, calls = _run(producer, token="t")
     assert result.returncode == 0, result.stderr
     assert "only PRII_TEMPLATE_REF would change" in result.stdout
+    assert _outcome(producer) == "pin-only"
     assert _remote_branch(producer) == ""
     assert not any("-X " in call for call in calls)
     assert _git(producer, "rev-parse", "--abbrev-ref", "HEAD").strip() == "main"
@@ -213,7 +226,8 @@ def test_drift_without_token_is_a_dry_run(producer: Path) -> None:
     _template_change(producer)
     result, calls = _run(producer)
     assert result.returncode == 0, result.stderr
-    assert "dry run; no PR opened" in result.stdout
+    assert "needs a sync PR; this run has no write access to it (dry run)" in result.stdout
+    assert _outcome(producer) == "drift"
     assert calls == []
     assert _remote_branch(producer) == ""
 
@@ -228,6 +242,8 @@ def test_dry_run_with_drift_warns_and_writes_the_job_summary(producer: Path) -> 
     assert "example-pr: drift not propagated (dry run)" in text
     assert f"--template-ref {HUB_SHA}" in text
     assert "codeql.yml" in text
+    assert "Federation template sync needed" in text
+    assert "SYNC_PAT" not in text + result.stdout
     assert calls == []
 
 
@@ -247,6 +263,7 @@ def test_drift_opens_one_pr_on_the_standing_branch(producer: Path) -> None:
     assert "Do not push to it by hand" in create
     assert not any("-X PATCH" in c for c in calls)
     assert "Opened https://github.com/example/pr/new" in result.stdout
+    assert _outcome(producer) == "opened"
 
 
 def test_open_pr_is_force_updated_not_duplicated(producer: Path) -> None:
@@ -267,6 +284,7 @@ def test_open_pr_is_force_updated_not_duplicated(producer: Path) -> None:
     assert edit.startswith("api -X PATCH repos/example/example-pr/pulls/17 ")
     assert not any("-X POST" in c for c in calls)
     assert "Updated https://github.com/example/pr/17" in result.stdout
+    assert _outcome(producer) == "updated"
 
 
 def test_refused_real_push_names_the_workflows_permission(producer: Path) -> None:
@@ -285,21 +303,45 @@ def test_pull_request_api_failure_fails_the_job(producer: Path) -> None:
     assert result.returncode == 1
     assert "could not list example/example-pr pull requests" in result.stdout
     assert PERMISSIONS in result.stdout
+    assert _outcome(producer) == "error"
 
 
-def test_workflow_runs_the_script_from_the_producer_checkout() -> None:
+def test_sync_branch_override_names_the_standing_branch(producer: Path) -> None:
+    _template_change(producer)
+    result, calls = _run(producer, token="t", sync_branch="claude/sync-1")
+    assert result.returncode == 0, result.stderr
+    assert _remote_branch(producer, "claude/sync-1")
+    assert _remote_branch(producer) == ""
+    assert calls[0].startswith("api repos/example/example-pr/pulls?head=example:claude/sync-1&state=open")
+    (create,) = [c for c in calls if "-X POST" in c]
+    assert "head=claude/sync-1" in create
+
+
+def _targets_producers() -> list[str]:
+    targets = yaml.safe_load((ROOT / "federation-templates" / "targets.yaml").read_text(encoding="utf-8"))
+    return list(targets["_producers"])
+
+
+def test_workflow_classifies_every_producer_without_any_token() -> None:
     text = WORKFLOW.read_text(encoding="utf-8")
-    steps = yaml.safe_load(text)["jobs"]["propagate"]["steps"]
-    (step,) = [s for s in steps if "federation_template_sync_pr.sh" in s.get("run", "")]
-    assert step["run"] == 'bash "$GITHUB_WORKSPACE/thehub-pr/tools/federation_template_sync_pr.sh"'
-    assert step["working-directory"] == "${{ matrix.repo }}"
-    assert step["env"] == {
-        "REPO": "${{ matrix.repo }}",
-        "HUB_SHA": "${{ github.sha }}",
-        "GH_TOKEN": "${{ secrets.SYNC_PAT }}",
-    }
-    assert steps[-1] is step
-    render = [s for s in steps if "render_federation_templates.py" in s.get("run", "")]
-    assert len(render) == 1 and "--template-ref ${{ github.sha }}" in render[0]["run"]
+    doc = yaml.safe_load(text)
+    assert "SYNC_PAT" not in text and "secrets." not in text
+    assert doc["permissions"] == {"contents": "read", "issues": "write"}
+    triggers = doc[True] if True in doc else doc["on"]  # PyYAML reads the bare key `on` as True
+    assert "schedule" in triggers and "workflow_dispatch" in triggers
+    assert {"tools/federation_template_sync_pr.sh", "tools/federation_template_sync_issue.py"} <= set(
+        triggers["push"]["paths"])
+    (job,) = doc["jobs"].values()
+    assert "strategy" not in job
+    assert job["env"]["PRODUCERS"].split() == _targets_producers()
+    steps = job["steps"]
+    (classify,) = [s for s in steps if "federation_template_sync_pr.sh" in s.get("run", "")]
+    run = classify["run"]
+    assert 'GH_TOKEN=""' in run and 'RESULT_FILE="$outcome"' in run
+    assert '--template-ref "$GITHUB_SHA"' in run
+    assert 'git clone --quiet --depth 1 "https://github.com/jotaele44/$repo.git"' in run
+    assert 'echo "$repo error"' in run
+    (issue,) = [s for s in steps if "federation_template_sync_issue.py" in s.get("run", "")]
+    assert issue["env"] == {"GH_TOKEN": "${{ github.token }}"}
+    assert steps[-1] is issue
     assert "gh pr create" not in text
-    assert "github.run_id" not in text
