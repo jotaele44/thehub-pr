@@ -302,6 +302,7 @@ def system_language() -> str | None:
             )
             candidates.append(out.stdout.strip())
         except (OSError, subprocess.SubprocessError):
+            # The setting could not be read; the other sources still apply.
             pass
     elif os.name == "nt":
         try:
@@ -348,6 +349,7 @@ class Console:
         try:
             log_file.write_text("", encoding="utf-8")
         except OSError:
+            # No writable log: setup still runs, it just leaves no record.
             pass
 
     def say(self, text: str = "") -> None:
@@ -360,7 +362,8 @@ class Console:
             with self.log_file.open("a", encoding="utf-8") as fh:
                 fh.write(text + "\n")
         except OSError:
-            pass
+            # Logging is best-effort; a full disk must not stop setup.
+            return
 
     def tail(self, lines: int = 15) -> list[str]:
         try:
@@ -831,7 +834,8 @@ def open_url(url: str) -> None:
         else:
             subprocess.run(["xdg-open", url], capture_output=True, timeout=30)
     except (OSError, subprocess.SubprocessError):
-        pass
+        # Nothing could open it; the message already printed says what to do.
+        return
 
 
 def reset() -> None:
@@ -925,7 +929,9 @@ def main(argv: list[str] | None = None) -> int:
         try:
             stream.reconfigure(errors="replace")
         except (AttributeError, ValueError):
-            pass
+            # Not a reconfigurable text stream (redirected, or replaced by a
+            # test harness); its own encoding settings stay in force.
+            continue
 
     warnings: list[str] = []
     prefs = load_preferences(warn=warnings.append)
