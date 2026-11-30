@@ -18,6 +18,7 @@ import { bodyPosition, skyState } from '../astronomy.js';
 import { ELEMENT_POLICY, directionAt, elementAge } from '../satellites.js';
 import { aircraftLookAt, earthDipDegrees } from './aircraftExclusion.js';
 import { BODIES } from './celestialExclusion.js';
+import { alignmentDigest, windowCoverage } from './clockAlignment.js';
 import { terrainStatus } from './horizon.js';
 import { matchDirection, sightlineAt } from './observation.js';
 import { apparentElevation } from './refraction.js';
@@ -217,6 +218,8 @@ function collectNotChecked(satellites, aircraft, notRun, celestial, horizon) {
     else if (i.coverage.state !== 'COVERED') out.push({ category: 'aircraft', what: i.label ?? i.id, reason: 'PARTIAL_COVERAGE', message: `The track covers ${i.coverage.interpolatedSeconds} of ${i.coverage.windowSeconds} s of the window (${i.coverage.gapSeconds} s in gaps, ${i.coverage.outsideTrackSeconds} s outside the track). The rest of the window says nothing about this track.` });
   }
   if (!horizon) out.push({ category: 'terrain', what: 'the terrain horizon and line of sight', reason: notRun.terrain ?? 'No terrain horizon was used.' });
+  // Only set when other sources were added and the tracks file could not join their timeline: left out, and said so.
+  if (notRun.alignmentTracks) out.push({ category: 'alignment', what: 'the tracks file on the other-sources timeline', reason: notRun.alignmentTracks });
   return out;
 }
 
@@ -257,6 +260,12 @@ export async function buildExclusionReceipt({
   if (!(generatedAt instanceof Date) || Number.isNaN(generatedAt.getTime())) throw new RangeError('generatedAt must be a valid date.');
   const candidates = collectCandidates(celestial, satellites, aircraft);
   const notChecked = collectNotChecked(satellites, aircraft, notRun, celestial, horizon);
+  // The sources put on one timeline with the reported window, when the person added any: which of them has anything to say
+  // about the window, and the alignment's own digest. With none, the receipt's alignment is null, as it always was.
+  const alignmentSection = alignment ? {
+    contract: alignment.contract, mirrors: alignment.mirrors, counts: alignment.counts, sources: alignment.sources, gaps: alignment.gaps, warnings: alignment.warnings, notes: alignment.notes,
+    coverage: windowCoverage(alignment, { start: observation.window.start, end: observation.window.end }), digest: await alignmentDigest(alignment),
+  } : null;
   const terrainUnknown = candidates.filter((c) => c.terrain === 'UNKNOWN' || c.terrain === 'NOT_CHECKED').length;
   const body = JSON.parse(JSON.stringify({
     contract: EXCLUSION_RECEIPT_CONTRACT,
@@ -273,7 +282,7 @@ export async function buildExclusionReceipt({
     terrainNote: terrainUnknown > 0
       ? `${terrainUnknown} candidate${terrainUnknown === 1 ? ' was' : 's were'} not tested against terrain that is known (no terrain horizon was given, or it had no data in that direction), so terrain may have hidden ${terrainUnknown === 1 ? 'it' : 'them'}.`
       : null,
-    alignment: alignment ? { contract: alignment.contract, mirrors: alignment.mirrors, counts: alignment.counts, sources: alignment.sources, gaps: alignment.gaps, warnings: alignment.warnings, notes: alignment.notes } : null,
+    alignment: alignmentSection,
     reconstruction,
     rules: [
       'MODELLED is not OBSERVED: bodies and satellites are computed, aircraft positions are reports or straight lines between them.',

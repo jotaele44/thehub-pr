@@ -1291,6 +1291,103 @@ test.describe('sky workspace', () => {
     expect(requests.filter((r) => /18\.4663|65\.9873|sky-line-of-sight/.test(r.url))).toEqual([]);
   });
 
+  test('puts other sources on one timeline with the reported window: refuses an offset with no basis, shows coverage, a declared gap and the tracks file, and downloads a receipt with the alignment that sends nothing', async ({ page }) => {
+    test.setTimeout(120000);
+    const requests = [];
+    page.on('request', (request) => requests.push({ url: request.url(), method: request.method() }));
+    await page.clock.install({ time: new Date('2026-11-04T09:00:00Z') });
+    await mockApi(page);
+    await mockSwpc(page);
+    await mockCelesTrak(page);
+    await page.goto('/skywatcher?view=sky&t=2026-11-04T09:30:42Z', { waitUntil: 'networkidle' });
+    const panel = page.locator('[data-sky-exclusion]');
+    await expect(panel).toBeVisible();
+    await expect(panel.locator('[data-exclusion-sources]')).toContainText('You type or paste the times: no video, image or sensor file is read');
+
+    // The sight line of the reference scenario in which aircraft A passes through it, reported with ±10 s.
+    const pass = AIRCRAFT_REFERENCE.scenarios.find((scenario) => scenario.name === 'A pass through the sight line');
+    const at = (seconds) => new Date(Date.parse(pass.time) + seconds * 1000).toISOString();
+    await panel.getByLabel('Reported at (UTC)').fill(pass.time);
+    await panel.getByLabel(/Uncertainty in that time/).fill('10');
+    await panel.getByLabel(/Observer latitude/).fill(String(AIRCRAFT_REFERENCE.observer.lat));
+    await panel.getByLabel(/Observer longitude/).fill(String(AIRCRAFT_REFERENCE.observer.lon));
+    await panel.getByLabel(/Height above the WGS84 ellipsoid/).fill(String(AIRCRAFT_REFERENCE.observer.height));
+    await panel.getByLabel('Sight line azimuth (°)').fill(String(pass.azimuth));
+    await panel.getByLabel('Sight line elevation (°)').fill(String(pass.elevation));
+    await panel.getByLabel('Azimuth reference').selectOption('TRUE');
+    await panel.getByLabel(/Tolerance/).fill(String(pass.tolerance_deg));
+
+    // A camera whose clock is 100 s behind: the offset is declared and must say how it is known, or nothing runs.
+    await panel.getByRole('button', { name: 'Add a source' }).click();
+    const camera = panel.locator('[data-exclusion-source="0"]');
+    await camera.getByLabel('Name').fill('Roof camera');
+    await camera.getByLabel('What it is').selectOption('camera_frame');
+    await camera.getByLabel(/Clock offset/).fill('100');
+    await camera.getByLabel(/Times \(UTC, one per line\)/).fill([at(-300), at(-100), at(-95), at(-60)].join('\n'));
+    await camera.getByLabel(/Declared gaps/).fill(`${at(15)}, ${at(30)}, recording paused`);
+    const run = panel.getByRole('button', { name: 'Check against ordinary explanations' });
+    await run.click();
+    await expect(panel.getByText(/a clock offset needs its basis/)).toBeVisible();
+    await expect(camera.getByLabel(/How the offset is known/)).toBeFocused();
+    await expect(panel.locator('[data-exclusion-alignment]')).toHaveCount(0);
+
+    // With the basis, the frames are moved by it, two of the four fall in the window, and the gap is listed with its reason.
+    await camera.getByLabel(/How the offset is known/).fill('camera showed 11:58:20 when the phone showed 12:00:00');
+    await run.click();
+    const alignment = panel.locator('[data-exclusion-alignment]');
+    await expect(alignment.locator('svg[data-alignment-timeline]')).toBeVisible();
+    await expect(alignment.locator('[data-alignment-window]')).toBeVisible();
+    await expect(alignment.locator('[data-alignment-row="Roof camera"]')).toBeVisible();
+    await expect(alignment.locator('[data-alignment-gap]')).toHaveCount(1);
+    const coverage = alignment.locator('[data-testid="alignment-coverage"] [data-alignment-source="Roof camera"]');
+    await expect(coverage).toContainText('Has reports in the window');
+    await expect(coverage.locator('td').first()).toHaveText('2');
+    await expect(alignment.locator('[data-testid="alignment-gaps"]')).toContainText('recording paused');
+    await expect(alignment.locator('[data-testid="alignment-sources"]')).toContainText('100 s, declared: camera showed 11:58:20 when the phone showed 12:00:00');
+    // On a narrow screen the chart scrolls inside its own region and opens on the reported window: the band is in view without scrolling.
+    const region = alignment.getByRole('region', { name: 'Timeline of the sources' });
+    const bandBox = await alignment.locator('[data-alignment-window]').boundingBox();
+    const regionBox = await region.boundingBox();
+    expect(bandBox.x).toBeGreaterThanOrEqual(regionBox.x - 1);
+    expect(bandBox.x + bandBox.width).toBeLessThanOrEqual(regionBox.x + regionBox.width + 1);
+
+    // The tracks file joins the same timeline, and the check on it is the same one as without the camera.
+    const csv = ['time,lat,lon,altitude,id', ...Object.values(AIRCRAFT_REFERENCE.tracks).flatMap((track) => track.rows.map((r) => `${r.time},${r.lat},${r.lon},${r.altitude_m},${track.id}`))].join('\n');
+    await panel.getByLabel('Tracks file').setInputFiles({ name: 'tracks.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await expect(panel.locator('[data-exclusion-file]')).toContainText('tracks.csv');
+    await panel.getByLabel('Where the tracks came from').fill('synthetic tracks of the reference fixture');
+    await panel.getByLabel('Altitude reference').selectOption('ELLIPSOID');
+    await panel.getByLabel('Altitude unit').selectOption('m');
+    await run.click();
+    await expect(alignment.locator('[data-alignment-row="Tracks file"]')).toBeVisible();
+    await expect(alignment.locator('[data-alignment-row="Roof camera"]')).toBeVisible();
+    await expect(panel.locator('[data-testid="candidates"] [data-candidate="A"]')).toHaveCount(1);
+
+    // The page does not scroll sideways for it, at this width.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+
+    // The receipt carries the alignment, still says it is not certified, and its digest is the one on the page.
+    const [download] = await Promise.all([page.waitForEvent('download'), panel.getByRole('button', { name: 'Download the receipt (JSON)' }).click()]);
+    const receipt = JSON.parse(readFileSync(await download.path(), 'utf8'));
+    expect(receipt).toMatchObject({ contract: 'sky-exclusion-v1', certification: { status: 'NOT_CERTIFIED' } });
+    expect(receipt.alignment).toMatchObject({ contract: 'sky-clock-alignment-v1', counts: { sources: 2, gaps: 1 } });
+    expect(receipt.alignment.sources.map((s) => s.sourceId).sort()).toEqual(['Roof camera', 'Tracks file']);
+    expect(receipt.alignment.coverage.find((c) => c.sourceId === 'Roof camera')).toMatchObject({ eventsInWindow: 2, state: 'HAS_EVENTS' });
+    expect(receipt.alignment.digest).toMatch(/^[0-9a-f]{64}$/);
+    expect(receipt.blindSpots.length).toBe(8);
+    expect(JSON.stringify(receipt)).not.toMatch(/anomal|UFO|UAP|extraterrestrial|unexplained/i);
+    await expect(panel.locator('[data-testid="digest"]')).toHaveText(receipt.contentDigest);
+
+    // Nothing typed here left the browser.
+    const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
+    const READ_HOSTS = new Set(['services.swpc.noaa.gov', 'celestrak.org']);
+    const hostOf = (url) => new URL(url).hostname;
+    const outside = requests.filter((r) => !LOCAL_HOSTS.has(hostOf(r.url)));
+    expect(outside.filter((r) => r.method !== 'GET' || !READ_HOSTS.has(hostOf(r.url)))).toEqual([]);
+    expect(requests.filter((r) => r.method !== 'GET' && !new URL(r.url).pathname.startsWith('/api/'))).toEqual([]);
+    expect(requests.filter((r) => /Roof(%20|\+| )camera|recording(%20|\+| )paused|tracks\.csv/.test(r.url))).toEqual([]);
+  });
+
   test('refuses an observer it cannot compute for, in words, with no readout', async ({ page }) => {
     await mockApi(page);
     await mockSwpc(page);

@@ -20,6 +20,12 @@ export function Input({ id, error, hint, ...rest }) {
   return <input id={id} className={field} aria-invalid={error ? 'true' : undefined} aria-describedby={described} {...rest} />;
 }
 
+// Several lines of monospace text (a list of times, a list of declared gaps): described and marked invalid as an Input is.
+export function Textarea({ id, error, hint, rows = 4, ...rest }) {
+  const described = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(' ') || undefined;
+  return <textarea id={id} rows={rows} spellCheck={false} className={`${field} py-1 font-mono`} aria-invalid={error ? 'true' : undefined} aria-describedby={described} {...rest} />;
+}
+
 export function Select({ id, error, options, ...rest }) {
   return (
     <select id={id} className={field} aria-invalid={error ? 'true' : undefined} aria-describedby={error ? `${id}-error` : undefined} {...rest}>
