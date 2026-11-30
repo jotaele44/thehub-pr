@@ -262,6 +262,22 @@ To lift a hold, delete its entry from both `baseline/dependabot.yml` and
 `baseline/dependabot.hub.yml`, which must stay identical outside the actions
 scope, and re-pin the producers.
 
+## Npm: vite moves with its plugins
+
+The npm block puts `vite`, `@vitejs/*` and `vite-plugin-*` in one `vite` group,
+ahead of `npm-minor-patch`. A vite plugin's peer range names the vite majors it
+supports, so a vite major proposed on its own fails `npm ci`. aguayluz-pr #446 raised
+vite to 8 while `@vitejs/plugin-react` stayed at 4, whose peers stop at vite 7, and
+`main` went red.
+
+- **Order:** Dependabot puts a dependency in the first group it matches, so this
+  group comes first.
+- **Majors:** the group sets no `update-types`, so majors are grouped too: the next
+  vite major arrives in one pull request with the plugin releases that support it.
+
+A package that joins vite's peer chain later goes in the group's `patterns` in
+both templates.
+
 ## Documentation stays true (docs-sync)
 
 `baseline/check_docs_sync.py`, `baseline/docs-sync.yml`, `baseline/claude-settings.json`
