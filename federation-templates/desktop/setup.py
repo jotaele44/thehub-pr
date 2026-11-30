@@ -303,7 +303,7 @@ def system_language() -> str | None:
             )
             candidates.append(out.stdout.strip())
         except (OSError, subprocess.SubprocessError):
-            pass
+            pass  # best-effort: fall back to the locale variables below
     elif os.name == "nt":
         try:
             import ctypes
@@ -359,7 +359,7 @@ class Console:
             with self.log_file.open("a", encoding="utf-8") as fh:
                 fh.write(text + "\n")
         except OSError:
-            pass
+            pass  # an unwritable log file must not stop setup
 
     def tail(self, lines: int = 15) -> list[str]:
         try:
@@ -829,7 +829,7 @@ def open_url(url: str) -> None:
         else:
             subprocess.run(["xdg-open", url], capture_output=True, timeout=30)
     except (OSError, subprocess.SubprocessError):
-        pass
+        pass  # opening a browser is best-effort; setup goes on without it
 
 
 def reset() -> None:
