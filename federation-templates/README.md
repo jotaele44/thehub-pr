@@ -21,6 +21,13 @@ reads as manifests (see
 template writes each as `key: ["{{…}}"]`; where the list is empty for a repo, the
 renderer leaves that whole line out, and it refuses the placeholder anywhere else.
 
+A rendered Python file is linted by each repo that receives it, and most producers
+use a stricter ruff rule set than the hub (`E, F, I, B, UP, SIM, W`, with `E501`
+ignored, where the hub selects only `E4, E7, E9, F`). A producer may not edit the
+copy, so a template it cannot lint breaks its CI with no local fix.
+`test_python_templates_pass_the_producers_ruff_rules` holds every `*.py` template
+to that stricter set.
+
 ## The shared launcher
 
 Six repos (all but `moneysweep-pr`) render the same launcher, and it is split

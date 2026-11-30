@@ -25,6 +25,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -345,10 +346,8 @@ class Console:
         self.quiet = quiet
         self.total = 0
         self.number = 0
-        try:
+        with contextlib.suppress(OSError):
             log_file.write_text("", encoding="utf-8")
-        except OSError:
-            pass
 
     def say(self, text: str = "") -> None:
         self.log(text)
@@ -601,9 +600,8 @@ def _download(url: str, dest: Path) -> None:
     """Fetch url to dest. Falls back to curl when Python has no CA certificates
     (a stock python.org install on macOS until its certificate step is run)."""
     try:
-        with urllib.request.urlopen(url, timeout=120) as response:
-            with dest.open("wb") as out:
-                shutil.copyfileobj(response, out)
+        with urllib.request.urlopen(url, timeout=120) as response, dest.open("wb") as out:
+            shutil.copyfileobj(response, out)
         return
     except (urllib.error.URLError, ssl.SSLError, OSError):
         curl = shutil.which("curl")
@@ -922,10 +920,8 @@ def main(argv: list[str] | None = None) -> int:
     # A Windows console or a pipe may not be able to encode "—" or "é"; a
     # message with a replaced character is better than a crash.
     for stream in (sys.stdout, sys.stderr):
-        try:
+        with contextlib.suppress(AttributeError, ValueError):
             stream.reconfigure(errors="replace")
-        except (AttributeError, ValueError):
-            pass
 
     warnings: list[str] = []
     prefs = load_preferences(warn=warnings.append)

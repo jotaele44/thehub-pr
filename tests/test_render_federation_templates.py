@@ -11,6 +11,7 @@ from __future__ import annotations
 import importlib.util
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -860,6 +861,28 @@ def test_every_rendered_dependabot_config_groups_vite(program_id, tmp_path):
     config = yaml.safe_load((tmp_path / ".github" / "dependabot.yml").read_text())
     assert _entry(config, "npm")["groups"]["vite"] == {"patterns": _VITE_GROUP}
 
+
+
+# The producers lint the Python files rendered into them more strictly than the
+# hub lints its own: aguayluz-pr, centinelas-pr and ovnis-pr select E, F, I, B,
+# UP, SIM and W (ignoring E501), and skywatcher-pr the same with more ignores.
+# #470's desktop/setup.py passed the hub's ruff (E4, E7, E9, F) but failed theirs
+# on SIM105 and SIM117, so every desktop producer's sync went red on a file it
+# may not edit. Templates are held to the strictest producer set instead.
+_PRODUCER_RUFF = ["--select", "E,F,I,B,UP,SIM,W", "--ignore", "E501", "--target-version", "py310"]
+
+
+def test_python_templates_pass_the_producers_ruff_rules():
+    ruff = shutil.which("ruff")
+    if ruff is None:
+        pytest.skip("ruff is not installed")
+    templates = sorted(str(p) for p in _TEMPLATES.rglob("*.py"))
+    assert templates
+    result = subprocess.run(
+        [ruff, "check", "--isolated", "--no-cache", *_PRODUCER_RUFF, *templates],
+        capture_output=True, text=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
 
 @pytest.mark.parametrize("key", [
     "rendered_workflows", "RENDERED_WORKFLOWS",
