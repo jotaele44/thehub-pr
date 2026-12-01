@@ -148,6 +148,24 @@
         "docs/adr/0013-source-monitors-stream.md",
         "governance/change_log.json"
       ]
+    },
+    {
+      "date": "2026-11-30",
+      "summary": "No thehub-pr workflow writes with the SYNC_PAT secret any more (mcp-cross-repo-sync.yml still only checks for it, as the dry-run placeholder it has always been). federation-template-sync.yml becomes a detector: it clones the six public producers anonymously, re-renders each at the triggering commit, classifies it with tools/federation_template_sync_pr.sh (new RESULT_FILE output), and tools/federation_template_sync_issue.py keeps one issue, \"Federation template sync needed\", listing the producers that need a sync PR, closing it once none does. The built-in token cannot write to another repository or push workflow files, so a Claude Code session (or a person) opens the sync PRs by running the same script with its own GitHub access (SYNC_BRANCH overrides the standing branch name). federation-ingest.yml opens its fixture-refresh PR with the built-in token, needing only the repository setting that lets GitHub Actions create pull requests; the non-bot publisher requirement is withdrawn, and the docs-sync status main requires is still recorded by the workflow. Workflow, tool, test and documentation change only: no contract, schema or dependency edge changed.",
+      "files": [
+        ".github/workflows/federation-template-sync.yml",
+        ".github/workflows/federation-ingest.yml",
+        "tools/federation_template_sync_pr.sh",
+        "tools/federation_template_sync_issue.py",
+        "tests/test_federation_template_sync_pr.py",
+        "tests/test_federation_template_sync_issue.py",
+        "tests/test_fixture_ingest_publisher_guard.py",
+        "federation-templates/README.md",
+        "README.md",
+        "docs/FEDERATION_STATUS.md",
+        "docs/adr/0015-action-pins-land-in-templates-first.md",
+        "governance/change_log.json"
+      ]
     }
   ]
 }

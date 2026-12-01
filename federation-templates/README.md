@@ -70,46 +70,58 @@ supported here; until then do not edit `legacy/` except to fix a defect.
    committed copy diverges from the template — so hand-editing a rendered file is
    caught, and "edit the template once" is enforced.
 
-### Auto-propagation (optional)
+### Auto-propagation
 
-`.github/workflows/federation-template-sync.yml` closes the write side: on a
-change to `federation-templates/` (or manual dispatch) it re-renders every
-producer and rebinds that producer's drift gate to the exact TheHub commit used
-for the render. The binding and rendered payload therefore advance together
-instead of comparing new files against an older frozen template snapshot.
-`tools/federation_template_sync_pr.sh` then decides, per producer:
+Propagation needs no token. The hub detects drift; a Claude Code session, or a
+person, writes the fix.
+
+**The hub detects.** `.github/workflows/federation-template-sync.yml` runs on a
+change to `federation-templates/` or to the sync tools, daily, and on manual
+dispatch. It clones each producer anonymously (they are public) and re-renders
+it at the triggering TheHub commit with `--template-ref`, so the drift gate's
+binding and the rendered payload advance together.
+`tools/federation_template_sync_pr.sh` then classifies each producer:
 
 | After the render | Result |
 |---|---|
-| Nothing changed | A notice. |
-| Only the `PRII_TEMPLATE_REF` value in `template-drift.yml` moved | A notice and no PR. The rendered files already match, so the producer keeps its current pin until a template change reaches it. |
-| A rendered file changed or was added | The standing branch `federation-template-sync` is regenerated from the producer's `main` and force-pushed, and its open PR is updated, or a PR is opened. There is never more than one. Don't push to that branch by hand: the next run replaces it. To refresh a PR that went stale against `main`, re-run the workflow. |
+| Nothing changed | In sync. |
+| Only the `PRII_TEMPLATE_REF` value in `template-drift.yml` moved | In sync. The rendered files already match, so the producer keeps its current pin until a template change reaches it, and needs no PR. |
+| A rendered file changed or was added | Needs a sync PR. The run warns and writes the files that would change, with the re-render command, to its job summary. |
 
-When nothing or only the pin changed but a sync PR is still open, the job warns
-that it is stale; close it.
+`tools/federation_template_sync_issue.py` keeps one issue in this repository,
+**"Federation template sync needed"**, listing the producers that need a sync PR,
+with a request ready to paste to Claude and the manual commands. A later run
+that finds every producer in sync closes it. A producer the run could not clone
+or render fails the run and never closes the issue.
 
-It's **dry-run by default** — without an operator-provided `SYNC_PAT` secret it
-only renders and prints the drift, opening nothing. A dry run that finds drift
-raises a warning and writes the files that would change, with the re-render
-command, to the run's job summary, so it never reads as a quiet success. To turn on the automatic
-per-producer PRs, set `SYNC_PAT` to a token that can write to every producer.
-For a fine-grained token:
+**Claude writes.** The workflow's built-in token cannot write to another
+repository, and cannot push workflow files even here, while every sync edits
+`.github/workflows/template-drift.yml`. So the workflow never writes to a
+producer. When the issue is open, ask a Claude Code session that can reach
+thehub-pr and the listed producers:
 
-- **Repository access:** all six producers, plus `thehub-pr`, because
-  `federation-ingest.yml` uses the same secret there.
-- **Permissions:** Contents, Pull requests and Workflows: Read and write.
-  Workflows is required because every sync edits
-  `.github/workflows/template-drift.yml`.
-- A classic token instead needs the `repo` and `workflow` scopes.
+> Sync the producers listed in thehub-pr's open issue "Federation template sync
+> needed". You may push the `federation-template-sync` branch in each of them.
 
-With `SYNC_PAT` set, each job first dry-runs a push to its producer, even when
-nothing drifted. If that push is refused, the job fails before changing anything,
-with an error naming the repository and those permissions. A dry run cannot
-exercise the Workflows or Pull requests permission; a refusal there fails the job
-at the real push or PR call with the same message.
+For each producer, Claude re-renders at thehub-pr's current `main` with
+`--template-ref` and runs `tools/federation_template_sync_pr.sh` inside it, with
+its own GitHub access:
 
-Without the token, edit a template → run `render_federation_templates.py --all`
-locally and commit per repo (each repo's `template-drift.yml` keeps them honest).
+- It first dry-runs a push to the producer, so missing access fails before any
+  change, with an error naming the repository and the access needed: Contents,
+  Pull requests and Workflows: Read and write.
+- It regenerates the standing branch `federation-template-sync` from the
+  producer's `main`, force-pushes it, and updates its open PR, or opens one.
+  There is never more than one. Don't push to that branch by hand: the next sync
+  replaces it. If a session may only push a branch of its own,
+  `SYNC_BRANCH=<that branch>` overrides the name.
+- When nothing or only the pin changed but a sync PR is still open, it warns
+  that the PR is stale; close it.
+
+**By hand.** Clone the producer next to thehub-pr, run
+`render_federation_templates.py --repo <id> --repo-root ../<id> --template-ref <hub main sha>`,
+then commit and open the PR (each repo's `template-drift.yml` keeps it honest).
+
 This is also the route by which action-pin bumps reach the producers; see the
 next section.
 
@@ -142,13 +154,12 @@ What happens when an action publishes a release:
    directories") that edits each affected template together with the hub's
    copy. The hub's drift gate stays green. Review and merge it like any other.
 2. The merge touches `federation-templates/**`, so `federation-template-sync.yml`
-   re-renders every producer at the merged commit. With `SYNC_PAT` set it opens
-   or updates the `federation-template-sync` PR on each producer whose rendered
-   files changed, rebinding its `PRII_TEMPLATE_REF` to that commit. Producers the
-   bump does not touch get no PR and keep their pin. Without it, it only prints
-   the drift, and someone runs
-   `render_federation_templates.py --repo <id> --template-ref <merged sha>` for
-   each affected producer and opens those PRs.
+   re-renders every producer at the merged commit and lists each one whose
+   rendered files changed in the "Federation template sync needed" issue.
+   Producers the bump does not touch need no PR and keep their pin. Claude, or
+   someone by hand, then opens a `federation-template-sync` PR on each listed
+   producer, which rebinds its `PRII_TEMPLATE_REF` to the merged commit (see
+   "Auto-propagation" above).
 3. Until a producer merges its sync PR, its drift gate keeps checking against its
    old pin, so it stays green on the old action version.
 
