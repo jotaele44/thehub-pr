@@ -105,6 +105,36 @@ jobs:
           python3 scripts/fixture_drift.py "$RUNNER_TEMP/baseline" data/aggregate \
             >> "$GITHUB_OUTPUT"
 
+      - name: Open fixture-refresh review PR with governed publisher
+        if: steps.drift.outputs.drift == 'true'
+        env:
+          # Do not fallback to GITHUB_TOKEN, whose bot identity cannot create PRs.
+          GH_TOKEN: ${{ secrets.SYNC_PAT }}
+          HAS_SYNC_PAT: ${{ secrets.SYNC_PAT != '' }}
+          STATUS_TOKEN: ${{ github.token }}
+        run: |
+          # Fail closed before any local or remote branch mutation.
+          if [ "$HAS_SYNC_PAT" != "true" ]; then
+            echo "::error title=Fixture publisher unavailable::SYNC_PAT is absent; no branch was changed."
+            exit 1
+          fi
+          publisher="$(gh api user --jq '.login')" || {
+            echo "::error title=Invalid publisher::SYNC_PAT cannot authenticate; no branch was changed."
+            exit 1
+          }
+          if [ -z "$publisher" ] || [ "$publisher" = "github-actions[bot]" ]; then
+            echo "::error title=Invalid publisher principal::A non-bot authenticated publisher is required."
+            exit 1
+          fi
+          can_push="$(gh api "repos/$GITHUB_REPOSITORY" --jq '.permissions.push // false')" || {
+            echo "::error title=Publisher permission check failed::No branch was changed."
+            exit 1
+          }
+          if [ "$can_push" != "true" ]; then
+            echo "::error title=Publisher lacks push permission::No branch was changed."
+            exit 1
+          fi
+
       - name: Open fixture-refresh review PR with the built-in token
         if: steps.drift.outputs.drift == 'true'
         env:
@@ -127,6 +157,7 @@ jobs:
             fi
           }
           trap cleanup_unpublished_branch EXIT
+          branch="fixture-refresh/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           # A flat name, not fixture-refresh/<run>: Git cannot hold refs/heads/fixture-refresh
           # (PR #401's head) and refs/heads/fixture-refresh/<run> at the same time, so the
           # nested form was rejected as a "directory file conflict" on every push.
@@ -148,6 +179,11 @@ jobs:
             "Producer exports were re-run and the bounded fixture was rebuilt." \
             "This candidate uses a unique branch; existing PR heads are unchanged." \
             "Review data/fixture.json, source identifiers, denominator deltas and collisions." \
+            "No certification or merge is implied.")"
+          # Opening the PR precedes status posting. Any PR authorization failure
+          # leaves only a new isolated branch and never overwrites in-review data.
+          gh pr create --draft --base main --head "$branch" \
+            --title "Review bounded federation fixture refresh (${GITHUB_RUN_ID})" --body "$body"
             "Opened with the built-in token: approve its CI runs to see them; docs-sync is recorded by the workflow." \
             "No certification or merge is implied.")"
           # Opening the PR precedes status posting. If GitHub refuses the PR, the
