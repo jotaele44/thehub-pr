@@ -62,6 +62,11 @@ CONSTRAINTS = REPO_ROOT / "constraints-desktop.txt"
 EXIT_NEEDS_TERMINAL = 75
 # A start that survives this long was a working start, not an install problem.
 STARTED_AFTER_SECONDS = 120
+# Windows has no signal exits. This NTSTATUS is how a process ends when its
+# console is closed, on Ctrl+C, at logoff or at shutdown (Python reports an
+# uncaught KeyboardInterrupt the same way); other statuses above 128, such as
+# 0xC0000005 (access violation), are crashes.
+WINDOWS_CONTROL_C_EXIT = 0xC000013A
 
 LANGUAGES = ("en", "es")
 PREFERENCE_KEYS = ("language", "window", "data_home", "check_on_start")
@@ -871,11 +876,14 @@ def launch_once(app_args: list[str], launch_log: Path, *, show: bool) -> tuple[i
     return code, time.monotonic() - started
 
 
-def start_failed(code: int, seconds: float) -> bool:
+def start_failed(code: int, seconds: float, *, windows: bool = os.name == "nt") -> bool:
     """A clean exit, being killed by a signal (force quit, logout), or stopping
-    after it had been running for a while is not a failed start."""
+    after it had been running for a while is not a failed start. On Windows,
+    a native crash also exits above 128, so only a closed console counts."""
     if code == 0 or seconds >= STARTED_AFTER_SECONDS:
         return False
+    if windows:
+        return code != WINDOWS_CONTROL_C_EXIT
     return not (code < 0 or code > 128)
 
 
