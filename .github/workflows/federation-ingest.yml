@@ -135,6 +135,16 @@ jobs:
             exit 1
           fi
 
+      - name: Open fixture-refresh review PR with the built-in token
+        if: steps.drift.outputs.drift == 'true'
+        env:
+          # No secret: the branch push needs only this job's `contents: write`,
+          # and the PR needs the repository setting "Allow GitHub Actions to
+          # create and approve pull requests". CI on a PR this token opens waits
+          # for a maintainer to approve it, so the docs-sync status `main`
+          # requires is recorded below instead.
+          GH_TOKEN: ${{ github.token }}
+        run: |
           # A failed PR publication must not leak run-specific branches. The
           # EXIT trap deletes only the branch just pushed by this workflow.
           # Never force-push an existing review head, particularly PR #401.
@@ -148,6 +158,10 @@ jobs:
           }
           trap cleanup_unpublished_branch EXIT
           branch="fixture-refresh/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          # A flat name, not fixture-refresh/<run>: Git cannot hold refs/heads/fixture-refresh
+          # (PR #401's head) and refs/heads/fixture-refresh/<run> at the same time, so the
+          # nested form was rejected as a "directory file conflict" on every push.
+          branch="fixture-refresh-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           git config user.name "prii-federation-bot"
           git config user.email "noreply@github.com"
           git checkout -b "$branch"
@@ -170,6 +184,15 @@ jobs:
           # leaves only a new isolated branch and never overwrites in-review data.
           gh pr create --draft --base main --head "$branch" \
             --title "Review bounded federation fixture refresh (${GITHUB_RUN_ID})" --body "$body"
+            "Opened with the built-in token: approve its CI runs to see them; docs-sync is recorded by the workflow." \
+            "No certification or merge is implied.")"
+          # Opening the PR precedes status posting. If GitHub refuses the PR, the
+          # EXIT trap deletes the branch just pushed, so no in-review data changes.
+          if ! gh pr create --draft --base main --head "$branch" \
+            --title "Review bounded federation fixture refresh (${GITHUB_RUN_ID})" --body "$body"; then
+            echo "::error title=GitHub Actions cannot open pull requests::Enable Settings → Actions → General → Workflow permissions → \"Allow GitHub Actions to create and approve pull requests\" in $GITHUB_REPOSITORY. Branch $branch is deleted."
+            exit 1
+          fi
           # PR publication succeeded: preserve the branch for review.
           unpublished_branch=""
 
@@ -179,7 +202,7 @@ jobs:
           else
             state=failure
           fi
-          GH_TOKEN="$STATUS_TOKEN" gh api --silent -X POST \
+          gh api --silent -X POST \
             "repos/$GITHUB_REPOSITORY/statuses/$sha" \
             -f state="$state" -f context=docs-sync \
             -f description="docs-sync checked by federation-ingest.yml" \
