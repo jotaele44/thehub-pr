@@ -82,7 +82,6 @@
   "status": "All eight done: Skywatcher, AguaYLuz, MoneySweep, Centinelas, TheHub, OVNIS and Spiderweb fixed in their own code; M\u00facaro scanned with every view open and needed no change."
  },
  "blocked": [
-  "independent QA",
   "screen reader and touch devices",
   "macOS Dock menu and app identity (on-screen confirmation)"
  ],
@@ -102,7 +101,7 @@
   "cross-engine/engine_matrix.json": "e143f994b264e9067b19a71a1f841a6e9a9989d1039fa5642c4d7bf568b39ec6",
   "cross-engine/commits.json": "5641ee58a720b7eacc3024b9eae0adc6e5135a4f240269589d23631b59f5b0f2",
   "cross-engine/routes.json": "0ebb124808e053c987aa990c5f88038d17f74d1cb46d7f82da3e87de8a166d32",
-  "qa/INDEPENDENT_REVIEW_PACKET.md": "83b7908147fa7091cb996f8068a3411bcef89f0177f5ab4d8dd382fec3c96ad6",
+  "qa/INDEPENDENT_REVIEW_PACKET.md": "704e890a59d35408d190f74ce94d40f3aff2f93f67b596ca8979fc17f5de5a4e",
   "qa/macos_observations.json": "e5c05bb3abdab31641f9dea9eca17fccae0ad478697806e91c79120a0aea009b",
   "qa/MACOS_CHECKLIST.md": "752b218c589e18a870c5f6c8b78ca9132d7faf9086d0fd34993bcba262a2a9fb",
   "qa/manual/README.md": "6480eddd38e3dd0d63bfa2363c89bc6088638c20bd35086969d697edd34c223f",
@@ -116,10 +115,11 @@
   "rc4/spiderweb_states.json": "ef7d7272296af1671746ab31675c79193416efbb0cb9f0f5dd761cdebb276838",
   "rc4/states/spiderweb-pr.json": "cd15df18347096bdd902cfef3ecf3f1c288b12152152ebdb3bdf6054073b5f29",
   "cross-engine/recheck_20261124.json": "9b60da17eab48e8d76c34031c492ca8a4435b85c234358646d72049d9c002367",
-  "cross-engine/recheck_20261124_commits.json": "cf33972f9639d64f0d7d0603722343952ab2bb4b32ae0413fb824de56afdb45d"
+  "cross-engine/recheck_20261124_commits.json": "cf33972f9639d64f0d7d0603722343952ab2bb4b32ae0413fb824de56afdb45d",
+  "qa/independent_review_20261201.json": "2cfb99b9ae73224363b7ae96e28fa0f770d7dfd77f9f7ec5b07202491a5faabe"
  },
  "certification": "WITHHELD",
- "why_not_pass": "All eight applications are scanned in Chromium by the author and seven of them fixed. Pages and views were loaded or opened, not operated; no keyboard walk-through, screen reader or touch device was used; Firefox and WebKit were run against all eight applications; the engine-specific failures found in two were fixed and re-checked (cross_engine); surfaces that depend on live external data were seen only when that data happened to load; skywatcher-pr#375, aguayluz-pr#420, moneysweep-pr#719, ovnis-pr#204 and spiderweb-pr#473 are merged; centinelas-pr#198 and this pull request are not; nobody independent has reviewed them.",
+ "why_not_pass": "All eight applications are scanned in Chromium by the author and seven of them fixed. Pages and views were loaded or opened, not operated; no keyboard walk-through, screen reader or touch device was used; Firefox and WebKit were run against all eight applications; the engine-specific failures found in two were fixed and re-checked (cross_engine); surfaces that depend on live external data were seen only when that data happened to load; skywatcher-pr#375, aguayluz-pr#420, moneysweep-pr#719, ovnis-pr#204 and spiderweb-pr#473 are merged; centinelas-pr#198 and this pull request are not; the designated review (qa/independent_review_20261201.json) accepted two applications, accepted two with changes and rejected the Hub frontend over a tab bar defect still on main.",
  "pilot": {
   "repository": "skywatcher-pr",
   "pull_request": "https://github.com/jotaele44/skywatcher-pr/pull/375",
@@ -199,7 +199,7 @@
   ],
   "visible_change": "Dim text is the same grey as muted text across the app. rc4/aguayluz_water_use_before_after.png shows one page, before above and after below.",
   "tests": "277 unit tests pass, eslint clean, GUI parity ratchet passes, three Python test files that read the dashboard source pass.",
-  "ci": "Not fully green. On the code head c60587e, 24 checks passed and 4 were cancelled by the next push. On the following head 9131d38 (a test-stub change), 24 passed and one job, certify-source-product-denominators, failed with a DNS resolution error while fetching a remote source; that job passed on the two previous heads. It has not been re-run.",
+  "ci": "Not fully green. On the code head c60587e, 24 checks passed and 4 were cancelled by the next push. On the following head 9131d38 (a test-stub change), 24 passed and one job, certify-source-product-denominators, failed with a DNS resolution error while fetching a remote source; that job passed on the two previous heads. It was re-run (attempt 2) and passed, as the independent review found; all 28 checks on 9131d38 then passed except live-smoke, which is skipped by design.",
   "limits": "The scan ran on a workspace with little data on most pages. Text that appears only with data is covered by the class replacement and its test, not by the scan.",
   "deviation_from_plan": "The helper was not copied unchanged: it gained an optional second argument for an element that already has a ref. One parity-baseline entry was updated because a control's class changed. A code-scanning note about the helper led to a change in an unrelated test's ResizeObserver stub.",
   "merged": {
@@ -495,9 +495,37 @@
  },
  "manual_checks": {
   "independent_review": {
-   "state": "BLOCKED",
-   "reviewer": null,
-   "next_step": "qa/INDEPENDENT_REVIEW_PACKET.md: a person other than the author, or a reviewer the user designates, reviews items 1-6 and fills in the sign-off. Self-review by the author does not count."
+   "state": "OPEN",
+   "reviewer": "Claude review agents (three fresh agents with no prior session context); designated by the repository owner on 2026-12-01; not a human review",
+   "evidence": "qa/independent_review_20261201.json",
+   "per_item": {
+    "2": {
+     "state": "OPEN",
+     "verdict": "ACCEPT WITH CHANGES",
+     "scope": "skywatcher-pr#375"
+    },
+    "3": {
+     "state": "OPEN",
+     "verdict": "ACCEPT WITH CHANGES",
+     "scope": "aguayluz-pr#420"
+    },
+    "4": {
+     "state": "PASS",
+     "verdict": "ACCEPT",
+     "scope": "moneysweep-pr#719"
+    },
+    "5": {
+     "state": "PASS",
+     "verdict": "ACCEPT",
+     "scope": "centinelas-pr#198"
+    },
+    "6": {
+     "state": "FAIL",
+     "verdict": "REJECT",
+     "scope": "thehub-pr#435 server/frontend/ (RC4)"
+    }
+   },
+   "next_step": "Items 1, 2, 3: make the changes listed under required_before_pass and have the reviewer re-check. Item 6: fix the tab bar blocker on thehub-pr main, then re-review. A human review is still recommended."
   },
   "screen_reader": {
    "state": "BLOCKED",

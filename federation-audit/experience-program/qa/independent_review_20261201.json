@@ -1,0 +1,292 @@
+{
+ "schema": "federation.experience-program.independent-review/1",
+ "packet": "qa/INDEPENDENT_REVIEW_PACKET.md",
+ "reviewer": {
+  "name": "Claude review agents (three fresh agents with no prior session context)",
+  "designated_by": "repository owner (jotaele44), 2026-12-01",
+  "relationship_to_work": "Not the author of the reviewed changes; same model family as the authoring sessions. Designated reviewer under the packet's \"reviewer the user designates\" clause; not a human review.",
+  "date": "2026-12-01",
+  "method": "Read the before/after diffs at the named heads, ran each repo's unit tests, and probed behaviour in Chromium (Playwright). No screen reader, touch device, Firefox/WebKit or live CelesTrak."
+ },
+ "post_merge": "All six items had already merged before this review; the packet said otherwise. Findings apply to the merged code.",
+ "items": {
+  "1": {
+   "scope": "thehub-pr#435 federation-design/ (RC3)",
+   "head": "thehub-pr@6f1c7ee",
+   "verdict": "ACCEPT WITH CHANGES",
+   "tests": "npm run verify 79/79; fixture-lab Chromium controls 6/6, controls-axe 28/28",
+   "verified": [
+    "all four RC3 defect fixes hold in a browser",
+    "rename dialog selection, Enter and Escape",
+    "menu Escape and outside click; no close on scroll",
+    "ScrollRegion requires a name; accent and focus-ring roles backed by measured contrast"
+   ],
+   "findings": [
+    {
+     "severity": "major",
+     "where": "packages/react/src/controls/Menu.jsx:119-124; shell/ModuleNav.jsx:9-19",
+     "what": "An item-menu action that removes its own row (Unpin, remove from recent) leaves focus on <body>: choose() returns focus to a trigger that is then unmounted. Reproduced on controls.html at 1280px."
+    },
+    {
+     "severity": "minor",
+     "where": "controls/ScrollRegion.jsx:19-34",
+     "what": "Overflow from newly added top-level children, or focusable content changes without a resize, is not detected; needs a MutationObserver."
+    },
+    {
+     "severity": "minor",
+     "where": "controls/ScrollRegion.jsx:4,24-26",
+     "what": "Any focusable descendant, even hidden or disabled, removes the tab stop; narrower than \"tab stop while it overflows\"."
+    },
+    {
+     "severity": "minor",
+     "where": "controls/ScrollRegion.jsx:48",
+     "what": "Default role \"region\" makes every scroll box a landmark."
+    },
+    {
+     "severity": "minor",
+     "where": "controls/Menu.jsx:72-83",
+     "what": "Menu stays open when focus leaves by script or assistive technology (no focusout handling)."
+    },
+    {
+     "severity": "minor",
+     "where": "controls/Dialog.jsx:36-50",
+     "what": "Unmounting an open dialog leaves focus on <body>, contrary to its docstring."
+    },
+    {
+     "severity": "minor",
+     "where": "tests/controls-contracts.test.mjs; fixture-lab/tests/runtime-matrix.mjs",
+     "what": "Three of the four defect fixes have no runtime regression test."
+    },
+    {
+     "severity": "minor",
+     "where": "shell/ModuleNav.jsx:40-46",
+     "what": "\"More (n)\" can hide the current entry; collapse state resets on remount."
+    },
+    {
+     "severity": "nit",
+     "where": "RenameDialog.jsx:39,61,111; Dialog.jsx:82; Menu.jsx:54-59; gis/index.jsx:35-43",
+     "what": "Enter on an unchanged name gives no feedback; raw error text shown; spread props can override dialog handlers; menu follows its trigger off screen; dead gis export-menu CSS."
+    }
+   ],
+   "required_before_pass": [
+    "Fix focus after a self-removing item action, with a runtime check",
+    "ScrollRegion mutation handling, menu focusout, dialog unmount focus"
+   ]
+  },
+  "2": {
+   "scope": "skywatcher-pr#375",
+   "head": "skywatcher-pr@1301570",
+   "verdict": "ACCEPT WITH CHANGES",
+   "tests": "vitest 141/141; eslint clean",
+   "verified": [
+    "toggle name and aria-expanded in both states; 44px target",
+    "Sky Target Finder rows: name equals visible text; 7 dependent tests pass",
+    "link-in-text-block untouched (13 -> 13)"
+   ],
+   "findings": [
+    {
+     "severity": "major (pre-existing)",
+     "where": "frontend/src/components/skywatcher/Layout.jsx:20-27,31-39",
+     "what": "With the drawer open, the \"Close navigation\" toggle is covered by the sidebar, Tab moves behind the backdrop, and Escape does not close it."
+    },
+    {
+     "severity": "major (pre-existing, in a file this PR edited)",
+     "where": "frontend/src/components/skywatcher/SideDrawer.jsx:23-28",
+     "what": "The close button of all 7 detail drawers is icon-only with no accessible name; the scan never opened a drawer."
+    },
+    {
+     "severity": "minor",
+     "where": "frontend/src/lib/scrollRegion.js:49",
+     "what": "role and aria-label are set permanently; only tabindex follows overflow, contrary to the stated \"named only while it scrolls\"."
+    },
+    {
+     "severity": "minor",
+     "where": "frontend/src/lib/scrollRegion.js:28,34,40,45",
+     "what": "Late children and attribute changes are not observed; focus falls to <body> when a focused box stops overflowing; observers are rebuilt on every render."
+    },
+    {
+     "severity": "minor",
+     "where": "SideDrawer.jsx:30",
+     "what": "scrollRegion() without a label on a role-less div gives an unnamed tab stop."
+    },
+    {
+     "severity": "minor",
+     "where": "evidence range a217699..1301570",
+     "what": "Includes three unrelated Launch Pad commits."
+    }
+   ],
+   "required_before_pass": [
+    "Name the SideDrawer close button",
+    "Correct or implement the \"named only while it scrolls\" claim",
+    "Track the hidden open-state toggle as a follow-up"
+   ]
+  },
+  "3": {
+   "scope": "aguayluz-pr#420",
+   "head": "aguayluz-pr@c60587e (PR head later 8f9f6c5)",
+   "verdict": "ACCEPT WITH CHANGES",
+   "tests": "vitest 277/277; eslint clean",
+   "verified": [
+    "contrast fix complete in the current tree (slate-400 6.97:1)",
+    "six select names meaningful",
+    "sky-700 range button 5.93:1",
+    "pydantic pin conflict confirmed at c60587e, pre-existing at 6e3a4f6, fixed on main"
+   ],
+   "findings": [
+    {
+     "severity": "major",
+     "where": "dashboard/src/lib/contrast-classes.test.js:11",
+     "what": "Guard is trivially bypassed: opacity variants (text-slate-500/90), slate-800/900, other greys, arbitrary values and ts/tsx files are not caught."
+    },
+    {
+     "severity": "minor",
+     "where": "pages/AlertDetailPage.jsx:69-73; pages/EventDetailPage.jsx:66-70",
+     "what": "Breadcrumb link, separator and current item are now the same grey."
+    },
+    {
+     "severity": "minor",
+     "where": "components/MonitoringCharts.jsx:152",
+     "what": "aria-pressed on a mutually exclusive, unnamed group; use a named group or radio semantics."
+    },
+    {
+     "severity": "minor",
+     "where": "components/MonitoringCharts.jsx:197-198,231",
+     "what": "Two text tiers collapsed to one."
+    },
+    {
+     "severity": "minor",
+     "where": "lib/scrollRegion.js:30-31 with AlertsPage.jsx:265, AssetsTable.jsx:244",
+     "what": "Inline ref on virtualised lists rebuilds observers every scroll frame; existingRef untested."
+    },
+    {
+     "severity": "minor (record)",
+     "where": "rc4/RC4_GATE.json second_application.ci",
+     "what": "Gate said the DNS-failed job was not re-run; it was re-run (attempt 2) and passed. Corrected in this change."
+    }
+   ],
+   "required_before_pass": [
+    "Tighten the contrast guard",
+    "Name the range group or use radio semantics",
+    "Restore a distinct breadcrumb link shade"
+   ]
+  },
+  "4": {
+   "scope": "moneysweep-pr#719",
+   "head": "moneysweep-pr@6c9a0fe",
+   "verdict": "ACCEPT",
+   "tests": "vitest 98/98",
+   "verified": [
+    "EntitiesTable names its filter \"Filter by entity type\"; RelationshipGraph \"Filter by relationship type\"; trigger exposes the name (rendered)"
+   ],
+   "findings": [
+    {
+     "severity": "minor",
+     "where": "dashboard/src/components/TypeFilterSelect.jsx:11",
+     "what": "label is optional with no default and untested; a future caller can drop the name silently."
+    },
+    {
+     "severity": "nit",
+     "where": "dashboard/src/lib/scrollRegion.js:28-52",
+     "what": "Observers rebuilt on every render."
+    }
+   ],
+   "required_before_pass": []
+  },
+  "5": {
+   "scope": "centinelas-pr#198",
+   "head": "centinelas-pr@d96863d",
+   "verdict": "ACCEPT",
+   "tests": "vitest 50/50",
+   "verified": [
+    "light theme pill contrast computed: emerald-700 5.30, blue-700 6.48, amber-700 4.85 (all >= 4.5:1); dark: 8.82, 6.67, 10.15",
+    "brand link and language toggle names start with visible text (rendered, both languages)",
+    "/handoff undersized-control rise not caused by this change (Handoff files unchanged)",
+    "pin conflict real at d96863d, fixed before merge"
+   ],
+   "findings": [
+    {
+     "severity": "minor",
+     "where": "frontend/src/zip-design/AppShell.jsx:81",
+     "what": "Toggle name does not say which language it switches to."
+    },
+    {
+     "severity": "minor",
+     "where": "frontend tests",
+     "what": "No test covers the new names or pill classes."
+    },
+    {
+     "severity": "nit",
+     "where": "frontend/src/components/Header.jsx:58",
+     "what": "Changed file is dead code (not imported)."
+    },
+    {
+     "severity": "nit",
+     "where": "AppShell.jsx:82",
+     "what": "Theme toggle name omits the current state (pre-existing)."
+    }
+   ],
+   "required_before_pass": []
+  },
+  "6": {
+   "scope": "thehub-pr#435 server/frontend/ (RC4)",
+   "head": "thehub-pr@6f1c7ee (978007b, d2fa3e3, 766080d, cce4832)",
+   "verdict": "REJECT",
+   "tests": "vitest 831 passed, 21 skipped; repo Playwright sky test passes",
+   "verified": [
+    "13 select names and icon-button names present and meaningful",
+    "GIS switcher and date group wrap at 320px; date inputs named",
+    "satellite pass names start with visible text (mocked CelesTrak; axe with label-content-name-mismatch on: 0)"
+   ],
+   "findings": [
+    {
+     "severity": "blocker",
+     "where": "server/frontend/src/components/ui/tabs.jsx:18 (d2fa3e3; still on main)",
+     "what": "Both justify-center and [justify-content:safe_center] are applied and .justify-center wins in the built CSS, so an overflowing tab bar centres its content and the first tabs fall outside the scrollable area. On /crossover at 320-768px \"Matrix\" (the default tab) and \"Pairwise Panels\" sit at negative x and cannot be reached by scrolling or focus; /ovnis likewise. Confirmed by the recording session on main and in the reviewer screenshot."
+    },
+    {
+     "severity": "major",
+     "where": "tabs.jsx:18",
+     "what": "No overflow cue; with always-visible scrollbars (Windows/Linux) the fixed h-9 clips tab text and adds a vertical scrollbar. Headless scans hide scrollbars, so this was invisible to the evidence."
+    },
+    {
+     "severity": "minor",
+     "where": "server/frontend/src/components/ui/table.jsx:10-11",
+     "what": "All 7 Table uses get role=group named \"Table\" whether or not they scroll."
+    },
+    {
+     "severity": "minor",
+     "where": "components/tasks/TaskCard.jsx:63",
+     "what": "Name \"Move task to another status\" does not contain the visible \"Move to\u2026\"."
+    },
+    {
+     "severity": "minor",
+     "where": "components/sky/SkyWorkspaceSatellites.test.jsx:244",
+     "what": "vitest-axe leaves label-content-name-mismatch off; names are protected only by role queries."
+    },
+    {
+     "severity": "nit",
+     "where": "components/github/IssueRow.jsx:32; components/gis/DigitalTwin.jsx:127",
+     "what": "Identical link names per row; axis=\"y\" hides x overflow."
+    }
+   ],
+   "required_before_pass": [
+    "Fix the tab bar so overflowing tabs start at the scroll origin (remove justify-center or use justify-[safe_center]) and verify all tabs are reachable at 320-768px",
+    "Add an overflow cue and avoid h-9 clipping with visible scrollbars"
+   ]
+  }
+ },
+ "summary": {
+  "ACCEPT": [
+   "4",
+   "5"
+  ],
+  "ACCEPT WITH CHANGES": [
+   "1",
+   "2",
+   "3"
+  ],
+  "REJECT": [
+   "6"
+  ]
+ }
+}
