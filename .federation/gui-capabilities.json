@@ -992,10 +992,9 @@
       "classification": "operator",
       "status": "active",
       "requires_terminal": false,
-      "rationale": "Source Monitor (ADR 0012): a read-only view of the sources each producer monitors, normalized from producer source registries by hub source-monitor and loaded by hub ingest into MonitoredSources (replaced on every ingest). The federation-wide page leads with stale sources and reports registry errors per producer; each producer page carries the same table scoped to that producer as its Monitor tab; a detail page shows the normalized fields, the registry fields verbatim and lineage. Producers that emit the source_monitors stream (ADR 0013) replace their registry-reader rows, and their sources are measured from each source's own last success (run receipt or the producer's outputs); other sources fall back to the producer's export-package age, labelled as such. Reads only the generic entity endpoints.",
+      "rationale": "Source Monitor (ADR 0013): a read-only view of the sources each producer monitors, as every producer reports them in its source_monitors stream, projected by hub ingest into MonitoredSources (replaced on every ingest). The federation-wide page leads with stale sources and reports, per producer, any expected producer whose stream rows are missing from the aggregate; each producer page carries the same table scoped to that producer as its Monitor tab; a detail page shows the reported fields and lineage. Sources are measured from each source's own last success when the producer reports one (run receipt or the producer's outputs); otherwise they fall back to the producer's export-package age, labelled as such. ADR 0012's hub-side registry reader (hub source-monitor) is retired; rows a hub.db still holds from it are labelled legacy. Reads only the generic entity endpoints.",
       "backend": {
         "files": [
-          "src/hub/source_monitor.py",
           "src/hub/ingest.py",
           "server/backend/main_core.py"
         ],
@@ -1004,12 +1003,6 @@
           "GET /api/entities/{entity_name}/{entity_id}"
         ],
         "symbols": [
-          "src/hub/source_monitor.py:RegistryShapeError",
-          "src/hub/source_monitor.py:build_monitor",
-          "src/hub/source_monitor.py:normalize_cadence",
-          "src/hub/source_monitor.py:normalize_status",
-          "src/hub/source_monitor.py:normalize_tier",
-          "src/hub/source_monitor.py:write_monitor",
           "src/hub/ingest.py:project_source_monitors"
         ]
       },
@@ -1044,7 +1037,6 @@
           "tests/test_ingest.py"
         ],
         "contract": [
-          "tests/test_source_monitor.py",
           "tests/test_source_monitors_stream.py"
         ],
         "unit": [
@@ -1128,6 +1120,67 @@
         ],
         "e2e": [
           "server/frontend/tests/visual/gui-parity.spec.js"
+        ]
+      }
+    },
+    {
+      "id": "grid-v2-live-pin-drift-monitor",
+      "classification": "internal",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "Read-only monitor that compares each producer's live-main PR_GRID_GEOGRAPHIC_V2 pin with the frozen denominator and reports drift. It is run by the scheduled grid-v2-live-drift-advisory workflow, not by a person, and never grants identity authority.",
+      "analysis": {
+        "files": [
+          "scripts/check_live_grid_v2_pins.py"
+        ],
+        "symbols": [
+          "scripts/check_live_grid_v2_pins.py:Observation",
+          "scripts/check_live_grid_v2_pins.py:RetrievalError",
+          "scripts/check_live_grid_v2_pins.py:evaluate",
+          "scripts/check_live_grid_v2_pins.py:fetch_json",
+          "scripts/check_live_grid_v2_pins.py:main",
+          "scripts/check_live_grid_v2_pins.py:read_live_pin"
+        ]
+      },
+      "tests": {
+        "contract": [
+          "tests/test_live_grid_v2_pins.py"
+        ]
+      }
+    },
+    {
+      "id": "grid-v2-consumer-pin-parity-validator",
+      "classification": "internal",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "Read-only, fail-closed checker that the federation's PR_GRID_GEOGRAPHIC_V2 consumer pins agree with one another and with each producer's expected level. It validates committed pin files for CI and governance review; it is not an operator workflow.",
+      "analysis": {
+        "files": [
+          "scripts/validate_grid_v2_consumer_parity.py"
+        ],
+        "symbols": [
+          "scripts/validate_grid_v2_consumer_parity.py:main",
+          "scripts/validate_grid_v2_consumer_parity.py:validate"
+        ]
+      }
+    },
+    {
+      "id": "pipelines-rc4-quarantine-validator",
+      "classification": "internal",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "Validator for an RC4 Pipelines quarantine folder: it checks the manifest and asset hashes of review-only material and confirms nothing was promoted to canonical. It is consumed by the Pipelines quarantine audit and its tests, has no export or deployment side effects, and is not an operator workflow.",
+      "analysis": {
+        "files": [
+          "scripts/pipelines_rc4_quarantine.py"
+        ],
+        "symbols": [
+          "scripts/pipelines_rc4_quarantine.py:verify"
+        ]
+      },
+      "tests": {
+        "contract": [
+          "tests/test_pipelines_rc4_quarantine.py"
         ]
       }
     }
