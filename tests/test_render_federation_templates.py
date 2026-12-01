@@ -836,6 +836,31 @@ def test_npm_holds_unmigrated_majors_only_by_semver_level(template):
         assert "versions" not in rule, rule
 
 
+# vite and the packages whose peer ranges name vite majors. aguayluz-pr #446
+# raised vite to 8 on its own while @vitejs/plugin-react stayed at 4 (peers up
+# to vite 7), and `npm ci` failed on main.
+_VITE_GROUP = ["vite", "@vitejs/*", "vite-plugin-*"]
+
+
+@pytest.mark.parametrize("template", ["dependabot.yml", "dependabot.hub.yml"])
+def test_npm_groups_vite_with_its_plugins_ahead_of_minor_patch(template):
+    config = yaml.safe_load((_TEMPLATES / "baseline" / template).read_text())
+    groups = _entry(config, "npm")["groups"]
+    # Dependabot puts a dependency in the first group it matches, so the vite
+    # group must come before the catch-all minor/patch group, and it names no
+    # update-types, so a vite major and its plugins' majors arrive together.
+    assert list(groups) == ["vite", "npm-minor-patch"]
+    assert groups["vite"] == {"patterns": _VITE_GROUP}
+
+
+@pytest.mark.parametrize("program_id", sorted(_vars()))
+def test_every_rendered_dependabot_config_groups_vite(program_id, tmp_path):
+    mod = _renderer()
+    mod.render_repo(program_id, _vars()[program_id], tmp_path, _targets(), False)
+    config = yaml.safe_load((tmp_path / ".github" / "dependabot.yml").read_text())
+    assert _entry(config, "npm")["groups"]["vite"] == {"patterns": _VITE_GROUP}
+
+
 @pytest.mark.parametrize("key", [
     "rendered_workflows", "RENDERED_WORKFLOWS",
     "rendered_pip_manifests", "RENDERED_PIP_MANIFESTS",
