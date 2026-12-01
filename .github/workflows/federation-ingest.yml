@@ -105,36 +105,16 @@ jobs:
           python3 scripts/fixture_drift.py "$RUNNER_TEMP/baseline" data/aggregate \
             >> "$GITHUB_OUTPUT"
 
-      - name: Open fixture-refresh review PR with governed publisher
+      - name: Open fixture-refresh review PR with the built-in token
         if: steps.drift.outputs.drift == 'true'
         env:
-          # Do not fallback to GITHUB_TOKEN, whose bot identity cannot create PRs.
-          GH_TOKEN: ${{ secrets.SYNC_PAT }}
-          HAS_SYNC_PAT: ${{ secrets.SYNC_PAT != '' }}
-          STATUS_TOKEN: ${{ github.token }}
+          # No secret: the branch push needs only this job's `contents: write`,
+          # and the PR needs the repository setting "Allow GitHub Actions to
+          # create and approve pull requests". CI on a PR this token opens waits
+          # for a maintainer to approve it, so the docs-sync status `main`
+          # requires is recorded below instead.
+          GH_TOKEN: ${{ github.token }}
         run: |
-          # Fail closed before any local or remote branch mutation.
-          if [ "$HAS_SYNC_PAT" != "true" ]; then
-            echo "::error title=Fixture publisher unavailable::SYNC_PAT is absent; no branch was changed."
-            exit 1
-          fi
-          publisher="$(gh api user --jq '.login')" || {
-            echo "::error title=Invalid publisher::SYNC_PAT cannot authenticate; no branch was changed."
-            exit 1
-          }
-          if [ -z "$publisher" ] || [ "$publisher" = "github-actions[bot]" ]; then
-            echo "::error title=Invalid publisher principal::A non-bot authenticated publisher is required."
-            exit 1
-          fi
-          can_push="$(gh api "repos/$GITHUB_REPOSITORY" --jq '.permissions.push // false')" || {
-            echo "::error title=Publisher permission check failed::No branch was changed."
-            exit 1
-          }
-          if [ "$can_push" != "true" ]; then
-            echo "::error title=Publisher lacks push permission::No branch was changed."
-            exit 1
-          fi
-
           # A failed PR publication must not leak run-specific branches. The
           # EXIT trap deletes only the branch just pushed by this workflow.
           # Never force-push an existing review head, particularly PR #401.
@@ -168,11 +148,15 @@ jobs:
             "Producer exports were re-run and the bounded fixture was rebuilt." \
             "This candidate uses a unique branch; existing PR heads are unchanged." \
             "Review data/fixture.json, source identifiers, denominator deltas and collisions." \
+            "Opened with the built-in token: approve its CI runs to see them; docs-sync is recorded by the workflow." \
             "No certification or merge is implied.")"
-          # Opening the PR precedes status posting. Any PR authorization failure
-          # leaves only a new isolated branch and never overwrites in-review data.
-          gh pr create --draft --base main --head "$branch" \
-            --title "Review bounded federation fixture refresh (${GITHUB_RUN_ID})" --body "$body"
+          # Opening the PR precedes status posting. If GitHub refuses the PR, the
+          # EXIT trap deletes the branch just pushed, so no in-review data changes.
+          if ! gh pr create --draft --base main --head "$branch" \
+            --title "Review bounded federation fixture refresh (${GITHUB_RUN_ID})" --body "$body"; then
+            echo "::error title=GitHub Actions cannot open pull requests::Enable Settings → Actions → General → Workflow permissions → \"Allow GitHub Actions to create and approve pull requests\" in $GITHUB_REPOSITORY. Branch $branch is deleted."
+            exit 1
+          fi
           # PR publication succeeded: preserve the branch for review.
           unpublished_branch=""
 
@@ -182,7 +166,7 @@ jobs:
           else
             state=failure
           fi
-          GH_TOKEN="$STATUS_TOKEN" gh api --silent -X POST \
+          gh api --silent -X POST \
             "repos/$GITHUB_REPOSITORY/statuses/$sha" \
             -f state="$state" -f context=docs-sync \
             -f description="docs-sync checked by federation-ingest.yml" \
