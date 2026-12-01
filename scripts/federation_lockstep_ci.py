@@ -3,7 +3,7 @@
 
 This gate evaluates declared dependency bindings only. It verifies that every
 impacted repository exposes at least one current federation contract manifestation
-at its default branch. It does not certify a Floot app, producer data, or consumer
+at its default branch. It does not certify a deployed app, producer data, or consumer
 receipt and never treats GitHub transport acceptance as ingestion evidence.
 """
 from __future__ import annotations

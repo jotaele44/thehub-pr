@@ -1,6 +1,6 @@
 # Federation Guided Tour MAX — Specification Candidate v1.0
 
-Status: AUDIT_ONLY; NOT CERTIFIED. Scope: 9 Floot projects; 8 matched GitHub repositories, Regenesys GitHub mapping OPEN. Comprehensive verification deferred until after implementation and integration.
+Status: AUDIT_ONLY; NOT CERTIFIED. Scope: the 8 GitHub repositories in the coverage snapshot below; Regenesys Music GitHub mapping OPEN. Comprehensive verification deferred until after implementation and integration.
 
 ## Baseline and invariant
 - Never mutate main or mark a project PASS based on component presence.

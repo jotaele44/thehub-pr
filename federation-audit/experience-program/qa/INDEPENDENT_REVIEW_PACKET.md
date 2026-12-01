@@ -6,7 +6,11 @@ does not count as a reviewer. Until a filled-in sign-off (bottom of this page)
 is recorded in `rc3/RC3_GATE.json` and `rc4/RC4_GATE.json`, the
 `independent_review` check in both gates stays `BLOCKED`.
 
-Nothing here is merged. Review each pull request at the head named below; if a
+**Status (2026-12-01):** reviewed by fresh Claude review agents designated by the
+repository owner; results in `independent_review_20261201.json`. All six items had
+already merged before the review, so the findings apply to merged code.
+
+Review each pull request at the head named below; if a
 head has moved, review the new head and say which one you reviewed.
 
 ## What to review

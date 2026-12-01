@@ -20,6 +20,7 @@ class QuarantineTests(unittest.TestCase):
         hold, root = self.make_fixture()
         with hold:
             self.assertEqual(verify(root, "spiderweb-pr")["canonical_promoted"], 0)
+            self.assertEqual(verify(root,"spiderweb-pr")["canonical_promoted"],0)
 
     def test_reject_promotion(self):
         hold, root = self.make_fixture(publishable=True)
