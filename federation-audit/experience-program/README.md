@@ -72,6 +72,7 @@ someone other than the author of the work.
 | `cross-engine/routes.json`, `cross-engine/commits.json` | The routes loaded and the commit built for each application in that pass. |
 | `cross-engine/recheck_20261124.json`, `cross-engine/recheck_20261124_commits.json` | The same three-engine pass, repeated for aguayluz-pr and ovnis-pr at their `main` after their map fixes merged. |
 | `qa/INDEPENDENT_REVIEW_PACKET.md` | For a reviewer other than the author: what each RC3/RC4 change did, its evidence, what to check, and a sign-off block. |
+| `qa/independent_review_20261201.json` | The designated review of items 1-6: reviewer, method, findings with file:line and severity, and a verdict per item. |
 | `qa/manual/*.md` | Scripts for a person to run with VoiceOver, NVDA, Voice Control, TalkBack and touch devices, per application and for the shared controls. |
 | `qa/macos_observations.json` | What was measured on the user's Mac: startup, the running app's identity, Dock menu and login items. |
 | `qa/MACOS_CHECKLIST.md` | What still needs a person at the Mac, and what to report back. |
@@ -373,6 +374,10 @@ written down here rather than claimed.
   author has not filled in its sign-off and does not count as a reviewer.
   `independent_review` stays `BLOCKED` in RC3 and RC4 until a reviewer's
   sign-off is recorded there, with the reviewer named.
+  On 2026-12-01 fresh Claude review agents, designated by the repository owner,
+  reviewed all six items (`independent_review_20261201.json`). Items 4 and 5 were accepted.
+  Items 1-3 were accepted with changes, and item 6 was rejected over a tab bar defect
+  still on thehub-pr `main`. `independent_review` is therefore OPEN.
 - The `manual/` scripts are for VoiceOver, NVDA, Voice Control, TalkBack and
   touch devices. `screen_reader` and `touch_devices` stay `BLOCKED` until
   results come back, and are then recorded per configuration.
