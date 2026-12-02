@@ -1,0 +1,25 @@
+name: RC28 isolated municipality location schema candidate
+on:
+  push:
+    branches:
+      - dev/rc28-admin-location-contract
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install pinned schema dependency
+        run: python3 -m pip install jsonschema==4.25.1
+      - name: Compute exact source schema hash and execute negative tests
+        run: |
+          python3 -c 'from pathlib import Path;import hashlib; p=Path("schemas/federation_observation.schema.json"); print("RC28_SCHEMA_SHA256="+hashlib.sha256(p.read_bytes()).hexdigest())'
+          python3 -m unittest discover -s tests -p 'test_rc28_admin_location.py' -v
