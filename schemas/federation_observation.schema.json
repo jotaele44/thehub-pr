@@ -16,8 +16,14 @@
     "extracted_at"
   ],
   "properties": {
-    "observation_id": {"type": "string", "pattern": "^obs_[a-f0-9]{32}$"},
-    "source_id": {"type": "string", "pattern": "^src_[a-f0-9]{32}$"},
+    "observation_id": {
+      "type": "string",
+      "pattern": "^obs_[a-f0-9]{32}$"
+    },
+    "source_id": {
+      "type": "string",
+      "pattern": "^src_[a-f0-9]{32}$"
+    },
     "entity_id": {
       "type": "string",
       "pattern": "^ent_[a-f0-9]{32}$",
@@ -27,38 +33,110 @@
       "type": "string",
       "description": "Producer-defined observation category (e.g. aircraft_transit, vessel_position, sensor_reading)."
     },
-    "observed_at": {"type": "string", "format": "date-time"},
+    "observed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
     "location": {
       "type": "object",
-      "description": "Optional WGS84 point geometry for cross-producer spatial joins.",
-      "required": ["lat", "lon"],
+      "description": "Optional WGS84 point location (lat/lon) or nongeometric administrative municipality reference. Municipality alone is not a point and must never be geocoded implicitly.",
       "properties": {
-        "lat": {"type": "number", "minimum": -90.0, "maximum": 90.0},
-        "lon": {"type": "number", "minimum": -180.0, "maximum": 180.0},
-        "altitude_ft": {"type": "number"},
-        "municipality": {"type": "string"}
-      }
+        "lat": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "lon": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "altitude_ft": {
+          "type": "number"
+        },
+        "municipality": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "lat",
+            "lon"
+          ]
+        },
+        {
+          "required": [
+            "municipality"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "lat"
+                ]
+              },
+              {
+                "required": [
+                  "lon"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "minProperties": 1
     },
     "attributes": {
       "type": "object",
       "description": "Producer-specific observation payload (e.g. callsign, speed, heading). No Hub-level schema constraint.",
       "additionalProperties": true
     },
-    "confidence": {"type": "number", "minimum": 0.0, "maximum": 1.0},
-    "lineage": {"$ref": "#/definitions/lineage"},
-    "synthetic": {"type": "boolean"},
-    "created_at": {"type": "string", "format": "date-time"},
-    "extracted_at": {"type": "string", "format": "date-time"}
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "lineage": {
+      "$ref": "#/definitions/lineage"
+    },
+    "synthetic": {
+      "type": "boolean"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "extracted_at": {
+      "type": "string",
+      "format": "date-time"
+    }
   },
   "definitions": {
     "lineage": {
       "type": "object",
-      "required": ["producer_script", "producer_phase", "source_inputs"],
+      "required": [
+        "producer_script",
+        "producer_phase",
+        "source_inputs"
+      ],
       "properties": {
-        "producer_script": {"type": "string"},
-        "producer_phase": {"type": "string"},
-        "source_inputs": {"type": "array", "items": {"type": "string"}},
-        "extraction_method": {"type": "string"}
+        "producer_script": {
+          "type": "string"
+        },
+        "producer_phase": {
+          "type": "string"
+        },
+        "source_inputs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "extraction_method": {
+          "type": "string"
+        }
       }
     }
   }
