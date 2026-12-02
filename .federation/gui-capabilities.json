@@ -920,6 +920,16 @@
           "server/frontend/src/pages/BuildObservatory.jsx"
         ],
         "discoverability": [
+          "server/frontend/src/lib/nav.js"
+        ]
+      },
+      "tests": {
+        "unit": [
+          "server/frontend/src/features/observatory/status.test.js"
+        ]
+      }
+    },
+    {
       "id": "offline-app-shell-v1",
       "classification": "client_only",
       "status": "active",
@@ -949,6 +959,10 @@
         ],
         "contract": [
           "server/frontend/src/components/offline/OfflineReceipts.test.jsx"
+        ]
+      }
+    },
+    {
       "id": "sky-workspace",
       "classification": "client_only",
       "status": "active",
@@ -999,7 +1013,6 @@
       },
       "tests": {
         "unit": [
-          "server/frontend/src/features/observatory/status.test.js"
           "server/frontend/src/sky/astronomy.test.js",
           "server/frontend/src/sky/spaceWeather.test.js",
           "server/frontend/src/sky/skyChart.test.js",
