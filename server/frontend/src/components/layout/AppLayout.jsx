@@ -20,20 +20,6 @@ export default function AppLayout() {
   const { pathname } = useLocation();
   return (
     <CommandPaletteProvider>
-      <div className="zip-surface min-h-screen flex bg-background">
-        <Sidebar />
-        <div className="flex-1 min-w-0 flex flex-col">
-          <HubHeader />
-        <div data-offline-status-host style={{ padding: "2px 12px", flexShrink: 0 }} />
-          <MobileNav />
-          <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-[1600px] w-full mx-auto">
-            <Outlet />
-          </main>
-        </div>
-        {/* Fixed overlay so the notification center is reachable on every page
-            without reflowing page content (keeps the layout geometry stable). */}
-        <div className="fixed top-3 right-3 z-50">
-          <NotificationBell />
       <FederationAppShell
         nav={NAV_GROUPS}
         current={pathname}
@@ -59,6 +45,9 @@ export default function AppLayout() {
             Sanitized metadata only · Gated sync
           </p>
         )}
+        // The offline client (offline/offline-client.js) writes the passive
+        // shell status into this element. It stays empty in a normal build.
+        statusBar={<div data-offline-status-host className="px-3 py-0.5 empty:hidden" />}
       >
         <div className="mx-auto w-full max-w-[1600px] sm:px-2 lg:px-4 sm:py-2">
           <Outlet />
