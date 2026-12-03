@@ -5,6 +5,10 @@ on:
     paths:
       - "src/hub/grid_v2_authority.py"
       - "scripts/validate_pr_grid_v2_federation.py"
+      - "federation-templates/spatial/pr_grid_v2_runtime.py"
+      - "federation-templates/spatial/pr_grid_v2_profiles.py"
+      - "federation-templates/spatial/materialize_pr_grid_v2_profiles.py"
+      - "federation-templates/spatial/pr_grid_v2_api.py"
       - "tests/test_grid_v2_authority.py"
       - "registry/spatial/v2/**"
       - "federation/spatial/pr_grid_geographic_v2.pin.json"
@@ -44,6 +48,9 @@ jobs:
           git -C "$root/spiderweb-pr" checkout --detach FETCH_HEAD
           test "$(git -C "$root/spiderweb-pr" rev-parse HEAD)" = "$authority_sha"
 
+          for repo in aguayluz-pr skywatcher-pr ovnis-pr moneysweep-pr centinelas-pr; do
+            git clone --depth 1 --filter=blob:none --sparse               "https://github.com/jotaele44/$repo.git" "$root/$repo"
+            git -C "$root/$repo" sparse-checkout set --no-cone               federation/spatial/pr_grid_geographic_v2.pin.json               federation/spatial/pr_grid_v2_runtime.py               federation/spatial/pr_grid_v2_profiles.py               federation/spatial/materialize_pr_grid_v2_profiles.py               server/backend/grid_v2_api.py
           # Exact consumer snapshots; never validate a moving repository main.
           for entry in \
             "aguayluz-pr:942eedf78191c5924a0539322cc063d5369e4637" \
