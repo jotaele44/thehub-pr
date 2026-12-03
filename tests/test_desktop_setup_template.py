@@ -208,7 +208,21 @@ def test_a_marker_from_the_previous_launcher_counts_as_out_of_date(tmp_path, mon
     ],
 )
 def test_what_counts_as_a_failed_start(code, seconds, failed):
-    assert setup.start_failed(code, seconds) is failed
+    assert setup.start_failed(code, seconds, windows=False) is failed
+
+
+@pytest.mark.parametrize(
+    ("code", "seconds", "failed"),
+    [
+        (0, 1, False),  # normal close
+        (1, 2, True),  # import error, or ended from Task Manager
+        (0xC0000005, 2, True),  # access violation: a crash, not a signal
+        (0xC0000005, 600, False),  # crashed after a working start
+        (0xC000013A, 2, False),  # console closed, Ctrl+C, logoff or shutdown
+    ],
+)
+def test_what_counts_as_a_failed_start_on_windows(code, seconds, failed):
+    assert setup.start_failed(code, seconds, windows=True) is failed
 
 
 # ── Running it ───────────────────────────────────────────────────────────────
