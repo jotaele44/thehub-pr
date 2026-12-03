@@ -936,17 +936,14 @@
       "requires_terminal": false,
       "rationale": "Production build precaches only shipped assets; passive shell status in existing layout. Data and sync readiness remain independent. No server mutations cached or queued.",
       "frontend": {
-        "files": [
-          "server/frontend/src/components/layout/AppLayout.jsx",
-          "server/frontend/offline/offline-client.js"
-        ],
         "routes": [
           "/",
           "/operator-settings"
         ],
         "components": [
           "server/frontend/src/components/layout/AppLayout.jsx",
-          "server/frontend/src/components/offline/OfflineReceipts.jsx"
+          "server/frontend/src/components/offline/OfflineReceipts.jsx",
+          "server/frontend/offline/offline-client.js"
         ],
         "e2e_routes": [
           "/",
