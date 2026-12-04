@@ -2118,6 +2118,16 @@
         "federation-design/packages/react/tests/controls-contracts.test.mjs",
         "federation-design/fixture-lab/tests/runtime-matrix.mjs"
       ]
+    },
+    {
+      "pattern": "server/frontend/src/pages/BuildObservatory\\.jsx:[0-9]+:unlabeled-control",
+      "classification": "CLIENT_STATE",
+      "rationale": "The file input reads a reviewed JSON graph snapshot the person picks from their own disk; the page parses it in the browser into component state and sends nothing to the Hub backend, so it has no server-side target. The capability build-observatory-v01 is declared client_only for the same reason.",
+      "evidence": [
+        "server/frontend/src/pages/BuildObservatory.jsx",
+        "server/frontend/src/features/observatory/status.js",
+        "server/frontend/src/features/observatory/status.test.js"
+      ]
     }
   ],
   "state_claims": [
