@@ -15,6 +15,7 @@
   --fd-layout-content-lg: 90rem;
   --fd-layout-sidebar-collapsed: 3.5rem;
   --fd-layout-sidebar-expanded: 14rem;
+  --fd-layout-sidebar-panel: 18rem;
   --fd-layout-inspector: 22rem;
   --fd-layout-header: 3.5rem;
   --fd-layout-mobile-nav: 4rem;
@@ -66,17 +67,26 @@
 
 .fd-shell {
   display: grid;
-  grid-template-columns: var(--fd-layout-sidebar-expanded) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: auto auto minmax(0, 1fr);
   grid-template-areas:
-    "nav header header"
-    "nav status status"
-    "nav main inspector";
+    "header header"
+    "status status"
+    "main inspector";
+  box-sizing: border-box;
   min-height: 100vh;
   min-height: 100dvh;
+  padding-left: 0;
   background: var(--fd-bg);
   color: var(--fd-text);
   font-family: var(--fd-font-sans);
+  transition: padding-left var(--fd-motion-sidebar);
+}
+/* The glass panel floats over the page (section 4.1). While it is shown on a
+ * wide screen the page moves over by the panel's width and inset, so nothing
+ * stays hidden under it; below the mobile breakpoint it covers the screen. */
+.fd-shell[data-sidebar="open"] {
+  padding-left: calc(var(--fd-layout-sidebar-panel) + .75rem);
 }
 
 .fd-shell__skip {
@@ -103,25 +113,60 @@
 }
 
 .fd-shell__nav {
-  grid-area: nav;
-  position: sticky;
-  top: 0;
+  position: fixed;
+  top: .75rem;
+  bottom: .75rem;
+  left: .75rem;
+  z-index: var(--fd-layer-drawer);
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  height: 100dvh;
+  box-sizing: border-box;
+  width: var(--fd-layout-sidebar-panel);
   min-width: 0;
+  overflow-x: hidden;
   overflow-y: auto;
-  background: var(--fd-surface);
-  border-right: 1px solid var(--fd-border);
+  overscroll-behavior: contain;
+  border: 1px solid color-mix(in srgb, var(--fd-border) 55%, transparent);
+  border-radius: var(--fd-radius-xl);
+  background: color-mix(in srgb, var(--fd-surface) calc(var(--fd-sidebar-opacity) * 100%), transparent);
+  -webkit-backdrop-filter: blur(var(--fd-glass-blur)) saturate(var(--fd-glass-saturate));
+  backdrop-filter: blur(var(--fd-glass-blur)) saturate(var(--fd-glass-saturate));
+  box-shadow: var(--fd-shadow-3);
+  color: var(--fd-text);
+  opacity: 1;
+  transform: none;
+  /* Slide, fade and the blur behind it, together. `display` is animated as a
+   * discrete property so the closed panel is gone (not focusable, not read)
+   * while it still gets to play its way out. */
+  transition:
+    transform var(--fd-motion-sidebar),
+    opacity var(--fd-motion-sidebar),
+    display var(--fd-motion-sidebar) allow-discrete;
+}
+.fd-shell[data-sidebar="closed"] > .fd-shell__nav {
+  display: none;
+  opacity: 0;
+  transform: translateX(calc(-100% - 1rem));
+}
+@starting-style {
+  .fd-shell[data-sidebar="open"] > .fd-shell__nav {
+    opacity: 0;
+    transform: translateX(calc(-100% - 1rem));
+  }
+}
+.fd-shell__nav-top {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  padding: .5rem .5rem 0;
 }
 .fd-shell__nav-header,
 .fd-shell__nav-footer {
   flex: none;
   padding: .75rem;
 }
-.fd-shell__nav-header { border-bottom: 1px solid var(--fd-border); }
-.fd-shell__nav-footer { border-top: 1px solid var(--fd-border); }
+.fd-shell__nav-header { border-bottom: 1px solid color-mix(in srgb, var(--fd-border) 55%, transparent); }
+.fd-shell__nav-footer { border-top: 1px solid color-mix(in srgb, var(--fd-border) 55%, transparent); }
 
 .fd-shell__header {
   grid-area: header;
@@ -458,8 +503,17 @@
   .fd-shell[data-mobile-below="tablet"] {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "header" "status" "main";
+    padding-left: 0;
   }
-  .fd-shell[data-mobile-below="tablet"] > .fd-shell__nav { display: none; }
+  .fd-shell[data-mobile-below="tablet"] > .fd-shell__nav {
+    inset: 0;
+    z-index: var(--fd-layer-modal);
+    width: auto;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
   .fd-shell[data-mobile-below="tablet"] > .fd-shell__mobile-nav { display: block; }
   .fd-shell[data-mobile-below="tablet"] > .fd-shell__main {
     padding-bottom: calc(var(--fd-layout-gutter) + var(--fd-layout-mobile-nav) + env(safe-area-inset-bottom, 0px));
@@ -469,8 +523,17 @@
   .fd-shell[data-mobile-below="desktop"] {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "header" "status" "main";
+    padding-left: 0;
   }
-  .fd-shell[data-mobile-below="desktop"] > .fd-shell__nav { display: none; }
+  .fd-shell[data-mobile-below="desktop"] > .fd-shell__nav {
+    inset: 0;
+    z-index: var(--fd-layer-modal);
+    width: auto;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
   .fd-shell[data-mobile-below="desktop"] > .fd-shell__mobile-nav { display: block; }
   .fd-shell[data-mobile-below="desktop"] > .fd-shell__main {
     padding-bottom: calc(var(--fd-layout-gutter) + var(--fd-layout-mobile-nav) + env(safe-area-inset-bottom, 0px));
@@ -478,6 +541,12 @@
 }
 
 @media (forced-colors: active) {
+  .fd-shell__nav,
+  .fd-pill,
+  .fd-sidebar-settings__panel {
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
   .fd-nav__link[aria-current="page"],
   .fd-mobile-nav__link[aria-current="page"] {
     outline: 2px solid Highlight;
@@ -506,4 +575,203 @@
 .fd-nav__more { margin-top: .125rem; }
 .fd-nav__scroll {
   max-height: calc(var(--fd-nav-rows, 5) * (var(--fd-touch-min) + .125rem));
+}
+
+/* The glass sidebar's contents (FEDERATION_GUI_STANDARD.md, section 4.1).
+ * Inside the panel the type follows the reference design: headline entries
+ * large, group headings in plain case, rows in the text colour. */
+.fd-shell__nav .fd-nav { gap: 1.25rem; padding: .25rem .75rem 1rem; }
+.fd-shell__nav .fd-nav__group-label {
+  margin-bottom: .375rem;
+  color: var(--fd-text);
+  font-size: .875rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.fd-shell__nav .fd-nav__link { color: var(--fd-text); }
+.fd-shell__nav .fd-nav__link:hover,
+.fd-shell__nav .fd-nav__link[aria-current="page"],
+.fd-shell__nav .fd-nav__link[aria-current="true"] {
+  background: color-mix(in srgb, var(--fd-text) 9%, transparent);
+}
+.fd-nav__link--primary {
+  gap: .875rem;
+  min-height: 3rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.fd-nav__link--primary > .fd-nav__icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+/* Rows rise into place one after another as the panel opens. */
+.fd-shell__nav .fd-nav__list > li {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--fd-motion-sidebar), transform var(--fd-motion-sidebar);
+}
+@starting-style {
+  .fd-shell[data-sidebar="open"] > .fd-shell__nav .fd-nav__list > li {
+    opacity: 0;
+    transform: translateY(.375rem);
+  }
+}
+.fd-shell__nav .fd-nav__list > li:nth-child(2) { transition-delay: 20ms; }
+.fd-shell__nav .fd-nav__list > li:nth-child(3) { transition-delay: 40ms; }
+.fd-shell__nav .fd-nav__list > li:nth-child(4) { transition-delay: 60ms; }
+.fd-shell__nav .fd-nav__list > li:nth-child(5) { transition-delay: 80ms; }
+.fd-shell__nav .fd-nav__list > li:nth-child(6) { transition-delay: 100ms; }
+.fd-shell__nav .fd-nav__list > li:nth-child(7) { transition-delay: 120ms; }
+.fd-shell__nav .fd-nav__list > li:nth-child(n+8) { transition-delay: 140ms; }
+
+/* The show/hide button in the header, and its twin inside the panel. */
+.fd-sidebar-toggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--fd-touch-min);
+  height: var(--fd-touch-min);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--fd-radius-md);
+  background: none;
+  color: var(--fd-text-muted);
+  cursor: pointer;
+  transition: background-color var(--fd-motion-fast), color var(--fd-motion-fast);
+}
+.fd-sidebar-toggle:hover {
+  background: color-mix(in srgb, var(--fd-text) 9%, transparent);
+  color: var(--fd-text);
+}
+.fd-sidebar-toggle:focus-visible,
+.fd-pill:focus-visible,
+.fd-pill__button:focus-visible,
+.fd-sidebar-opacity__input:focus-visible,
+.fd-sidebar-opacity__reset:focus-visible {
+  outline: var(--fd-focus-width) solid var(--fd-accent-strong);
+  outline-offset: var(--fd-focus-offset);
+}
+
+/* The dock: pills floating at the bottom of the panel, over a fade of the
+ * panel's own glass so rows scrolling under them stay out of the way. */
+.fd-shell__nav-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-top: auto;
+  padding: 1.25rem .75rem calc(.75rem + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--fd-surface) calc(var(--fd-sidebar-opacity) * 100%), transparent) 45%);
+}
+.fd-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .125rem;
+  box-sizing: border-box;
+  min-height: var(--fd-touch-min);
+  margin: 0;
+  padding: 0 .25rem;
+  border: 1px solid color-mix(in srgb, var(--fd-border) 55%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fd-surface-2) 82%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--fd-shadow-2);
+  color: var(--fd-text);
+  font: inherit;
+  font-size: .9375rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.fd-pill:is(button, a) {
+  gap: .5rem;
+  padding: 0 1.125rem;
+  cursor: pointer;
+}
+.fd-pill--accent {
+  border-color: transparent;
+  background: var(--fd-accent-strong);
+  color: var(--fd-accent-contrast);
+}
+.fd-pill > svg { flex: none; width: 1.125rem; height: 1.125rem; }
+.fd-pill__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--fd-touch-min);
+  height: var(--fd-touch-min);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.fd-pill__button:hover { background: color-mix(in srgb, var(--fd-text) 9%, transparent); }
+.fd-sidebar-settings { position: relative; display: inline-flex; }
+.fd-sidebar-settings__panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + .5rem);
+  box-sizing: border-box;
+  width: min(16rem, calc(100vw - 2rem));
+  padding: .875rem;
+  border: 1px solid color-mix(in srgb, var(--fd-border) 55%, transparent);
+  border-radius: var(--fd-radius-lg);
+  background: color-mix(in srgb, var(--fd-surface) 92%, transparent);
+  -webkit-backdrop-filter: blur(var(--fd-glass-blur));
+  backdrop-filter: blur(var(--fd-glass-blur));
+  box-shadow: var(--fd-shadow-3);
+  color: var(--fd-text);
+}
+.fd-sidebar-opacity { display: grid; gap: .5rem; }
+.fd-sidebar-opacity__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem;
+  font-size: .875rem;
+}
+.fd-sidebar-opacity__label { font-weight: 600; }
+.fd-sidebar-opacity__value { color: var(--fd-text-muted); font-variant-numeric: tabular-nums; }
+.fd-sidebar-opacity__input {
+  width: 100%;
+  min-height: var(--fd-touch-min);
+  margin: 0;
+  accent-color: var(--fd-accent-strong);
+}
+.fd-sidebar-opacity__reset {
+  justify-self: start;
+  min-height: var(--fd-touch-min);
+  padding: 0 .75rem;
+  border: 1px solid color-mix(in srgb, var(--fd-border) 55%, transparent);
+  border-radius: var(--fd-radius-md);
+  background: none;
+  color: var(--fd-text);
+  font: inherit;
+  font-size: .8125rem;
+  cursor: pointer;
+}
+
+/* No backdrop filter: an almost opaque panel instead of an unreadable one. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .fd-shell__nav,
+  .fd-sidebar-settings__panel {
+    background: color-mix(in srgb, var(--fd-surface) 96%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fd-shell,
+  .fd-shell__nav,
+  .fd-shell__nav .fd-nav__list > li {
+    transition-delay: 0s;
+  }
+  .fd-shell[data-sidebar="closed"] > .fd-shell__nav { transform: none; }
 }

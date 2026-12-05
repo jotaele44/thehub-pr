@@ -5,6 +5,34 @@ versioning; each entry states its impact class, as the governance section of
 `docs/FEDERATION_DESIGN_SYSTEM_V1.md` requires. Versions before 0.6 predate
 this file; their scope is recorded in `docs/FEDERATION_DESIGN_SYSTEM_v0_4_CANDIDATE.md`.
 
+## 0.6.0-rc.2 (unreleased)
+
+Impact: **minor, with one visible change.** The sidebar is now a glass overlay
+panel that can be hidden (FEDERATION_GUI_STANDARD.md §4.1) instead of an
+always-visible column. Tokens stay at 2.0.0; the token file gains `glass`,
+`layout.sidebarPanel`, `motion.sidebar` and `motion.sidebarEasing`.
+
+### Added
+
+- `FederationAppShell` props `navDock`, `primaryNavCount`, `defaultSidebarOpen`,
+  `sidebarCollapsible`, `sidebarStorageKey`, `openNavLabel`, `closeNavLabel`;
+  `FederationModuleNav` prop `primaryCount`.
+- `FederationSidebarToggle`, `FederationSidebarSettings`,
+  `FederationSidebarOpacityControl`, `FEDERATION_SIDEBAR_OPACITY` and
+  `useFederationSidebar` (all unfrozen). The open state and the person's
+  opacity are stored under `fd-sidebar:<repo>`.
+- CSS custom properties `--fd-glass-blur`, `--fd-glass-saturate`,
+  `--fd-sidebar-opacity`, `--fd-motion-sidebar`, `--fd-motion-slow`,
+  `--fd-shadow-3`, `--fd-layout-sidebar-panel`; classes `.fd-pill`,
+  `.fd-sidebar-toggle`, `.fd-nav__link--primary`, `.fd-shell__nav-dock`.
+
+### Changed
+
+- Below the breakpoint the sidebar is a full-screen overlay (closed by
+  default) instead of being removed; the bottom bar is unchanged.
+- The sidebar no longer takes a grid column: the shell pads its content by
+  the panel's width while it is open.
+
 ## 0.6.0-rc.1 (unreleased)
 
 Impact: **minor, additive.** No export, class name or custom property is
