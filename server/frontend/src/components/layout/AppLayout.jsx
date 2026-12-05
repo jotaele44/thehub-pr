@@ -4,7 +4,7 @@ import { FederationAppShell, FederationSidebarSettings } from "@pr-federation/re
 import { Search } from "lucide-react";
 import NotificationBell from "@/components/notifications/NotificationBell";
 import ThemeToggle from "@/components/shared/ThemeToggle";
-import { CommandPaletteProvider, useCommandPalette } from "@/components/command/CommandPalette";
+import { CommandPaletteProvider, CommandPaletteTrigger, useCommandPalette } from "@/components/command/CommandPalette";
 import { NAV_GROUPS } from "@/lib/nav";
 
 // The shared shell does not know about the router: it is told the current
@@ -36,6 +36,7 @@ export default function AppLayout() {
   return (
     <CommandPaletteProvider>
       <FederationAppShell
+        moreHeader={<CommandPaletteTrigger />}
         nav={NAV_GROUPS}
         current={pathname}
         renderLink={renderLink}

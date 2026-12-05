@@ -12,7 +12,7 @@ const SWIPE_CLOSE_PX = 60
  * The federation application shell (FEDERATION_GUI_STANDARD.md, section 4).
  *
  * A repository supplies content and a navigation registry; it does not fork
- * or restyle the shell. Slots: `header`, `navHeader`, `navFooter`,
+ * or restyle the shell. Slots: `header`, `navHeader`, `moreHeader` (the More sheet's header; defaults to `navHeader`), `navFooter`,
  * `statusBar`, `inspector`, and `children` for the routed page.
  *
  * The shell knows nothing about routing. `current` is the current path (or
@@ -50,6 +50,7 @@ export function FederationAppShell({
   closeNavLabel = 'Close navigation',
   header,
   navHeader,
+  moreHeader,
   navFooter,
   navDock,
   statusBar,
@@ -181,7 +182,7 @@ export function FederationAppShell({
         className="fd-shell__mobile-nav"
         moreLabel={moreLabel}
         closeLabel={closeLabel}
-        header={navHeader}
+        header={moreHeader ?? navHeader}
         footer={navFooter}
       />
     </div>
