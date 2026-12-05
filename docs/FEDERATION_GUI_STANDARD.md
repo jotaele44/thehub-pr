@@ -108,9 +108,9 @@ Exactly one entry is current: the longest matching path prefix.
 uses one, and an option nobody uses is surface to test in three browsers for
 nothing. It can be added without breaking anything if a repository needs it.
 
-**Small screens.** Below the shell breakpoint the navigation becomes a bottom
-bar of at most five entries; when there are more, the fifth is "More" and opens
-the rest. The breakpoint is 768px by default and may be set to 1280px
+**Small screens.** Below the shell breakpoint a bottom bar of at most five
+entries is added; when there are more, the fifth is "More" and opens the rest.
+The sidebar itself becomes a full-screen overlay (§4.1) rather than disappearing. The breakpoint is 768px by default and may be set to 1280px
 (`mobileBelow`); those are the token breakpoints, and no other value is
 available. Interactive targets are at least 44 by 44 CSS pixels. No page
 scrolls horizontally, down to 320 pixels wide.
@@ -119,6 +119,41 @@ scrolls horizontally, down to 320 pixels wide.
 one labelled primary navigation, exactly one `aria-current="page"`, and a main
 region that can take focus after navigation (`focusMainOnNavigate`). A
 repository does not re-implement these.
+
+### 4.1 Glass sidebar
+
+The sidebar is a translucent, blurred panel over the page, not a column in the
+page's grid. Every federation GUI follows this one specification; the shared
+shell implements it (`FederationAppShell`, `styles/shell.css`), and an
+application that has not yet adopted the shell implements the same values.
+
+- **Hide and show.** A toggle in the header ("Open navigation" / "Close
+  navigation", `aria-expanded`, `aria-controls`, at least 44 by 44 pixels), and
+  Ctrl/Cmd+Backslash. Hidden means gone: `display: none` after the transition, so
+  it cannot take focus and is not read. The panel starts open on wide screens
+  and closed below the breakpoint; the wide-screen choice is remembered.
+- **Overlay.** At and above the breakpoint a floating panel (`--fd-layout-sidebar-panel`,
+  a 0.75rem inset, rounded, `--fd-shadow-3`) while the page moves over by its
+  width. Below it the panel covers the screen; Escape, the close button or a
+  left swipe closes it, and choosing a destination closes it.
+- **Glass.** The surface colour mixed with transparency by `--fd-sidebar-opacity`,
+  over `backdrop-filter: blur(var(--fd-glass-blur)) saturate(var(--fd-glass-saturate))`.
+  Without `backdrop-filter` support the panel is almost opaque; with forced
+  colours it is opaque.
+- **Opacity.** The person sets it from 35 % to 100 % (default 72 %) with a slider
+  in the sidebar settings (`FederationSidebarOpacityControl`). Both the open state
+  and the opacity are stored per application as
+  `{ "desktopOpen": boolean, "opacity": number }` under `fd-sidebar:<repo>`.
+- **Motion.** 320 ms (`--fd-motion-sidebar`): the panel slides, fades and the rows rise
+  in one after another (20 ms apart, at most eight). Under `prefers-reduced-motion`
+  the transition is effectively instant.
+- **Content.** The first three entries are headline entries (`primaryNavCount`),
+  drawn large; group headings follow, then rows of at least 44 pixels. The `navDock`
+  slot floats pills at the bottom: an accent pill for the application's primary
+  action where it has one, and a pill with search and the sidebar settings.
+- **Tokens.** `glass.*`, `layout.sidebarPanel`, `motion.sidebar` and
+  `motion.sidebarEasing` in `federation.tokens.json`; an application that cannot yet
+  read them uses the same values under the same `--fd-*` names.
 
 **Pinned and recent.** A registry group with `kind: 'pinned'` or
 `kind: 'recent'` holds entries the application supplies at render time through
