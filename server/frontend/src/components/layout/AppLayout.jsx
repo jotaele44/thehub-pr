@@ -19,7 +19,7 @@ function SidebarDock() {
   const { open } = useCommandPalette();
   return (
     <div className="fd-pill">
-      <button type="button" className="fd-pill__button" aria-label="Search and commands" aria-keyshortcuts="Control+K Meta+K" onClick={open}>
+      <button type="button" className="fd-pill__button" aria-label="Open command palette" aria-keyshortcuts="Control+K Meta+K" onClick={open}>
         <Search aria-hidden="true" width={20} height={20} />
       </button>
       <FederationSidebarSettings />
