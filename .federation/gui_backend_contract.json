@@ -1,8 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/thehub-pr",
-  "source_commit": "946768e42823c3b324d70f89c7c1c6f796ccfade",
-  "source_commit": "75e5ed77f16d0407f0c44caac219c33b65cab0be",
+  "source_commit": "0118f64ce8417f7464c009a9a059c617f8f6db98",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -523,6 +522,22 @@
       "rationale": "Read-only PR Grid V2 federation handoff. It exposes identity/profile references only; no geometry generation or mutation occurs here.",
       "evidence": [
         "server/backend/grid_v2_api.py"
+      ]
+    },
+    {
+      "pattern": "GET /api/grid/v2/profile/{level}/{cell_id}",
+      "classification": "INTERNAL",
+      "rationale": "Federation template copied byte-for-byte into the five producer consumers (server/backend/grid_v2_api.py); the Hub does not mount it, and producer GUIs bind it, so it is not a Hub GUI capability.",
+      "evidence": [
+        "federation-templates/spatial/pr_grid_v2_api.py:130"
+      ]
+    },
+    {
+      "pattern": "GET /api/grid/v2/identity/{level}",
+      "classification": "INTERNAL",
+      "rationale": "Federation template copied byte-for-byte into the five producer consumers (server/backend/grid_v2_api.py); the Hub does not mount it, and producer GUIs bind it, so it is not a Hub GUI capability.",
+      "evidence": [
+        "federation-templates/spatial/pr_grid_v2_api.py:222"
       ]
     }
   ],
