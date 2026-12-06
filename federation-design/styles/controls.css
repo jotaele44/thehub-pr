@@ -176,3 +176,47 @@
   .fd-dialog, .fd-menu__list { border: 1px solid CanvasText; }
   .fd-menu__item:focus-visible { outline: 2px solid Highlight; }
 }
+
+/* Language switch (FederationLocaleToggle). One button per language; the
+   current one is pressed. Each option meets the touch minimum on its own. */
+.fd-locale-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--fd-border);
+  border-radius: var(--fd-radius-md);
+  background: var(--fd-surface-2);
+}
+.fd-locale-toggle__option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  box-sizing: border-box;
+  min-width: var(--fd-touch-min);
+  min-height: var(--fd-touch-min);
+  padding: 0 .5rem;
+  border: 1px solid transparent;
+  border-radius: calc(var(--fd-radius-md) - 2px);
+  background: none;
+  color: var(--fd-text-muted);
+  font: 600 .8125rem/1 var(--fd-font-sans);
+  cursor: pointer;
+}
+.fd-locale-toggle__option:hover { color: var(--fd-text); }
+.fd-locale-toggle__option[aria-pressed="true"] {
+  border-color: var(--fd-border);
+  background: var(--fd-surface);
+  color: var(--fd-text);
+}
+.fd-locale-toggle__option:focus-visible {
+  outline: var(--fd-focus-width) solid var(--fd-focus-ring, var(--fd-accent));
+  outline-offset: 1px;
+}
+.fd-locale-toggle__flag { font-size: 1.125rem; line-height: 1; }
+
+@media (forced-colors: active) {
+  .fd-locale-toggle__option[aria-pressed="true"] { border-color: Highlight; }
+  .fd-locale-toggle__option:focus-visible { outline: 2px solid Highlight; }
+}

@@ -55,6 +55,18 @@ removed or changed. Tokens stay at 2.0.0. One behaviour is corrected:
 - Controls an application places in the shell header are held to the 44px
   touch-target minimum by the shell stylesheet.
 
+- Language (`docs/FEDERATION_GUI_STANDARD.md` §14), exported as unfrozen:
+  `FederationLocaleProvider`, `useFederationLocale`, `useFederationShellLabels`
+  and `FederationLocaleToggle`, with `resolveFederationLocale`,
+  `createFederationTranslator`, `missingFederationMessages` and the constants
+  `FEDERATION_LOCALES`, `FEDERATION_DEFAULT_LOCALES`,
+  `FEDERATION_FALLBACK_LOCALE` and `FEDERATION_SHELL_MESSAGES`. Two languages,
+  `es-PR` and `en`. The provider keeps the choice under `fd-locale:<repo>` and
+  sets the document root's `lang`; the switch names each option by its
+  language and treats the flag as decoration. No dependency is added, and
+  nothing changes for an application that does not mount the provider:
+  `FederationAppShell` keeps its English label defaults.
+
 ### Fixed
 
 - `.fd-button--primary` and the default focus outline no longer draw with the
