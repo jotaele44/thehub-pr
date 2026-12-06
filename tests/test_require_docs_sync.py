@@ -79,6 +79,22 @@ def test_held_repo_is_skipped_with_its_reason(monkeypatch):
     assert action is None and "cron.yml pushes to main" in description
 
 
+def test_aguayluz_is_planned_like_any_other_repo():
+    """aguayluz-pr was held until its data workflows recorded docs-sync themselves."""
+    repo = "jotaele44/aguayluz-pr"
+    base = f"repos/{repo}"
+    api = FakeApi(
+        {
+            f"{base}/contents/{rds.WORKFLOW}?ref=main": {"path": rds.WORKFLOW},
+            f"{base}/rulesets": [],
+        },
+        workflow=False,
+    )
+    description, action = rds.plan(repo, api)
+    assert not description.startswith("held:")
+    assert action is not None and action[:2] == ("POST", f"{base}/rulesets")
+
+
 def test_check_is_appended_to_an_existing_ruleset_keeping_everything_else():
     existing = ruleset(["ruff", "mypy"])
     api = FakeApi({f"{BASE}/rulesets": [{"id": 7}], f"{BASE}/rulesets/7": existing})

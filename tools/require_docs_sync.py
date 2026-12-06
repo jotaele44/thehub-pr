@@ -46,12 +46,11 @@ ADMIN_ROLE_ID = 5  # RepositoryRole "admin"
 NEW_RULESET = "main-required-checks"
 REGISTRY = Path(__file__).resolve().parents[1] / "registry" / "producers.yaml"
 
-# Repo name -> why requiring a check on main would break it. Remove the entry once
-# the workflow opens a pull request instead of pushing to main, or records docs-sync
-# on its commit before pushing (centinelas-pr's scripts/push_to_main.sh).
-HELD = {
-    "aguayluz-pr": "refresh.yml commits scheduled data refreshes straight to main",
-}
+# Repo name -> why requiring a check on main would break it. Add a repo while a
+# workflow in regular use there pushes to main with the Actions token and neither opens
+# a pull request nor records docs-sync on its commit first; remove it once it does
+# (scripts/push_to_main.sh in centinelas-pr and aguayluz-pr). Empty since aguayluz-pr#422.
+HELD: dict[str, str] = {}
 
 # (method, path, body) -> parsed JSON, or None when the API answers with an error.
 Api = Callable[[str, str, "dict | None"], "dict | list | None"]
