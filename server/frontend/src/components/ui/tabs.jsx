@@ -5,21 +5,125 @@ import { cn } from "@/lib/utils"
 
 const Tabs = TabsPrimitive.Root
 
+// Width of the fade drawn on an edge that hides tabs, and the matching scroll
+// padding, so a tab scrolled into view stops clear of the fade.
+const EDGE_FADE_PX = 24
+
+// Which sides of a horizontally scrolling element hide content. A pixel of
+// tolerance absorbs sub-pixel layout.
+export function overflowSides(el) {
+  if (!el) return { start: false, end: false }
+  const max = el.scrollWidth - el.clientWidth
+  if (max <= 1) return { start: false, end: false }
+  return { start: el.scrollLeft > 1, end: el.scrollLeft < max - 1 }
+}
+
+export function edgeFadeMask({ start, end }) {
+  if (!start && !end) return undefined
+  const from = start ? `transparent, #000 ${EDGE_FADE_PX}px` : "#000, #000"
+  const to = end ? `#000 calc(100% - ${EDGE_FADE_PX}px), transparent` : "#000, #000"
+  return `linear-gradient(to right, ${from}, ${to})`
+}
+
+function useOverflowSides(ref) {
+  const [sides, setSides] = React.useState({ start: false, end: false })
+
+  React.useEffect(() => {
+    const el = ref.current
+    if (!el) return undefined
+    const measure = () => {
+      const next = overflowSides(el)
+      setSides((prev) => (prev.start === next.start && prev.end === next.end ? prev : next))
+    }
+    // A tab's width can settle after it took focus (WebKit restyles the newly
+    // selected tab a frame later), so after a layout change keep the focused
+    // tab in view. Not on scroll, so a person scrolling the bar is not pulled
+    // back to the focused tab.
+    const relayout = () => {
+      measure()
+      const focused = document.activeElement
+      if (focused && focused !== el && el.contains(focused) && typeof focused.scrollIntoView === "function") {
+        focused.scrollIntoView({ block: "nearest", inline: "nearest" })
+      }
+    }
+    measure()
+    el.addEventListener("scroll", measure, { passive: true })
+    window.addEventListener("resize", relayout)
+
+    // The list keeps its width while a tab label changes (counts load late),
+    // so watch the tabs as well as the list.
+    const resize = typeof ResizeObserver === "function" ? new ResizeObserver(relayout) : null
+    const observeAll = () => {
+      if (!resize) return
+      resize.disconnect()
+      resize.observe(el)
+      Array.from(el.children).forEach((child) => resize.observe(child))
+    }
+    observeAll()
+    const mutation = typeof MutationObserver === "function"
+      ? new MutationObserver(() => { observeAll(); relayout() })
+      : null
+    mutation?.observe(el, { childList: true, subtree: true, characterData: true })
+
+    return () => {
+      el.removeEventListener("scroll", measure)
+      window.removeEventListener("resize", relayout)
+      resize?.disconnect()
+      mutation?.disconnect()
+    }
+  }, [ref])
+
+  return sides
+}
+
 // The tab bar never grows wider than its container: when its tabs do not fit
-// on one row it scrolls sideways instead of widening the page. Every tab is a
-// button, so the keyboard reaches each one and the focused tab scrolls into
-// view. `safe center` keeps the tabs centred when they fit and starts them at
-// the left edge when they do not, so the first tab is never cut off; a browser
-// without it keeps plain centring. Callers that pass flex-wrap still wrap.
-const TabsList = React.forwardRef(({ className, ...props }, ref) => (
-  <TabsPrimitive.List
-    ref={ref}
-    className={cn(
-      "inline-flex h-9 max-w-full items-center justify-center overflow-x-auto rounded-lg bg-muted p-1 text-muted-foreground [justify-content:safe_center]",
-      className
-    )}
-    {...props} />
-))
+// on one row it scrolls sideways instead of widening the page.
+// - Tabs start at the left edge. The list is inline-flex and shrink-wraps its
+//   tabs, so this looks the same as centring when they fit, and when they do
+//   not, no tab sits left of the scroll origin where it could not be reached.
+// - min-h-9 rather than h-9: where scrollbars are always shown, the scrollbar
+//   adds height instead of covering the tab text.
+// - An edge that hides tabs fades out (data-overflow-start/-end mark which),
+//   so the bar shows that more tabs exist.
+// - Every tab is a button. When one takes focus it is scrolled into view,
+//   clear of the fade (scroll padding of the fade's width).
+// Callers that pass flex-wrap still wrap, and then never overflow.
+const TabsList = React.forwardRef(({ className, style, onFocus, ...props }, forwardedRef) => {
+  const localRef = React.useRef(null)
+  const setRefs = React.useCallback((node) => {
+    localRef.current = node
+    if (typeof forwardedRef === "function") forwardedRef(node)
+    else if (forwardedRef) forwardedRef.current = node
+  }, [forwardedRef])
+  const sides = useOverflowSides(localRef)
+  const mask = edgeFadeMask(sides)
+
+  const handleFocus = (event) => {
+    onFocus?.(event)
+    const target = event.target
+    if (target !== event.currentTarget && typeof target.scrollIntoView === "function") {
+      target.scrollIntoView({ block: "nearest", inline: "nearest" })
+    }
+  }
+
+  return (
+    <TabsPrimitive.List
+      ref={setRefs}
+      data-overflow-start={sides.start ? "" : undefined}
+      data-overflow-end={sides.end ? "" : undefined}
+      onFocus={handleFocus}
+      style={{
+        scrollPaddingInline: `${EDGE_FADE_PX}px`,
+        ...(mask ? { maskImage: mask, WebkitMaskImage: mask } : null),
+        ...style,
+      }}
+      className={cn(
+        "inline-flex min-h-9 max-w-full items-center justify-start overflow-x-auto rounded-lg bg-muted p-1 text-muted-foreground",
+        className
+      )}
+      {...props} />
+  )
+})
 TabsList.displayName = TabsPrimitive.List.displayName
 
 const TabsTrigger = React.forwardRef(({ className, ...props }, ref) => (
