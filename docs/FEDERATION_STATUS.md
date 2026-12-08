@@ -268,8 +268,8 @@ identify the entities, assess the impact.
   repository, and the tool's dry run now changes nothing. `merge_blocking_status` stays
   `BLOCKED`, since no repository requires `federation-governance`,
   `federation-governance-certify` or `federation-compatibility`.
-- **Verified.** GitHub accepts the statuses `scripts/push_to_main.sh` records: by 19:05Z,
-  18 `refresh` commits had reached `main` under the rule, each with a `docs-sync` success
+- **Verified.** GitHub accepts the statuses `aguayluz-pr/scripts/push_to_main.sh` records:
+  by 19:05Z, 18 `refresh` commits had reached `main` under the rule, each with a `docs-sync` success
   status from `github-actions[bot]`, and none was rejected with `GH013`. Of the 20 scheduled
   `refresh` runs in that window, 18 succeeded, 1 hit the script's
   data-commit-conflicts-with-main refusal (the race described in Part 16) and 1 was
