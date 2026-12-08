@@ -1,63 +1,56 @@
-name: Federation template sync (propagate)
+name: Federation template sync (detect)
 
 # Completes the "edit the template once" loop for the shared federation
-# boilerplate (federation-templates/): re-render each producer's copies (the
-# launchers, shared schema, engineering baseline and governance files) and, when
-# they drift from the canonical templates, open a PR on that producer to update
-# them. This is also how action-pin bumps reach the producers: their Dependabot
-# skips the rendered workflows, and the hub's Dependabot bumps the templates
-# (federation-templates/README.md, "Action pins").
+# boilerplate (federation-templates/) without any token. It re-renders each
+# producer's copies (the launchers, shared schema, engineering baseline and
+# governance files) at this commit, classifies each producer with
+# tools/federation_template_sync_pr.sh, and keeps one issue in this repository,
+# "Federation template sync needed", listing the producers whose rendered files
+# would change. This is also how action-pin bumps reach the producers: their
+# Dependabot skips the rendered workflows, and the hub's Dependabot bumps the
+# templates (federation-templates/README.md, "Action pins").
 #
-# Cross-repo writes need an operator-provided SYNC_PAT secret: a fine-grained
-# token whose repository access includes every producer below, with Contents,
-# Pull requests and Workflows set to Read and write (a sync always edits
-# .github/workflows/template-drift.yml). WITHOUT it this workflow is a DRY RUN:
-# it renders, prints the drift, and opens nothing — mirroring
-# mcp-cross-repo-sync.yml. With it, tools/federation_template_sync_pr.sh first
-# dry-runs a push to each producer (a refusal fails that job, naming the
-# permissions above), then skips producers whose only change would be the
-# PRII_TEMPLATE_REF pin, and keeps one standing federation-template-sync branch
-# and PR per producer, force-pushed and updated on each run. Each producer's own
-# template-drift.yml is the read-only guard; this is the write-side automation.
+# It never writes to a producer. The built-in GITHUB_TOKEN can only write to
+# this repository, and could not push workflow files even here, while every
+# sync edits .github/workflows/template-drift.yml. A Claude Code session opens
+# the sync PRs with its own GitHub access, by running the same script inside
+# each listed producer (federation-templates/README.md, "Auto-propagation").
+# A producer whose only change would be its PRII_TEMPLATE_REF pin needs no PR.
+# Each producer's own template-drift.yml is the read-only guard.
 
 on:
   workflow_dispatch: {}
+  # Daily, so the issue closes once producers have merged their sync PRs even
+  # when no template changed that day.
+  schedule:
+    - cron: "41 6 * * *"
   push:
     branches: [main]
     paths:
       - "federation-templates/**"
       - "tools/render_federation_templates.py"
+      - "tools/federation_template_sync_pr.sh"
+      - "tools/federation_template_sync_issue.py"
       - ".github/workflows/federation-template-sync.yml"
 
 permissions:
   contents: read
+  issues: write
 
-# Serialise runs on the same ref without cancelling. This workflow can
-# publish, write data, or hand off to another repo, and killing it
-# mid-flight risks leaving that work half-done.
+# Serialise runs on the same ref without cancelling, so two runs never edit
+# the issue at the same time.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  propagate:
+  detect:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        repo: [aguayluz-pr, centinelas-pr, moneysweep-pr, ovnis-pr, skywatcher-pr, spiderweb-pr]
+    env:
+      PRODUCERS: aguayluz-pr centinelas-pr moneysweep-pr ovnis-pr skywatcher-pr spiderweb-pr
     steps:
       - name: Checkout thehub-pr (canonical templates + renderer)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          path: thehub-pr
-
-      - name: Checkout producer (${{ matrix.repo }})
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: jotaele44/${{ matrix.repo }}
-          path: ${{ matrix.repo }}
-          token: ${{ secrets.SYNC_PAT || github.token }}
 
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
@@ -65,16 +58,34 @@ jobs:
           cache: pip
       - run: python -m pip install pyyaml
 
-      - name: Re-render shared boilerplate into the producer
-        run: >
-          python thehub-pr/tools/render_federation_templates.py
-          --repo ${{ matrix.repo }} --repo-root ${{ matrix.repo }}
-          --template-ref ${{ github.sha }}
+      # The producers are public, so these clones need no credential, and
+      # GH_TOKEN is emptied so the script can only classify.
+      - name: Re-render every producer and classify its drift
+        run: |
+          results="$RUNNER_TEMP/sync-results.txt"
+          : > "$results"
+          for repo in $PRODUCERS; do
+            dir="$RUNNER_TEMP/producers/$repo"
+            outcome="$RUNNER_TEMP/outcome-$repo"
+            rm -rf "$dir" "$outcome"
+            if git clone --quiet --depth 1 "https://github.com/jotaele44/$repo.git" "$dir" \
+              && python tools/render_federation_templates.py --repo "$repo" \
+                   --repo-root "$dir" --template-ref "$GITHUB_SHA" \
+              && (cd "$dir" && REPO="$repo" HUB_SHA="$GITHUB_SHA" GH_TOKEN="" \
+                   RESULT_FILE="$outcome" bash "$GITHUB_WORKSPACE/tools/federation_template_sync_pr.sh") \
+              && [ -s "$outcome" ]; then
+              echo "$repo $(cat "$outcome")" >> "$results"
+            else
+              echo "::error::Could not clone, render or classify $repo."
+              echo "$repo error" >> "$results"
+            fi
+          done
+          echo "RESULTS=$results" >> "$GITHUB_ENV"
 
-      - name: Open or update the producer's sync PR if it drifted
-        working-directory: ${{ matrix.repo }}
+      - name: Open, update or close the hub's sync issue
         env:
-          REPO: ${{ matrix.repo }}
-          HUB_SHA: ${{ github.sha }}
-          GH_TOKEN: ${{ secrets.SYNC_PAT }}
-        run: bash "$GITHUB_WORKSPACE/thehub-pr/tools/federation_template_sync_pr.sh"
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          python3 tools/federation_template_sync_issue.py
+          --results "$RESULTS" --hub-sha "$GITHUB_SHA"
+          --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

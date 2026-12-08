@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/thehub-pr",
-  "source_commit": "92d91b480fca7f398cf3b70d21932594b54809a9",
+  "source_commit": "d861b58a60b7cad9547379359aa064f2d2a16b65",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -522,6 +522,22 @@
       "rationale": "Read-only PR Grid V2 federation handoff. It exposes identity/profile references only; no geometry generation or mutation occurs here.",
       "evidence": [
         "server/backend/grid_v2_api.py"
+      ]
+    },
+    {
+      "pattern": "GET /api/grid/v2/profile/{level}/{cell_id}",
+      "classification": "INTERNAL",
+      "rationale": "Federation template copied byte-for-byte into the five producer consumers (server/backend/grid_v2_api.py); the Hub does not mount it, and producer GUIs bind it, so it is not a Hub GUI capability.",
+      "evidence": [
+        "federation-templates/spatial/pr_grid_v2_api.py:130"
+      ]
+    },
+    {
+      "pattern": "GET /api/grid/v2/identity/{level}",
+      "classification": "INTERNAL",
+      "rationale": "Federation template copied byte-for-byte into the five producer consumers (server/backend/grid_v2_api.py); the Hub does not mount it, and producer GUIs bind it, so it is not a Hub GUI capability.",
+      "evidence": [
+        "federation-templates/spatial/pr_grid_v2_api.py:222"
       ]
     }
   ],
@@ -1111,11 +1127,11 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/components/shared/ThemeToggle.jsx:12:unlabeled-control",
+      "pattern": "server/frontend/src/components/shared/ThemeToggle\\.jsx:[0-9]+:unlabeled-control",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/shared/ThemeToggle.jsx:12"
+        "server/frontend/src/components/shared/ThemeToggle.jsx"
       ]
     },
     {
@@ -1431,19 +1447,19 @@
       ]
     },
     {
-      "pattern": "federation-design/packages/react/src/index.jsx:57:unlabeled-control",
+      "pattern": "federation-design/packages/react/src/index.jsx:60:unlabeled-control",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "federation-design/packages/react/src/index.jsx:57"
+        "federation-design/packages/react/src/index.jsx:60"
       ]
     },
     {
-      "pattern": "federation-design/packages/react/src/index.jsx:74:unlabeled-control",
+      "pattern": "federation-design/packages/react/src/index.jsx:77:unlabeled-control",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "federation-design/packages/react/src/index.jsx:74"
+        "federation-design/packages/react/src/index.jsx:77"
       ]
     },
     {
@@ -1783,12 +1799,12 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/components/command/CommandPalette\\.jsx:[0-9]+:Search &amp; commands Ctrl K",
+      "pattern": "server/frontend/src/components/command/CommandPalette\\.jsx:[0-9]+:Ctrl K",
       "classification": "CLIENT_STATE",
       "rationale": "The context-bound trigger opens the tested command palette and intentionally performs no backend request.",
       "evidence": [
-        "server/frontend/src/components/command/CommandPalette.jsx:106",
-        "server/frontend/src/components/command/CommandPalette.test.jsx:52"
+        "server/frontend/src/components/command/CommandPalette.jsx",
+        "server/frontend/src/components/command/CommandPalette.test.jsx"
       ]
     },
     {
@@ -2116,6 +2132,16 @@
         "federation-design/packages/react/src/controls/RenameDialog.jsx",
         "federation-design/packages/react/tests/controls-contracts.test.mjs",
         "federation-design/fixture-lab/tests/runtime-matrix.mjs"
+      ]
+    },
+    {
+      "pattern": "server/frontend/src/pages/BuildObservatory\\.jsx:[0-9]+:unlabeled-control",
+      "classification": "CLIENT_STATE",
+      "rationale": "The file input reads a reviewed JSON graph snapshot the person picks from their own disk; the page parses it in the browser into component state and sends nothing to the Hub backend, so it has no server-side target. The capability build-observatory-v01 is declared client_only for the same reason.",
+      "evidence": [
+        "server/frontend/src/pages/BuildObservatory.jsx",
+        "server/frontend/src/features/observatory/status.js",
+        "server/frontend/src/features/observatory/status.test.js"
       ]
     }
   ],

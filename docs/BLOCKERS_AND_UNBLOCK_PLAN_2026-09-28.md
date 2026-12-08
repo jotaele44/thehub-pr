@@ -100,7 +100,7 @@ Each blocker is counted once, under its primary type.
 2. **Producers, now:**
    1. Restore `main` lint in aguayluz, skywatcher, centinelas and ovnis (X-10).
    2. moneysweep MS-01 (weekly cadence crash).
-   3. aguayluz AY-01 (dead Floot promotion step blocks the Hub dispatch).
+   3. aguayluz AY-01 (resolved post-audit, 2026-12-01: the push-style hand-offs were removed from `refresh.yml`; the Hub pulls `main`).
    4. centinelas CE-01 (blocked monitor committing to `main`).
 3. **Drain the backlog:** close the superseded Cell_Set PRs (X-05); merge the green dependabot groups; route action bumps through the templates; decide the majors (X-02).
 4. **Governance:** branch protection (X-03, #256); close the stale trackers (X-06, HB-09).

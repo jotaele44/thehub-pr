@@ -5,6 +5,10 @@ on:
     paths:
       - "src/hub/grid_v2_authority.py"
       - "scripts/validate_pr_grid_v2_federation.py"
+      - "federation-templates/spatial/pr_grid_v2_runtime.py"
+      - "federation-templates/spatial/pr_grid_v2_profiles.py"
+      - "federation-templates/spatial/materialize_pr_grid_v2_profiles.py"
+      - "federation-templates/spatial/pr_grid_v2_api.py"
       - "tests/test_grid_v2_authority.py"
       - "registry/spatial/v2/**"
       - "federation/spatial/pr_grid_geographic_v2.pin.json"
@@ -55,7 +59,7 @@ jobs:
             revision="${entry#*:}"
             git clone --filter=blob:none --no-checkout "https://github.com/jotaele44/$repo.git" "$root/$repo"
             git -C "$root/$repo" sparse-checkout init --no-cone
-            git -C "$root/$repo" sparse-checkout set --no-cone /federation/spatial/pr_grid_geographic_v2.pin.json
+            git -C "$root/$repo" sparse-checkout set --no-cone /federation/spatial/pr_grid_geographic_v2.pin.json /federation/spatial/pr_grid_v2_runtime.py /federation/spatial/pr_grid_v2_profiles.py /federation/spatial/materialize_pr_grid_v2_profiles.py /server/backend/grid_v2_api.py
             git -C "$root/$repo" fetch --depth 1 origin "$revision"
             git -C "$root/$repo" checkout --detach FETCH_HEAD
             test "$(git -C "$root/$repo" rev-parse HEAD)" = "$revision"

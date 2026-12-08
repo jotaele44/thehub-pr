@@ -1,10 +1,11 @@
 # PRII Federation — Gap-Closure Status
 
 _Authoritative status of the Puerto Rico Integrated Intelligence (PRII) federation._
-_Last updated: 2026-11-26 (the blocked-gaps table now names the `SYNC_PAT` write access
-that automatic template-sync PRs wait on). Prior update: 2026-11-14 (`thehub-pr`'s Hub
-CI now reports one aggregate `ci-required` status that `main` can require — see
-Part 15 below)._
+_Last updated: 2026-12-05 (`aguayluz-pr`'s data pushes now record their own `docs-sync`
+status, so `tools/require_docs_sync.py` no longer holds it — see Part 16 below). Prior
+update: 2026-11-30 (no `thehub-pr` workflow writes with the `SYNC_PAT` secret any more;
+the blocked-gaps table names only the repository setting for fixture-refresh pull
+requests)._
 
 The federation is **artifact-based**: producers emit a discovery manifest
 (`federation.json`) plus a canonical export package (`sources/entities/
@@ -147,7 +148,8 @@ spatial layers).
   protection), so the gate is no longer `PROVISIONAL` there. Re-audit recorded in
   `governance/merge_blocking_status.json`; `merge_blocking_status` stays `BLOCKED`, since
   no federation check is required anywhere and two repos have nothing protecting `main`.
-- **Still open.** `aguayluz-pr` stays held because `refresh.yml` pushes to `main`.
+- **Still open.** `aguayluz-pr` stays held because `refresh.yml` pushes to `main`
+  (lifted; see Part 16).
   `centinelas-pr` adopted the gate on 2026-10-12 (its PR #166) and is not held: the change
   that held it (#362) was reverted. Its `signal-ledger-refresh.yml`,
   `just-security-monitor.yml` and `el-yunque-access-monitor.yml` push scheduled data
@@ -157,10 +159,10 @@ spatial layers).
 **Part 12 — `docs-sync` required on `main` in `centinelas-pr` (2026-10-20):**
 - **Applied.** A repository administrator re-ran `tools/require_docs_sync.py --apply`,
   which created a `main-required-checks` ruleset in `centinelas-pr` (repository-admin
-  bypass). Six repos now require `docs-sync` on `main`; only `aguayluz-pr` is held.
-  Re-audit recorded in `governance/merge_blocking_status.json`; `merge_blocking_status`
-  stays `BLOCKED`, since no federation check is required anywhere and `aguayluz-pr` has
-  nothing protecting `main`.
+  bypass). Six repos now require `docs-sync` on `main`; only `aguayluz-pr` is held
+  (lifted; see Part 16). Re-audit recorded in `governance/merge_blocking_status.json`;
+  `merge_blocking_status` stays `BLOCKED`, since no federation check is required anywhere and
+  `aguayluz-pr` has nothing protecting `main`.
 - **Consequence.** `centinelas-pr`'s `signal-ledger-refresh.yml`,
   `just-security-monitor.yml` and `el-yunque-access-monitor.yml` push scheduled data
   commits straight to `main` with the Actions token; those pushes are now rejected. The
@@ -234,6 +236,29 @@ identify the entities, assess the impact.
   `main-required-checks` ruleset is a repository setting (see the table below), and
   `governance/merge_blocking_status.json` is unchanged until that is observed.
 
+**Part 16 — `aguayluz-pr` bot pushes record their own `docs-sync` status; the hold is lifted (2026-12-05):**
+- **Change.** `aguayluz-pr` #422 (merged 2026-11-22) added
+  `aguayluz-pr/scripts/push_to_main.sh`, the same script `centinelas-pr` uses (Part 13), and
+  `refresh.yml`, `centinelas-handoff.yml` and `centinelas-intake.yml` now call it in place of
+  `git push`. `tools/require_docs_sync.py` no longer lists `aguayluz-pr` in `HELD`, so its next
+  `--apply` creates a `main-required-checks` ruleset there (repository-admin bypass), as it did
+  in the other repos.
+- **Verified.** From 2026-11-22 05:17Z to 2026-12-04 12:54Z, all 1115 `refresh` commits and all
+  12 `centinelas-handoff` commits that reached `main` carry a `docs-sync` success status from
+  `github-actions[bot]`; no bot commit lacks one. 17 of 1147 scheduled `refresh` runs failed
+  with `The data commit conflicts with main; not pushed.` (two refreshes rewrote the same files,
+  the race that got 6 plain pushes rejected in the 480 runs of the five days before the merge)
+  and 1 failed in an unrelated step (`Install dependencies`). The next cycle regenerates the
+  data. The commit step takes about 4 seconds longer. `centinelas-intake.yml` has not run since
+  the merge, so only its offline tests cover it.
+- **Not shown.** `aguayluz-pr` has no rule on `main` yet, so GitHub has not been seen accepting
+  those statuses for a required check there; `centinelas-pr`'s identical rule shows it
+  (Part 13).
+- **Next.** An administrator merges this change, pulls it, and runs
+  `tools/require_docs_sync.py --apply`, which makes `docs-sync` required in all seven repos. If
+  a bot push is then rejected (`GH013`), disabling the new ruleset restores the previous
+  behaviour.
+
 ## Blocked gaps — fully specified, waiting on a named external input
 
 Each item below is **code-ready** unless noted; the missing item is named.
@@ -244,10 +269,9 @@ Each item below is **code-ready** unless noted; the missing item is named.
 | Live exec | moneysweep-pr | Tranche-B manual source exports (hud_drgr, prasa, oficina_contralor, pr_cabilderos) + cor3 portal export (JS-rendered; manual CSV fallback) + `PROPUBLICA_API_KEY`. Runtime keys (FEC/SAM/HigherGov/LDA/Data.gov-family via `X_API_KEY`) are now supplied and 8/14 required sources are live-materialized. |
 | Per-asset outage attribution | aguayluz | A finer outage feed; PREPS is island-wide aggregate and third-party outage snapshots remain review-grade until promoted. |
 | ECW photomosaic extents | PRIIS | A GDAL ECW driver/plugin or external ECW→GeoTIFF conversion before remaining mosaics can be ingested. |
-| `docs-sync` required on `main` | aguayluz | Held until `refresh.yml` either opens a pull request or records `docs-sync` on its commit before pushing (as `centinelas-pr/scripts/push_to_main.sh` does); then an administrator runs `tools/require_docs_sync.py --apply`, since repository settings are outside what a template or CI can change. |
-| Fixture-refresh PR from `federation-ingest.yml` | thehub | Repository setting: Settings → Actions → General → Workflow permissions → "Allow GitHub Actions to create and approve pull requests" (or a `SYNC_PAT` secret). Until then each run updates the `fixture-refresh` branch but cannot open its PR. |
-| Template-sync PRs from `federation-template-sync.yml` | thehub → the six producers | A `SYNC_PAT` that can write to every producer: Contents, Pull requests and Workflows: Read and write (`federation-templates/README.md`, "Auto-propagation"). As of 2026-11-26 the secret is set, but each producer refuses its pushes (HTTP 403), so template changes reach the producers only through hand-made sync PRs. |
-| `ci-required` required on `main` | thehub | Repository setting: add the `ci-required` status to the `main-required-checks` ruleset. Do this only after fixture-refresh pull requests can run CI (the `SYNC_PAT` secret): a pull request opened with the built-in Actions token runs no workflows, so it would wait on `ci-required` forever. |
+| `docs-sync` required on `main` | aguayluz | An administrator runs `tools/require_docs_sync.py --apply`, since repository settings are outside what a template or CI can change. The hold is lifted: `refresh.yml`, `centinelas-handoff.yml` and `centinelas-intake.yml` push through `aguayluz-pr/scripts/push_to_main.sh`, which records `docs-sync` on each commit (Part 16). |
+| Fixture-refresh PR from `federation-ingest.yml` | thehub | Repository setting only, no secret: Settings → Actions → General → Workflow permissions → "Allow GitHub Actions to create and approve pull requests". Until then a run that finds new data fails at opening its PR, naming that setting, and deletes the branch it pushed. |
+| `ci-required` required on `main` | thehub | Repository setting: add the `ci-required` status to the `main-required-checks` ruleset. Fixture-refresh pull requests are opened with the built-in Actions token, so their CI runs wait for a maintainer to approve them; once `ci-required` is required, each refresh PR needs that approval before it can merge. |
 | Repo deletion | `jotaele44/Aerospace-Intelligence-Tool` | `gh auth refresh -s delete_repo` then `gh repo delete … --yes`. Content preserved in `skywatcher-pr` archive/provenance notes. |
 | Repo deletion | `jorgegonzalez44/Puerto-Rico-Airspace-Intelligence-Tool` | Delete from the **jorgegonzalez44** account after confirming no unsalvaged material remains. |
 

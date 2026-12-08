@@ -8,7 +8,8 @@ this file; their scope is recorded in `docs/FEDERATION_DESIGN_SYSTEM_v0_4_CANDID
 ## 0.6.0-rc.1 (unreleased)
 
 Impact: **minor, additive.** No export, class name or custom property is
-removed or changed. Tokens stay at 2.0.0.
+removed or changed. Tokens stay at 2.0.0. One behaviour is corrected:
+`FederationThemeProvider`'s `defaultTheme` (see Fixed).
 
 ### Added
 
@@ -54,6 +55,18 @@ removed or changed. Tokens stay at 2.0.0.
 - Controls an application places in the shell header are held to the 44px
   touch-target minimum by the shell stylesheet.
 
+- Language (`docs/FEDERATION_GUI_STANDARD.md` §14), exported as unfrozen:
+  `FederationLocaleProvider`, `useFederationLocale`, `useFederationShellLabels`
+  and `FederationLocaleToggle`, with `resolveFederationLocale`,
+  `createFederationTranslator`, `missingFederationMessages` and the constants
+  `FEDERATION_LOCALES`, `FEDERATION_DEFAULT_LOCALES`,
+  `FEDERATION_FALLBACK_LOCALE` and `FEDERATION_SHELL_MESSAGES`. Two languages,
+  `es-PR` and `en`. The provider keeps the choice under `fd-locale:<repo>` and
+  sets the document root's `lang`; the switch names each option by its
+  language and treats the flag as decoration. No dependency is added, and
+  nothing changes for an application that does not mount the provider:
+  `FederationAppShell` keeps its English label defaults.
+
 ### Fixed
 
 - `.fd-button--primary` and the default focus outline no longer draw with the
@@ -73,6 +86,18 @@ removed or changed. Tokens stay at 2.0.0.
   application loads, so text rendered in a system fallback. The
   `typography.fontFamily` token is corrected to match; the token version stays
   2.0.0 because this corrects a value rather than changing the token set.
+
+- `FederationThemeProvider`: a saved theme preference now wins over
+  `defaultTheme`. `defaultTheme` used to override the saved preference on every
+  load, so an application that set a default lost the person's choice at each
+  reload, and one that set none could not choose its own default. The order is
+  now saved preference, then `defaultTheme`, then the operating system's
+  preference. No application used the provider before this release.
+
+- `FederationAppShell` with `focusMainOnNavigate`: focus moves to main only
+  when `current` changes. Under React StrictMode the effect ran twice on mount
+  and the second run focused main on first load, so the skip link was no
+  longer the first stop. Production builds were unaffected.
 
 ### Known issues
 

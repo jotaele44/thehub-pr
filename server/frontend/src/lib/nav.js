@@ -2,6 +2,9 @@
 // place a page is added to the navigation. The shared shell renders it as the
 // sidebar and, on small screens, the bottom bar; lib/commands.js feeds the
 // command palette from it.
+//
+// Labels are looked up by key so they follow the language (standard §14). A
+// producer's name is a proper name and is shown as written.
 import { defineFederationNav } from "@pr-federation/react/nav";
 import {
   Activity, Hexagon, GitCompareArrows, Layers, Share2, Github, Boxes,
@@ -10,6 +13,7 @@ import {
   Search, History, Orbit, Gauge,
 } from "lucide-react";
 import { MODULES } from "@/lib/federation";
+import { navLabel } from "@/i18n";
 
 const MODULE_ICONS = {
   "Spiderweb-PR": Network,
@@ -44,52 +48,53 @@ const producerItems = MODULES.map((m) => ({
 
 export const NAV_GROUPS = defineFederationNav([
   {
-    label: "Overview",
+    label: navLabel("nav.group.overview"),
     items: [
       // The activity feed is also served at /activity.
-      { label: "Recent Activity", path: "/", icon: Activity, match: ["/activity"] },
-      { label: "Hub", path: "/hub", icon: Hexagon, accent: "var(--fd-repo-accent-thehub-pr)" },
-      { label: "Search", path: "/search", icon: Search, capabilityId: "federated-search" },
-      { label: "Timeline", path: "/timeline", icon: History, capabilityId: "ovnis-event-timeline" },
+      { label: navLabel("nav.recent_activity"), path: "/", icon: Activity, match: ["/activity"] },
+      { label: navLabel("nav.hub"), path: "/hub", icon: Hexagon, accent: "var(--fd-repo-accent-thehub-pr)" },
+      { label: navLabel("nav.search"), path: "/search", icon: Search, capabilityId: "federated-search" },
+      { label: navLabel("nav.timeline"), path: "/timeline", icon: History, capabilityId: "ovnis-event-timeline" },
     ],
   },
-  { label: "Producers", items: producerItems },
+  { label: navLabel("nav.group.producers"), items: producerItems },
   {
-    label: "Federation",
+    label: navLabel("nav.group.federation"),
     items: [
-      { label: "Constellation", path: "/constellation", icon: Orbit, capabilityId: "federation-constellation" },
-      { label: "Crossover", path: "/crossover", icon: GitCompareArrows },
-      { label: "Anomaly Overlap", path: "/anomaly-overlap", icon: Layers },
-      { label: "Transition Audit", path: "/transition", icon: Share2 },
-      { label: "Module Readiness", path: "/readiness", icon: Github },
-      { label: "Control Ledgers", path: "/control", icon: Boxes },
+      { label: navLabel("nav.constellation"), path: "/constellation", icon: Orbit, capabilityId: "federation-constellation" },
+      { label: navLabel("nav.crossover"), path: "/crossover", icon: GitCompareArrows },
+      { label: navLabel("nav.anomaly_overlap"), path: "/anomaly-overlap", icon: Layers },
+      { label: navLabel("nav.transition_audit"), path: "/transition", icon: Share2 },
+      { label: navLabel("nav.module_readiness"), path: "/readiness", icon: Github },
+      { label: navLabel("nav.build_observatory"), path: "/build-observatory", icon: Network },
+      { label: navLabel("nav.control_ledgers"), path: "/control", icon: Boxes },
     ],
   },
   {
-    label: "Records",
+    label: navLabel("nav.group.records"),
     items: [
-      { label: "Programs", path: "/programs", icon: FolderKanban },
-      { label: "Project Signs", path: "/project-signs", icon: Signpost },
-      { label: "App Center", path: "/apps", icon: AppWindow },
-      { label: "Operations", path: "/operations", icon: TerminalSquare },
-      { label: "Cases", path: "/cases", icon: FileStack },
-      { label: "Sources", path: "/sources", icon: BookOpen },
-      { label: "Source Monitor", path: "/source-monitor", icon: Gauge, capabilityId: "source-monitor" },
-      { label: "Tasks", path: "/tasks", icon: ListChecks },
-      { label: "Gates", path: "/gates", icon: ShieldCheck },
-      { label: "Exports", path: "/exports", icon: Download },
-      { label: "Dictionary", path: "/dictionary", icon: BookA },
-      { label: "Manifest", path: "/manifest", icon: Boxes },
+      { label: navLabel("nav.programs"), path: "/programs", icon: FolderKanban },
+      { label: navLabel("nav.project_signs"), path: "/project-signs", icon: Signpost },
+      { label: navLabel("nav.app_center"), path: "/apps", icon: AppWindow },
+      { label: navLabel("nav.operations"), path: "/operations", icon: TerminalSquare },
+      { label: navLabel("nav.cases"), path: "/cases", icon: FileStack },
+      { label: navLabel("nav.sources"), path: "/sources", icon: BookOpen },
+      { label: navLabel("nav.source_monitor"), path: "/source-monitor", icon: Gauge, capabilityId: "source-monitor" },
+      { label: navLabel("nav.tasks"), path: "/tasks", icon: ListChecks },
+      { label: navLabel("nav.gates"), path: "/gates", icon: ShieldCheck },
+      { label: navLabel("nav.exports"), path: "/exports", icon: Download },
+      { label: navLabel("nav.dictionary"), path: "/dictionary", icon: BookA },
+      { label: navLabel("nav.manifest"), path: "/manifest", icon: Boxes },
     ],
   },
   {
-    label: "Tools",
+    label: navLabel("nav.group.tools"),
     items: [
       // /gis hosts several map capabilities; the property map is its lead view.
-      { label: "GIS Workspace", path: "/gis", icon: Layers, capabilityId: "property-map-location-intel" },
-      { label: "Research", path: "/research", icon: Sparkles, capabilityId: "ovnis-research-hub" },
-      { label: "Integrations", path: "/integrations", icon: Plug },
-      { label: "Operator Settings", path: "/operator-settings", icon: Settings },
+      { label: navLabel("nav.gis_workspace"), path: "/gis", icon: Layers, capabilityId: "property-map-location-intel" },
+      { label: navLabel("nav.research"), path: "/research", icon: Sparkles, capabilityId: "ovnis-research-hub" },
+      { label: navLabel("nav.integrations"), path: "/integrations", icon: Plug },
+      { label: navLabel("nav.operator_settings"), path: "/operator-settings", icon: Settings },
     ],
   },
 ], { requireCapabilityId: false });

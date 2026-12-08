@@ -106,7 +106,7 @@
       "classification": "internal",
       "status": "active",
       "requires_terminal": false,
-      "rationale": "CI/governance validator for the Twin observed and Federation-derived capability manifests (directive §35 exception 1: internal build/developer utility). It checks committed governance data; it is not an operator workflow.",
+      "rationale": "CI/governance validator for the Twin observed and Federation-derived capability manifests (directive \u00a735 exception 1: internal build/developer utility). It checks committed governance data; it is not an operator workflow.",
       "analysis": {
         "files": [
           "scripts/validate_twin_manifests.py",
@@ -791,7 +791,7 @@
       "classification": "user",
       "status": "active",
       "requires_terminal": false,
-      "rationale": "Subsurface and interpretive layers at /gis?view=interpretive-layers (TWIN-075/076/077/146, FDX-024; Phase 5, P5-C): documented geometry (SIGE karst, aquifer and watershed outlines loaded through the source registry with their gates, counts and hashes, or the provider's failure verbatim; Hub-held USGS mineral occurrences) kept apart from a MODELLED — not observed geometry group that holds only records whose producer declared the INTERPRETIVE class (none today, and it says why), with separate styling that tests keep distinct; and a CUDEM terrain profile along a drawn line with its datum (PRVD02), no-data samples kept as gaps, the documented layers it crosses, a statement that nothing is drawn below the surface (no subsurface model is supplied) and a CSV download. The Hub store's sampling basis is stated.",
+      "rationale": "Subsurface and interpretive layers at /gis?view=interpretive-layers (TWIN-075/076/077/146, FDX-024; Phase 5, P5-C): documented geometry (SIGE karst, aquifer and watershed outlines loaded through the source registry with their gates, counts and hashes, or the provider's failure verbatim; Hub-held USGS mineral occurrences) kept apart from a MODELLED \u2014 not observed geometry group that holds only records whose producer declared the INTERPRETIVE class (none today, and it says why), with separate styling that tests keep distinct; and a CUDEM terrain profile along a drawn line with its datum (PRVD02), no-data samples kept as gaps, the documented layers it crosses, a statement that nothing is drawn below the surface (no subsurface model is supplied) and a CSV download. The Hub store's sampling basis is stated.",
       "backend": {
         "files": [
           "server/backend/spatial_api.py",
@@ -850,7 +850,7 @@
       "classification": "user",
       "status": "active",
       "requires_terminal": false,
-      "rationale": "AOI comparison with negative controls at /gis?view=aoi-comparison (FDX-028/029; directive §32 and §46; Phase 5, P5-C): a study area (a bounding box or a TIGERweb municipio by recorded name) against one or more control areas that must be disjoint from it and from each other, by records per km² per (producer, stream, category), counting only points whose producer declared a placed position (stand-ins inside an AOI are counted apart as membership not determined; nothing is geocoded). Rate ratio with an exact conditional binomial test and a Clopper-Pearson interval, no ratio below five combined records, the number of comparisons stated (p-values unadjusted), every result labelled BACKGROUND COMPARISON — not a finding, the Hub store's sampling basis (a bounded sample, from the build record) stated before and after the results, and a JSON receipt (NOT_CERTIFIED) with the AOIs, area method, store and method.",
+      "rationale": "AOI comparison with negative controls at /gis?view=aoi-comparison (FDX-028/029; directive \u00a732 and \u00a746; Phase 5, P5-C): a study area (a bounding box or a TIGERweb municipio by recorded name) against one or more control areas that must be disjoint from it and from each other, by records per km\u00b2 per (producer, stream, category), counting only points whose producer declared a placed position (stand-ins inside an AOI are counted apart as membership not determined; nothing is geocoded). Rate ratio with an exact conditional binomial test and a Clopper-Pearson interval, no ratio below five combined records, the number of comparisons stated (p-values unadjusted), every result labelled BACKGROUND COMPARISON \u2014 not a finding, the Hub store's sampling basis (a bounded sample, from the build record) stated before and after the results, and a JSON receipt (NOT_CERTIFIED) with the AOIs, area method, store and method.",
       "backend": {
         "files": [
           "server/backend/spatial_api.py",
@@ -900,6 +900,62 @@
         ],
         "e2e": [
           "server/frontend/tests/visual/gui-parity.spec.js"
+        ]
+      }
+    },
+    {
+      "id": "build-observatory-v01",
+      "classification": "client_only",
+      "status": "staged",
+      "requires_terminal": false,
+      "feature_flag": "observatory_local_snapshot_v01",
+      "tracking": "https://github.com/jotaele44/thehub-pr/pull/379",
+      "expires_on": "2026-12-31",
+      "rationale": "Audit-only local JSON graph visualization. Snapshot attestations remain PROVISIONAL; authoritative CI provenance and full topology are not implemented. Route is deliberately discoverable and staged, not certified.",
+      "frontend": {
+        "routes": [
+          "/build-observatory"
+        ],
+        "components": [
+          "server/frontend/src/pages/BuildObservatory.jsx"
+        ],
+        "discoverability": [
+          "server/frontend/src/lib/nav.js"
+        ]
+      },
+      "tests": {
+        "unit": [
+          "server/frontend/src/features/observatory/status.test.js"
+        ]
+      }
+    },
+    {
+      "id": "offline-app-shell-v1",
+      "classification": "client_only",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "Production build precaches only shipped assets; passive shell status in existing layout. Data and sync readiness remain independent. No server mutations cached or queued.",
+      "frontend": {
+        "routes": [
+          "/",
+          "/operator-settings"
+        ],
+        "components": [
+          "server/frontend/src/components/layout/AppLayout.jsx",
+          "server/frontend/src/components/offline/OfflineReceipts.jsx",
+          "server/frontend/offline/offline-client.js"
+        ],
+        "e2e_routes": [
+          "/",
+          "/operator-settings"
+        ]
+      },
+      "tests": {
+        "e2e": [
+          "server/frontend/offline/test-offline.mjs"
+        ],
+        "contract": [
+          "server/frontend/src/components/offline/OfflineReceipts.test.jsx"
         ]
       }
     },
@@ -1120,6 +1176,97 @@
         ],
         "e2e": [
           "server/frontend/tests/visual/gui-parity.spec.js"
+        ]
+      }
+    },
+    {
+      "id": "grid-v2-live-pin-drift-monitor",
+      "classification": "internal",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "Read-only monitor that compares each producer's live-main PR_GRID_GEOGRAPHIC_V2 pin with the frozen denominator and reports drift. It is run by the scheduled grid-v2-live-drift-advisory workflow, not by a person, and never grants identity authority.",
+      "analysis": {
+        "files": [
+          "scripts/check_live_grid_v2_pins.py"
+        ],
+        "symbols": [
+          "scripts/check_live_grid_v2_pins.py:Observation",
+          "scripts/check_live_grid_v2_pins.py:RetrievalError",
+          "scripts/check_live_grid_v2_pins.py:evaluate",
+          "scripts/check_live_grid_v2_pins.py:fetch_json",
+          "scripts/check_live_grid_v2_pins.py:main",
+          "scripts/check_live_grid_v2_pins.py:read_live_pin"
+        ]
+      },
+      "tests": {
+        "contract": [
+          "tests/test_live_grid_v2_pins.py"
+        ]
+      }
+    },
+    {
+      "id": "grid-v2-consumer-pin-parity-validator",
+      "classification": "internal",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "Read-only, fail-closed checker that the federation's PR_GRID_GEOGRAPHIC_V2 consumer pins agree with one another and with each producer's expected level. It validates committed pin files for CI and governance review; it is not an operator workflow.",
+      "analysis": {
+        "files": [
+          "scripts/validate_grid_v2_consumer_parity.py"
+        ],
+        "symbols": [
+          "scripts/validate_grid_v2_consumer_parity.py:main",
+          "scripts/validate_grid_v2_consumer_parity.py:validate"
+        ]
+      }
+    },
+    {
+      "id": "pipelines-rc4-quarantine-validator",
+      "classification": "internal",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "Validator for an RC4 Pipelines quarantine folder: it checks the manifest and asset hashes of review-only material and confirms nothing was promoted to canonical. It is consumed by the Pipelines quarantine audit and its tests, has no export or deployment side effects, and is not an operator workflow.",
+      "analysis": {
+        "files": [
+          "scripts/pipelines_rc4_quarantine.py"
+        ],
+        "symbols": [
+          "scripts/pipelines_rc4_quarantine.py:verify"
+        ]
+      },
+      "tests": {
+        "contract": [
+          "tests/test_pipelines_rc4_quarantine.py"
+        ]
+      }
+    },
+    {
+      "id": "hub-chrome-language-v1",
+      "classification": "client_only",
+      "status": "staged",
+      "requires_terminal": false,
+      "feature_flag": "VITE_LOCALE_SWITCH",
+      "tracking": "https://github.com/jotaele44/thehub-pr/pull/492",
+      "expires_on": "2027-02-28",
+      "rationale": "The Hub's chrome in Puerto Rican Spanish and English (docs/FEDERATION_GUI_STANDARD.md section 14): the navigation labels, the shell's own words, the header, the theme toggle, the notification center's labels, the command palette and the not-found page are looked up from src/i18n/messages by key, and dates in the notification center are formatted for the language. Staged: the language switch is rendered only when VITE_LOCALE_SWITCH=1, because the pages are still English only and the standard forbids showing the switch until the document language can match the text on the page. The default stays English, so nothing changes for a visitor. No backend request is added or changed; the notification center keeps reading the alerts it read before.",
+      "frontend": {
+        "components": [
+          "server/frontend/src/i18n/index.js",
+          "server/frontend/src/lib/format.js",
+          "server/frontend/src/components/shared/ThemeToggle.jsx",
+          "server/frontend/src/components/notifications/NotificationBell.jsx",
+          "server/frontend/src/lib/PageNotFound.jsx"
+        ],
+        "discoverability": [
+          "server/frontend/src/components/layout/AppLayout.jsx"
+        ]
+      },
+      "tests": {
+        "unit": [
+          "server/frontend/src/i18n/messages.test.js",
+          "server/frontend/src/lib/format.test.js",
+          "server/frontend/src/components/layout/AppLayout.test.jsx",
+          "server/frontend/src/components/command/CommandPalette.test.jsx"
         ]
       }
     }
