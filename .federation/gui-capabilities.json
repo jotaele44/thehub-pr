@@ -1239,6 +1239,36 @@
           "tests/test_pipelines_rc4_quarantine.py"
         ]
       }
+    },
+    {
+      "id": "hub-chrome-language-v1",
+      "classification": "client_only",
+      "status": "staged",
+      "requires_terminal": false,
+      "feature_flag": "VITE_LOCALE_SWITCH",
+      "tracking": "https://github.com/jotaele44/thehub-pr/pull/492",
+      "expires_on": "2027-02-28",
+      "rationale": "The Hub's chrome in Puerto Rican Spanish and English (docs/FEDERATION_GUI_STANDARD.md section 14): the navigation labels, the shell's own words, the header, the theme toggle, the notification center's labels, the command palette and the not-found page are looked up from src/i18n/messages by key, and dates in the notification center are formatted for the language. Staged: the language switch is rendered only when VITE_LOCALE_SWITCH=1, because the pages are still English only and the standard forbids showing the switch until the document language can match the text on the page. The default stays English, so nothing changes for a visitor. No backend request is added or changed; the notification center keeps reading the alerts it read before.",
+      "frontend": {
+        "components": [
+          "server/frontend/src/i18n/index.js",
+          "server/frontend/src/lib/format.js",
+          "server/frontend/src/components/shared/ThemeToggle.jsx",
+          "server/frontend/src/components/notifications/NotificationBell.jsx",
+          "server/frontend/src/lib/PageNotFound.jsx"
+        ],
+        "discoverability": [
+          "server/frontend/src/components/layout/AppLayout.jsx"
+        ]
+      },
+      "tests": {
+        "unit": [
+          "server/frontend/src/i18n/messages.test.js",
+          "server/frontend/src/lib/format.test.js",
+          "server/frontend/src/components/layout/AppLayout.test.jsx",
+          "server/frontend/src/components/command/CommandPalette.test.jsx"
+        ]
+      }
     }
   ],
   "exceptions": []
