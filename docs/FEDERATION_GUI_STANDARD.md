@@ -11,6 +11,7 @@ Status of each part:
 |---|---|
 | Capability manifest, extension fragments, parity checker | Enforced in `thehub-pr`. Rendered into a producer when it adopts (§12). |
 | Tokens (`--fd-*`) | Published in `@pr-federation/react`. Single-source rule applies at adoption. |
+| Language (`es-PR` and `en`) | Rule fixed here (§14). Implemented in `@pr-federation/react` (unreleased) and proven by the fixture matrix. No repository has adopted it yet. |
 | Shared shell | Contract fixed here (§4). Implemented in `@pr-federation/react` 0.6.0-rc.1 and proven in three browsers by the fixture matrix. Adopted by `thehub-pr`, with the token bridge; no producer has adopted it yet, and the package is not yet released. |
 
 ## 1. Scope
@@ -75,9 +76,15 @@ that repository) needs a change to this table first.
 One shell, supplied by `@pr-federation/react`. A repository provides content
 and a navigation registry; it does not fork, wrap or restyle the shell.
 
-**Slots.** `header`, `nav`, `main` (the routed page), `inspector` (optional
-side panel for the selected record) and `statusBar`. This is the same
-Toolbar / Workspace / Inspector division as
+**Slots.** `header` (the bar at the top), `statusBar` (optional strip under
+the header), `inspector` (optional side panel for the selected record) and
+`children`, the routed page, which the shell draws in `main`. `navHeader` and
+`navFooter` (both optional) put host content above and below the navigation in
+the sidebar. The navigation is not a slot: the shell draws it from the `nav`
+registry, below. On a small screen the sidebar is hidden, so `navHeader` and
+`navFooter` appear at the top and bottom of the "More" sheet, and supplying
+either makes "More" appear even when the registry would fit on the bar. This
+is the same Toolbar / Workspace / Inspector division as
 [`INTELLIGENCE_UI_ARCHITECTURE_V1.md`](INTELLIGENCE_UI_ARCHITECTURE_V1.md).
 
 **Navigation registry.** The one extension point. A repository builds it with
@@ -399,3 +406,39 @@ keeps its runtime-matrix test.
   if it would, the change ships together with that producer's fix or not at all.
 - Token and component changes follow the governance section of
   [`FEDERATION_DESIGN_SYSTEM_V1.md`](FEDERATION_DESIGN_SYSTEM_V1.md).
+
+## 14. Language
+
+Every federation GUI is usable in Puerto Rican Spanish (`es-PR`) and in English
+(`en`). The rule applies to a repository when it adopts the shared shell (§12
+step 8); until then its current language stands.
+
+1. Both languages ship. A repository may choose which one a new visitor starts
+   in; it may not ship only one.
+2. The language comes from `FederationLocaleProvider`. Its order is the same as
+   the theme's: the preference a person saved, then the repository's
+   `defaultLocale`, then the first of the browser's languages the application
+   ships, then `es-PR`. A saved preference always wins.
+3. The document root's `lang` is the language on screen. The provider sets it.
+   A page whose text is in one language while `lang` names another is a defect:
+   a screen reader pronounces it with the wrong voice.
+4. A string a person reads is looked up, not written in a component. Each
+   repository keeps its messages as `{ 'es-PR': { key: 'texto' }, en: { key:
+   'text' } }` and reads them with `t(key, vars)`. Keys are stable identifiers,
+   not the text in either language.
+5. A repository tests that neither language lacks a key the other has
+   (`missingFederationMessages`). A missing string falls back to English and
+   then to the key, so it is visible; it is still a failing test.
+6. People switch with `FederationLocaleToggle`, in the shell header. It shows
+   the 🇵🇷 and 🇺🇸 flags. The flags are decoration: each option is named by the
+   language's own name ("Español", "English"), carries that language's `lang`,
+   and the current one is `aria-pressed`. A flag is never the only label.
+7. The shell's own words (the skip link, the navigation's name, "More",
+   "Close") come from `useFederationShellLabels()`. A repository does not
+   translate them itself.
+8. What is not translated: data. A record's text, an agency's name, a
+   municipality, a source document and a citation are shown as recorded.
+   Dates and numbers are formatted for the current language with `Intl`.
+9. A repository does not show the switch before its own strings are extracted.
+   A switch that changes `lang` and the shell while the pages stay in one
+   language breaks rule 3.
