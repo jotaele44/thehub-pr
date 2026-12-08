@@ -333,6 +333,38 @@ async function driveControls(page, width, engineName, repo, theme, checks, notes
     await page.keyboard.press('Enter')
     checks.item_action_reaches_host = verdict(await page.locator('#log').getAttribute('data-log') === 'unpin:case-2' && await pinned.locator('.fd-nav__row').count() === 1)
   }
+
+  // Language switch: named by language, driven from the keyboard, and the
+  // document, the shell's own words and the page's strings all follow it.
+  const lang = () => page.evaluate(() => document.documentElement.lang)
+  const toggle = page.locator('#locale-toggle')
+  const spanish = toggle.getByRole('button', { name: 'Español', exact: true })
+  const english = toggle.getByRole('button', { name: 'English', exact: true })
+  checks.locale_options_are_named_by_language = verdict(await spanish.count() === 1 && await english.count() === 1)
+  checks.locale_flags_are_decoration = verdict(await page.locator('.fd-locale-toggle__flag').evaluateAll((nodes) => nodes.length === 4 && nodes.every((node) => node.getAttribute('aria-hidden') === 'true')))
+  checks.locale_options_carry_their_lang = verdict(await spanish.getAttribute('lang') === 'es-PR' && await english.getAttribute('lang') === 'en')
+  checks.locale_starts_in_the_application_default = verdict(await lang() === 'en' && await english.getAttribute('aria-pressed') === 'true' && await spanish.getAttribute('aria-pressed') === 'false')
+  checks.locale_option_meets_touch_minimum = verdict(await spanish.evaluate((node) => {
+    const box = node.getBoundingClientRect()
+    return box.width >= 44 && box.height >= 44
+  }))
+  await spanish.focus()
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(() => document.documentElement.lang === 'es-PR', null, { timeout: 3000 }).catch(() => {})
+  checks.locale_switch_sets_document_lang = verdict(await lang() === 'es-PR' && await spanish.getAttribute('aria-pressed') === 'true')
+  checks.locale_switch_keeps_focus = verdict(await focusIs(page, '#locale-toggle [data-locale="es-PR"]'))
+  checks.locale_switch_translates_page_strings = verdict(await page.locator('#locale-sample').innerText() === 'Hola, Ponce')
+  checks.locale_missing_string_falls_back = verdict(await page.locator('#locale-fallback').innerText() === 'Only in English')
+  checks.locale_switch_translates_shell = verdict(await page.locator('.fd-shell__skip').innerText() === 'Saltar al contenido principal' && await page.locator('nav[aria-label="Principal"]').count() >= 1 && await page.locator('#locale-toggle').getAttribute('aria-label') === 'Idioma')
+  checks.locale_is_remembered = verdict(await page.evaluate((key) => window.localStorage.getItem(key), `fd-locale:fixture-${repo}`) === 'es-PR')
+  checks.locale_named_toggle_shows_names = verdict(await page.locator('#locale-toggle-named').innerText().then((text) => text.includes('Español') && text.includes('English')))
+  checks.no_horizontal_overflow_in_spanish = verdict(await noOverflow(page))
+  // Back to English, so later runs on this page read the names they expect.
+  await english.focus()
+  await page.keyboard.press('Space')
+  await page.waitForFunction(() => document.documentElement.lang === 'en', null, { timeout: 3000 }).catch(() => {})
+  checks.locale_switch_back = verdict(await lang() === 'en' && await page.locator('#locale-sample').innerText() === 'Hello, Ponce')
+
   checks.no_horizontal_overflow_after_use = verdict(await noOverflow(page))
   checks.blocking_axe = verdict((notes.axe = await blockingAxe(page)).length === 0)
   return { checks, notes }

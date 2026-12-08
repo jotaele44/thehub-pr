@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Command } from 'lucide-react';
+import { useFederationLocale } from '@pr-federation/react';
 import { cn } from '@/lib/utils';
 import { buildCommands } from '@/lib/commands';
 import useGlobalShortcut from '@/hooks/useGlobalShortcut';
@@ -19,7 +20,8 @@ export function CommandPalette({ open, onOpenChange }) {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
-  const commands = useMemo(() => buildCommands(query), [query]);
+  const { t } = useFederationLocale();
+  const commands = useMemo(() => buildCommands(query, undefined, t), [query, t]);
 
   useEffect(() => { setActive(0); }, [query]);
   useEffect(() => { if (!open) setQuery(''); }, [open]);
@@ -54,9 +56,9 @@ export function CommandPalette({ open, onOpenChange }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl gap-0 p-0" data-command-palette>
-        <DialogTitle className="sr-only">Command palette</DialogTitle>
+        <DialogTitle className="sr-only">{t('commands.title')}</DialogTitle>
         <DialogDescription className="sr-only">
-          Type to filter destinations, search the Federation, open a record such as Entities/ent_123, or jump the map to coordinates such as 18.2, -66.5.
+          {t('commands.description')}
         </DialogDescription>
         <div className="border-b border-border p-3 pr-12">
           <input
@@ -66,8 +68,8 @@ export function CommandPalette({ open, onOpenChange }) {
             aria-controls="command-palette-list"
             aria-activedescendant={activeId}
             aria-autocomplete="list"
-            aria-label="Command, search or record"
-            placeholder="Search the Federation, go to a page, or paste lat, lon…"
+            aria-label={t('commands.input_label')}
+            placeholder={t('commands.placeholder')}
             className="h-11 w-full rounded-md bg-transparent px-2 text-sm outline-none placeholder:text-muted-foreground"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -75,7 +77,7 @@ export function CommandPalette({ open, onOpenChange }) {
           />
         </div>
         {commands.length ? (
-          <ul id="command-palette-list" role="listbox" aria-label="Commands" className="max-h-80 overflow-y-auto p-2">
+          <ul id="command-palette-list" role="listbox" aria-label={t('commands.list_label')} className="max-h-80 overflow-y-auto p-2">
             {commands.map((command, index) => (
               <li
                 key={command.id}
@@ -96,7 +98,7 @@ export function CommandPalette({ open, onOpenChange }) {
             ))}
           </ul>
         ) : (
-          <p role="status" className="p-4 text-sm text-muted-foreground">No command matches “{query}”.</p>
+          <p role="status" className="p-4 text-sm text-muted-foreground">{t('commands.none', { query })}</p>
         )}
       </DialogContent>
     </Dialog>
@@ -118,6 +120,7 @@ export function CommandPaletteProvider({ children }) {
 
 export function CommandPaletteTrigger({ className }) {
   const { open } = useCommandPalette();
+  const { t } = useFederationLocale();
   return (
     <button
       type="button"
@@ -129,7 +132,7 @@ export function CommandPaletteTrigger({ className }) {
       )}
     >
       <Command className="h-4 w-4 shrink-0" aria-hidden="true" />
-      <span className="flex-1 truncate">Search &amp; commands</span>
+      <span className="flex-1 truncate">{t('commands.trigger')}</span>
       <kbd className="rounded border border-sidebar-border px-1.5 text-[10px]">Ctrl K</kbd>
     </button>
   );
