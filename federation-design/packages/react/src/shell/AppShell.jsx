@@ -80,6 +80,7 @@ export function FederationAppShell({
   const { open: sidebarOpen, mobile, setOpen: setSidebarOpen, toggle: toggleSidebar } = sidebar
   const overlayOpen = mobile && sidebarOpen
   const wasOverlayOpen = useRef(false)
+  const navigatedToMain = useRef(false)
 
   // Ctrl/Cmd+Backslash shows and hides the panel anywhere; Escape closes the
   // full-screen overlay. Focus moves into the overlay when it opens and back
@@ -99,8 +100,16 @@ export function FederationAppShell({
   }, [sidebarCollapsible, toggleSidebar, setSidebarOpen, overlayOpen])
 
   useEffect(() => {
-    if (overlayOpen) closeRef.current?.focus()
-    else if (wasOverlayOpen.current) toggleRef.current?.focus()
+    if (overlayOpen) {
+      navigatedToMain.current = false
+      closeRef.current?.focus()
+    } else if (wasOverlayOpen.current) {
+      // Closing because a destination was chosen hands focus to main (it was
+      // inert until now); any other dismissal returns it to the toggle.
+      if (navigatedToMain.current) mainRef.current?.focus()
+      else toggleRef.current?.focus()
+      navigatedToMain.current = false
+    }
     wasOverlayOpen.current = overlayOpen
   }, [overlayOpen])
 
@@ -113,8 +122,14 @@ export function FederationAppShell({
     lastCurrent.current = current
     // Choosing a destination in the full-screen overlay closes it.
     if (mobile) setSidebarOpen(false)
-    if (focusMainOnNavigate) mainRef.current?.focus()
+    if (!focusMainOnNavigate) return
+    // Main is inert behind the open overlay: focus it once the overlay closes.
+    if (wasOverlayOpen.current) navigatedToMain.current = true
+    else mainRef.current?.focus()
   }, [current, focusMainOnNavigate, mobile, setSidebarOpen])
+
+  // While the full-screen overlay is open nothing behind it may take focus.
+  const covered = overlayOpen ? '' : undefined
 
   const shared = { groups: nav, current, onSelect, renderLink, isActive, labelContext, collections, label: navLabel }
 
@@ -170,13 +185,13 @@ export function FederationAppShell({
         {navFooter ? <div className="fd-shell__nav-footer">{navFooter}</div> : null}
         {navDock ? <div className="fd-shell__nav-dock">{navDock}</div> : null}
       </div>
-      <header className="fd-shell__header">
+      <header className="fd-shell__header" inert={covered}>
         <FederationSidebarToggle controls={navId} buttonRef={toggleRef} openLabel={openNavLabel} closeLabel={closeNavLabel} />
         {header}
       </header>
-      {statusBar ? <div className="fd-shell__status">{statusBar}</div> : null}
-      <main id={mainId} ref={mainRef} tabIndex={-1} className="fd-shell__main">{children}</main>
-      {inspector ? <div className="fd-shell__inspector">{inspector}</div> : null}
+      {statusBar ? <div className="fd-shell__status" inert={covered}>{statusBar}</div> : null}
+      <main id={mainId} ref={mainRef} tabIndex={-1} className="fd-shell__main" inert={covered}>{children}</main>
+      {inspector ? <div className="fd-shell__inspector" inert={covered}>{inspector}</div> : null}
       <FederationMobileNav
         {...shared}
         className="fd-shell__mobile-nav"
