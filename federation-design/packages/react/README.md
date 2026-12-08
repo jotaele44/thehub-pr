@@ -58,8 +58,17 @@ function Layout({ children }) {
   router gives items an `id` instead of a `path` and handles `onSelect`.
 - Exactly one entry is current: the longest matching path prefix wins. `end`
   makes an item match exactly; `match` adds prefixes.
-- Below `mobileBelow` (`'tablet'`, 768px, by default; `'desktop'`, 1280px) the
-  sidebar becomes a bottom bar of at most five entries, the fifth being "More".
+- Below `mobileBelow` (`'tablet'`, 768px, by default; `'desktop'`, 1280px) a
+  bottom bar of at most five entries is added, the fifth being "More".
+- The sidebar is a glass panel over the page that the person can hide
+  (FEDERATION_GUI_STANDARD.md §4.1). It starts open on wide screens and is a
+  full-screen overlay below `mobileBelow`. Props: `navDock` (pills floating at
+  the bottom), `primaryNavCount` (headline entries, default 3),
+  `defaultSidebarOpen`, `sidebarCollapsible` (default true), `sidebarStorageKey`
+  (default `fd-sidebar`; use `fd-sidebar:<repo>`), `openNavLabel`, `closeNavLabel`.
+  `FederationSidebarSettings` (the settings pill, with the opacity slider),
+  `FederationSidebarOpacityControl`, `FederationSidebarToggle` and
+  `useFederationSidebar()` are exported for the dock and for settings pages.
 - `FederationInspectorPanel`, in the `inspector` slot, is a column beside main
   at 1280px and above and a modal drawer below.
 - `flattenFederationNav(nav)` lists every entry for a command palette.

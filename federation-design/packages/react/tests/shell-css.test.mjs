@@ -61,7 +61,9 @@ test('the two mobile-below blocks are identical apart from the breakpoint they n
   }
   const tablet = block('767.98', 'tablet')
   assert.equal(tablet, block('1279.98', 'desktop'))
-  assert.match(tablet, /\.fd-shell__nav \{ display: none; \}/)
+  // The sidebar no longer disappears below the breakpoint: it becomes a
+  // full-screen overlay (glass sidebar, section 4.1) above the bottom bar.
+  assert.match(tablet, /\.fd-shell__nav \{[^}]*inset: 0;[^}]*z-index: var\(--fd-layer-modal\)/)
   assert.match(tablet, /\.fd-shell__mobile-nav \{ display: block; \}/)
   assert.match(tablet, /safe-area-inset-bottom/)
 })

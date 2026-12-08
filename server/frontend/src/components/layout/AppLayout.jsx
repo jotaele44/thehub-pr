@@ -1,15 +1,30 @@
 import React from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { FederationAppShell } from "@pr-federation/react";
+import { FederationAppShell, FederationSidebarSettings } from "@pr-federation/react";
+import { Search } from "lucide-react";
 import NotificationBell from "@/components/notifications/NotificationBell";
 import ThemeToggle from "@/components/shared/ThemeToggle";
-import { CommandPaletteProvider, CommandPaletteTrigger } from "@/components/command/CommandPalette";
+import { CommandPaletteProvider, CommandPaletteTrigger, useCommandPalette } from "@/components/command/CommandPalette";
 import { NAV_GROUPS } from "@/lib/nav";
 
 // The shared shell does not know about the router: it is told the current
 // path and draws each entry through this.
 function renderLink({ item, active, href, ...anchor }) {
   return <Link to={href} {...anchor} />;
+}
+
+// The pill floating at the bottom of the glass sidebar: search (the command
+// palette) and the sidebar settings, which hold the opacity slider.
+function SidebarDock() {
+  const { open } = useCommandPalette();
+  return (
+    <div className="fd-pill">
+      <button type="button" className="fd-pill__button" aria-label="Open command palette" aria-keyshortcuts="Control+K Meta+K" onClick={open}>
+        <Search aria-hidden="true" width={20} height={20} />
+      </button>
+      <FederationSidebarSettings />
+    </div>
+  );
 }
 
 // The Hub's layout is the federation shell (docs/FEDERATION_GUI_STANDARD.md
@@ -21,6 +36,7 @@ export default function AppLayout() {
   return (
     <CommandPaletteProvider>
       <FederationAppShell
+        moreHeader={<CommandPaletteTrigger />}
         nav={NAV_GROUPS}
         current={pathname}
         renderLink={renderLink}
@@ -39,7 +55,8 @@ export default function AppLayout() {
             </div>
           </>
         )}
-        navHeader={<CommandPaletteTrigger />}
+        sidebarStorageKey="fd-sidebar:thehub-pr"
+        navDock={<SidebarDock />}
         navFooter={(
           <p className="text-[11px] leading-snug text-muted-foreground">
             Sanitized metadata only · Gated sync
