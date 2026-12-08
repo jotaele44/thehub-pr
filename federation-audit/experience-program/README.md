@@ -52,6 +52,7 @@ someone other than the author of the work.
 | `rc4/aguayluz_pilot.json` | aguayluz-pr before and after its fixes, in the same form. |
 | `rc4/moneysweep_pilot.json`, `rc4/centinelas_pilot.json`, `rc4/thehub_pilot.json` | The same before/after comparison for those three applications. |
 | `rc4/thehub_overflow.json` | thehub-pr horizontal overflow per width, before and after the tab bar fix and the phone-width fix. |
+| `rc4/thehub_tabs_fix.json` | thehub-pr tab bars before and after the fix for review item 6 (thehub-pr#495): first-tab position, keyboard reach, edge fade and scrollbar clipping per engine, width and page. |
 | `scripts/runtime/views_pass.js` | The runtime pass for an application with one address: opens each in-memory view and records it as the route `/#view:<label>`. |
 | `rc4/ovnis_pilot.json` | ovnis-pr before and after its fixes, per view, in the same form as the other comparisons. |
 | `rc4/mucaro_scan.json` | mucaro-ai scanned per view; nothing to fix, so there is no after. |
@@ -378,6 +379,8 @@ written down here rather than claimed.
   reviewed all six items (`independent_review_20261201.json`). Items 4 and 5 were accepted.
   Items 1-3 were accepted with changes, and item 6 was rejected over a tab bar defect
   still on thehub-pr `main`. `independent_review` is therefore OPEN.
+  A fix for item 6 is in draft thehub-pr#495, with the author's own check in
+  `rc4/thehub_tabs_fix.json`. Item 6 stays FAIL until it is merged and re-reviewed.
 - The `manual/` scripts are for VoiceOver, NVDA, Voice Control, TalkBack and
   touch devices. `screen_reader` and `touch_devices` stay `BLOCKED` until
   results come back, and are then recorded per configuration.

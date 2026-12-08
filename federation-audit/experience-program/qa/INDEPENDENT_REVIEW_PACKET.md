@@ -10,6 +10,12 @@ is recorded in `rc3/RC3_GATE.json` and `rc4/RC4_GATE.json`, the
 repository owner; results in `independent_review_20261201.json`. All six items had
 already merged before the review, so the findings apply to merged code.
 
+**Item 6 re-review (2026-12-08):** the tab bar fix is in draft
+[thehub-pr#495](https://github.com/jotaele44/thehub-pr/pull/495), commit `c0aa8cb`. It answers both
+entries of item 6's `required_before_pass`. The author's own check is `rc4/thehub_tabs_fix.json`.
+Once merged, re-check item 6 at the merged head: all tabs on `/crossover` and `/ovnis` must be
+reachable at 320-768 px, with a cue when tabs are hidden.
+
 Review each pull request at the head named below; if a
 head has moved, review the new head and say which one you reviewed.
 

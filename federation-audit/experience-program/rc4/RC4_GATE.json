@@ -101,7 +101,7 @@
   "cross-engine/engine_matrix.json": "e143f994b264e9067b19a71a1f841a6e9a9989d1039fa5642c4d7bf568b39ec6",
   "cross-engine/commits.json": "5641ee58a720b7eacc3024b9eae0adc6e5135a4f240269589d23631b59f5b0f2",
   "cross-engine/routes.json": "0ebb124808e053c987aa990c5f88038d17f74d1cb46d7f82da3e87de8a166d32",
-  "qa/INDEPENDENT_REVIEW_PACKET.md": "704e890a59d35408d190f74ce94d40f3aff2f93f67b596ca8979fc17f5de5a4e",
+  "qa/INDEPENDENT_REVIEW_PACKET.md": "1b867ac084cbc81dc181ea9ea8c25190d8e83ddd090ddd0cf380b51b0ae75f25",
   "qa/macos_observations.json": "e5c05bb3abdab31641f9dea9eca17fccae0ad478697806e91c79120a0aea009b",
   "qa/MACOS_CHECKLIST.md": "752b218c589e18a870c5f6c8b78ca9132d7faf9086d0fd34993bcba262a2a9fb",
   "qa/manual/README.md": "6480eddd38e3dd0d63bfa2363c89bc6088638c20bd35086969d697edd34c223f",
@@ -116,10 +116,11 @@
   "rc4/states/spiderweb-pr.json": "cd15df18347096bdd902cfef3ecf3f1c288b12152152ebdb3bdf6054073b5f29",
   "cross-engine/recheck_20261124.json": "9b60da17eab48e8d76c34031c492ca8a4435b85c234358646d72049d9c002367",
   "cross-engine/recheck_20261124_commits.json": "cf33972f9639d64f0d7d0603722343952ab2bb4b32ae0413fb824de56afdb45d",
-  "qa/independent_review_20261201.json": "2cfb99b9ae73224363b7ae96e28fa0f770d7dfd77f9f7ec5b07202491a5faabe"
+  "qa/independent_review_20261201.json": "2cfb99b9ae73224363b7ae96e28fa0f770d7dfd77f9f7ec5b07202491a5faabe",
+  "rc4/thehub_tabs_fix.json": "c9cf4f52f0beb14b2f19ec5b47ef94b07f96c1fdf5b6ca395c1260b7ae56c328"
  },
  "certification": "WITHHELD",
- "why_not_pass": "All eight applications are scanned in Chromium by the author and seven of them fixed. Pages and views were loaded or opened, not operated; no keyboard walk-through, screen reader or touch device was used; Firefox and WebKit were run against all eight applications; the engine-specific failures found in two were fixed and re-checked (cross_engine); surfaces that depend on live external data were seen only when that data happened to load; skywatcher-pr#375, aguayluz-pr#420, moneysweep-pr#719, ovnis-pr#204 and spiderweb-pr#473 are merged; centinelas-pr#198 and this pull request are not; the designated review (qa/independent_review_20261201.json) accepted two applications, accepted two with changes and rejected the Hub frontend over a tab bar defect still on main.",
+ "why_not_pass": "All eight applications are scanned in Chromium by the author and seven of them fixed. Pages and views were loaded or opened, not operated; no keyboard walk-through, screen reader or touch device was used; Firefox and WebKit were run against all eight applications; the engine-specific failures found in two were fixed and re-checked (cross_engine); surfaces that depend on live external data were seen only when that data happened to load; skywatcher-pr#375, aguayluz-pr#420, moneysweep-pr#719, ovnis-pr#204 and spiderweb-pr#473 are merged; centinelas-pr#198 and this pull request are not; the designated review (qa/independent_review_20261201.json) accepted two applications, accepted two with changes and rejected the Hub frontend over a tab bar defect, for which a fix is in draft thehub-pr#495, not yet merged or re-reviewed.",
  "pilot": {
   "repository": "skywatcher-pr",
   "pull_request": "https://github.com/jotaele44/skywatcher-pr/pull/375",
@@ -522,10 +523,23 @@
     "6": {
      "state": "FAIL",
      "verdict": "REJECT",
-     "scope": "thehub-pr#435 server/frontend/ (RC4)"
+     "scope": "thehub-pr#435 server/frontend/ (RC4)",
+     "fix": {
+      "claim_class": "FACT",
+      "pull_request": "thehub-pr#495 (draft, not merged)",
+      "commit": "c0aa8cbfda62c544be3d9454d338380365ffd7b8",
+      "what": "TabsList starts its tabs at the left edge (justify-start), uses min-h-9 instead of h-9, fades an edge that hides tabs, and keeps the focused tab in view, including after a late layout change in WebKit. Answers both entries of required_before_pass for item 6."
+     },
+     "verification": {
+      "claim_class": "COMPUTED",
+      "evidence": "rc4/thehub_tabs_fix.json",
+      "by": "the author, not the reviewer",
+      "result": "150 tab bars on the ten pages that use TabsList, in Chromium 157, Firefox 155 and WebKit 26.6 at 320-1280 px, 29 of them overflowing. main 9092f70: 29 with problems, 27 with the first tab out of reach. c0aa8cb: 0. No tab text under a visible scrollbar in WebKit or Chromium; no critical or serious axe rule on /crossover and /ovnis."
+     },
+     "next_step": "Merge thehub-pr#495 (the owner's decision), then have the reviewer re-check item 6 at the merged head. The state stays FAIL until that re-check."
     }
    },
-   "next_step": "Items 1, 2, 3: make the changes listed under required_before_pass and have the reviewer re-check. Item 6: fix the tab bar blocker on thehub-pr main, then re-review. A human review is still recommended."
+   "next_step": "Items 1, 2, 3: make the changes listed under required_before_pass and have the reviewer re-check. Item 6: a fix is in thehub-pr#495 (draft); once merged, re-review. A human review is still recommended."
   },
   "screen_reader": {
    "state": "BLOCKED",
