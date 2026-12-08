@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/thehub-pr",
-  "source_commit": "06b09977fd554b16e5f3604024d11e060141b1dd",
+  "source_commit": "0907cd7b1b8aebb9bc37a92d64c16ac90f771603",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -2142,6 +2142,25 @@
         "server/frontend/src/pages/BuildObservatory.jsx",
         "server/frontend/src/features/observatory/status.js",
         "server/frontend/src/features/observatory/status.test.js"
+      ]
+    },
+    {
+      "pattern": "federation-design/packages/react/src/shell/Sidebar\\.jsx:[0-9]+:unlabeled-control",
+      "classification": "CLIENT_STATE",
+      "rationale": "The sidebar toggle and the opacity Reset button change the shell's open state and panel opacity, which live in the browser (component state and localStorage under fd-sidebar:<repo>); the design-system component makes no backend request. Exercised by the fixture matrix (sidebar toggle hides and restores, opacity variable applied).",
+      "evidence": [
+        "federation-design/packages/react/src/shell/Sidebar.jsx",
+        "federation-design/packages/react/tests/shell-contracts.test.mjs",
+        "federation-design/fixture-lab/tests/runtime-matrix.mjs"
+      ]
+    },
+    {
+      "pattern": "server/frontend/src/components/layout/AppLayout\\.jsx:[0-9]+:Open command palette",
+      "classification": "CLIENT_STATE",
+      "rationale": "The sidebar's search pill opens the in-page command palette, which only navigates to routes already in the navigation registry; it sends nothing to the Hub backend, so it has no server-side target.",
+      "evidence": [
+        "server/frontend/src/components/layout/AppLayout.jsx",
+        "server/frontend/src/components/command/CommandPalette.jsx"
       ]
     }
   ],
