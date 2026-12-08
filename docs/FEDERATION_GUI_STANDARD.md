@@ -75,9 +75,15 @@ that repository) needs a change to this table first.
 One shell, supplied by `@pr-federation/react`. A repository provides content
 and a navigation registry; it does not fork, wrap or restyle the shell.
 
-**Slots.** `header`, `nav`, `main` (the routed page), `inspector` (optional
-side panel for the selected record) and `statusBar`. This is the same
-Toolbar / Workspace / Inspector division as
+**Slots.** `header` (the bar at the top), `statusBar` (optional strip under
+the header), `inspector` (optional side panel for the selected record) and
+`children`, the routed page, which the shell draws in `main`. `navHeader` and
+`navFooter` (both optional) put host content above and below the navigation in
+the sidebar. The navigation is not a slot: the shell draws it from the `nav`
+registry, below. On a small screen the sidebar is hidden, so `navHeader` and
+`navFooter` appear at the top and bottom of the "More" sheet, and supplying
+either makes "More" appear even when the registry would fit on the bar. This
+is the same Toolbar / Workspace / Inspector division as
 [`INTELLIGENCE_UI_ARCHITECTURE_V1.md`](INTELLIGENCE_UI_ARCHITECTURE_V1.md).
 
 **Navigation registry.** The one extension point. A repository builds it with
