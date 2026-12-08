@@ -1,5 +1,6 @@
 import React from "react";
 import { Moon, Sun } from "lucide-react";
+import { useFederationLocale } from "@pr-federation/react";
 import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
@@ -7,13 +8,15 @@ import { cn } from "@/lib/utils";
 // choice persists and drives both Tailwind `.dark` and the federation.css tokens.
 export default function ThemeToggle({ className }) {
   const { theme, toggleTheme } = useTheme();
+  const { t } = useFederationLocale();
   const isDark = theme === "dark";
+  const label = isDark ? t("theme.to_light") : t("theme.to_dark");
   return (
     <button
       type="button"
       onClick={toggleTheme}
-      aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
-      title={isDark ? "Switch to light theme" : "Switch to dark theme"}
+      aria-label={label}
+      title={label}
       className={cn(
         "inline-flex items-center justify-center h-8 w-8 rounded-lg border border-sidebar-border",
         "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",

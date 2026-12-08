@@ -23,6 +23,10 @@
           root.classList.toggle('dark', theme === 'dark');
           root.dataset.theme = theme;
           root.dataset.repo = 'thehub-pr';
+          // The saved language, else the application default (English until
+          // every page is extracted; see src/i18n/index.js).
+          var locale = localStorage.getItem('fd-locale:thehub-pr');
+          root.lang = (locale === 'es-PR' || locale === 'en') ? locale : 'en';
         } catch (e) {}
       })();
     </script>
