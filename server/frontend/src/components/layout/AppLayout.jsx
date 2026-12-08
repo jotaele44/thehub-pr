@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { FederationAppShell, FederationSidebarSettings } from "@pr-federation/react";
+import { FederationAppShell, FederationSidebarSettings, useFederationSidebar } from "@pr-federation/react";
 import { Search } from "lucide-react";
 import NotificationBell from "@/components/notifications/NotificationBell";
 import ThemeToggle from "@/components/shared/ThemeToggle";
@@ -17,9 +17,15 @@ function renderLink({ item, active, href, ...anchor }) {
 // palette) and the sidebar settings, which hold the opacity slider.
 function SidebarDock() {
   const { open } = useCommandPalette();
+  const sidebar = useFederationSidebar();
+  // The full-screen mobile sidebar sits above the palette, so it steps aside.
+  const search = () => {
+    if (sidebar.mobile) sidebar.setOpen(false);
+    open();
+  };
   return (
     <div className="fd-pill">
-      <button type="button" className="fd-pill__button" aria-label="Open command palette" aria-keyshortcuts="Control+K Meta+K" onClick={open}>
+      <button type="button" className="fd-pill__button" aria-label="Open command palette" aria-keyshortcuts="Control+K Meta+K" onClick={search}>
         <Search aria-hidden="true" width={20} height={20} />
       </button>
       <FederationSidebarSettings />
