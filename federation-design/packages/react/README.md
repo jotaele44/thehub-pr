@@ -115,6 +115,60 @@ The provider applies the theme after the first render. An application that
 must not flash sets `data-theme` in an inline script in its HTML, in the same
 order: saved preference, its default, system.
 
+## Language
+
+Two languages, `es-PR` and `en` (`docs/FEDERATION_GUI_STANDARD.md` §14).
+
+```jsx
+import {
+  FederationAppShell, FederationLocaleProvider, FederationLocaleToggle,
+  useFederationLocale, useFederationShellLabels,
+} from '@pr-federation/react'
+
+const messages = {
+  'es-PR': { 'cases.count': '{count} casos' },
+  en: { 'cases.count': '{count} cases' },
+}
+
+function Layout() {
+  const { t } = useFederationLocale()
+  return (
+    <FederationAppShell {...useFederationShellLabels()} header={<FederationLocaleToggle />} nav={nav} current={path}>
+      <p>{t('cases.count', { count: 12 })}</p>
+    </FederationAppShell>
+  )
+}
+
+<FederationLocaleProvider repo="ovnis-pr" defaultLocale="es-PR" messages={messages}>
+  <Layout />
+</FederationLocaleProvider>
+```
+
+- `FederationLocaleProvider`: `repo` names the saved preference,
+  `fd-locale:<repo>`. `defaultLocale` is where a new visitor starts; a saved
+  preference always wins over it, and without either the browser's languages
+  decide. It sets the document root's `lang`.
+- `useFederationLocale()` returns `locale`, `locales`, `setLocale` and `t`.
+  `t(key, vars)` reads the current language, then English, then returns the
+  key. Placeholders are `{name}`; one with no value is left as written.
+- `FederationLocaleToggle`: one button per language, the current one pressed.
+  It shows the flag and is named by the language ("Español", "English");
+  `showLabels` puts the name on screen as well. On a system that draws no
+  flag emoji the two letters it draws instead are still decoration, and the
+  name is unchanged.
+- `useFederationShellLabels()` returns the shell's own label props in the
+  current language.
+- `missingFederationMessages(messages)` returns the keys each language lacks.
+  Assert it is empty in a test.
+- `resolveFederationLocale` and `createFederationTranslator` have no React and
+  no DOM, for an inline script that sets `lang` before first paint.
+
+The provider applies the language after the first render, like the theme. Do
+not show the switch before the application's own strings are extracted: `lang`
+has to match the text on the page.
+
+These exports are unfrozen: their API may change before 0.6.0.
+
 ## Controls
 
 | Component | Use |
