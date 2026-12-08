@@ -165,6 +165,10 @@ Ordered by severity/impact.
    133–324px wider than the viewport. On `/crossover` a data table compounds it. Real users on
    narrow viewports get horizontal scroll/clipped content on these two routes; the contract requires
    `horizontalOverflow: false` unconditionally.
+   *Status (2026-12-08):* the tab bar has scrolled instead of widening the page since commit
+   `d2fa3e3`. It then kept the tabs centred, which put the first tabs out of reach on narrow
+   screens; the bar now starts at the left edge, fades an edge that hides tabs, and keeps the
+   focused tab in view. Evidence: `federation-audit/experience-program/rc4/thehub_tabs_fix.json`.
 
 7. **[Informational — test-methodology, not an app bug] `federation-smoke.spec.js`'s default
    `page.goto()` wait races this SPA's hydration**, producing both a false failure
