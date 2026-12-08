@@ -117,11 +117,13 @@ export async function runExclusion({
     notRun.satellites = 'The satellite element sets are not loaded (see Satellites above).';
   }
   const aircraft = parsedTracks ? checkAircraft(observation, parsedTracks, { horizon }) : null;
-  const reconstruction = reconstructSky(observation, { satellites: satelliteData?.items?.length ? satelliteData : null, aircraft: parsedTracks, horizon });
+  // What the reconstruction was made from, kept so the scrubber can make the same picture at another instant of the window (FDX-040).
+  const skyInputs = { satellites: satelliteData?.items?.length ? satelliteData : null, aircraft: parsedTracks, horizon };
+  const reconstruction = reconstructSky(observation, skyInputs);
   const receipt = await buildExclusionReceipt({
     observation, celestial, satellites, aircraft, horizon, terrain: terrainRead, alignment, reconstruction, notRun, generatedAt,
   });
   return {
-    ok: true, observation, celestial, satellites, aircraft, horizon, alignment, alignmentCoverage, reconstruction, receipt, parsedTracks, notRun,
+    ok: true, observation, celestial, satellites, aircraft, horizon, alignment, alignmentCoverage, reconstruction, skyInputs, receipt, parsedTracks, notRun,
   };
 }
