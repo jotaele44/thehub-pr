@@ -4,6 +4,8 @@ import { ShieldAlert, CheckCircle2 } from "lucide-react";
 import StatusChip from "@/components/shared/StatusChip";
 import IdCode from "@/components/shared/IdCode";
 import { SEVERITY, REVIEW_STATUS } from "@/lib/chips";
+import { useT } from "@/i18n/useT";
+import { formatDateTime } from "@/lib/format";
 
 // Surfaces open GovernanceAlerts across the federation. The collection is populated
 // by `hub ingest` from each producer's canonical `alerts` stream
@@ -19,6 +21,7 @@ const SEVERITY_BAND = { 0: "Low", 1: "Low", 2: "Medium", 3: "High", 4: "Critical
 const severityLabel = (s) => (typeof s === "number" ? SEVERITY_BAND[s] : s);
 
 export default function GovernanceAlertsPanel() {
+  const { t, locale } = useT();
   const { rows: alerts, isLoading } = useEntityData("GovernanceAlerts");
   const open = alerts
     .filter((a) => OPEN.includes(a.review_status))
@@ -28,7 +31,7 @@ export default function GovernanceAlertsPanel() {
     <div className="rounded-xl border border-border bg-card p-5">
       <div className="flex items-center gap-2 mb-1">
         <ShieldAlert className="h-4 w-4 text-status-danger-fg" />
-        <h3 className="text-sm font-semibold">Open Alerts — Federated Producer Modules</h3>
+        <h3 className="text-sm font-semibold">{t("dashboard.alerts.title")}</h3>
         {open.length > 0 && (
           <span className="ml-auto inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-status-danger/20 text-status-danger-fg text-xs font-mono-id">
             {open.length}
@@ -36,14 +39,14 @@ export default function GovernanceAlertsPanel() {
         )}
       </div>
       <p className="text-xs text-muted-foreground mb-4">
-        Operational alerts still open across every producer&apos;s exported alert stream. Items are leads for review, not conclusions.
+        {t("dashboard.alerts.description")}
       </p>
 
       {isLoading ? (
-        <p className="text-xs text-muted-foreground">Loading alerts…</p>
+        <p className="text-xs text-muted-foreground">{t("dashboard.alerts.loading")}</p>
       ) : !open.length ? (
         <div className="flex items-center gap-2 text-xs text-status-success-fg">
-          <CheckCircle2 className="h-4 w-4" /> No open governance alerts — high-severity changes are gate-aligned.
+          <CheckCircle2 className="h-4 w-4" /> {t("dashboard.alerts.none")}
         </div>
       ) : (
         <div className="space-y-2">
@@ -60,13 +63,13 @@ export default function GovernanceAlertsPanel() {
                 {/* Which producer exported this alert — the rollup spans modules, so
                     the source matters more than an `actor` these rows never carry. */}
                 <div className="text-[11px] text-muted-foreground mt-0.5">
-                  {(a._producers || []).join(", ") || "unattributed producer"} · {a.occurred_at ? new Date(a.occurred_at).toLocaleString() : "—"}
+                  {(a._producers || []).join(", ") || t("dashboard.alerts.unattributed")} · {formatDateTime(a.occurred_at, locale) || "—"}
                 </div>
               </div>
             </div>
           ))}
           {open.length > 8 && (
-            <p className="text-xs text-muted-foreground">+{open.length - 8} more open alert(s).</p>
+            <p className="text-xs text-muted-foreground">{t(open.length - 8 === 1 ? "dashboard.alerts.more.one" : "dashboard.alerts.more.other", { count: open.length - 8 })}</p>
           )}
         </div>
       )}

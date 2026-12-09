@@ -2,11 +2,15 @@ import React, { useMemo } from "react";
 import { useEntityData } from "@/hooks/useEntityData";
 import { Flame } from "lucide-react";
 import EmptyState from "@/components/shared/EmptyState";
+import { useT } from "@/i18n/useT";
 
 // Municipality concentration heatmap for open anomaly flags + continuity risks.
 // AnomalyFlags carry no municipality directly — resolved via linked Contracts.
 // ContinuityRisks resolved via linked InfrastructureAssets.
 // Severity-weighted so Critical/High items dominate the ranking.
+
+// Groups items whose record names no municipality; shown through the catalogue.
+const UNSPECIFIED = "Unspecified";
 
 const SEV_WEIGHT = { Critical: 4, High: 3, Medium: 2, Low: 1 };
 
@@ -23,6 +27,7 @@ function heatClass(ratio) {
 }
 
 export default function RiskHeatmap() {
+  const { t } = useT();
   const { rows: anomalies, isLoading: la } = useEntityData("AnomalyFlags");
   const { rows: risks, isLoading: lr } = useEntityData("ContinuityRisks");
   const { rows: contracts } = useEntityData("Contracts");
@@ -34,7 +39,7 @@ export default function RiskHeatmap() {
     const byMuni = new Map();
 
     const bump = (muni, weight, kind) => {
-      const key = muni && muni.trim() ? muni.trim() : "Unspecified";
+      const key = muni && muni.trim() ? muni.trim() : UNSPECIFIED;
       const e = byMuni.get(key) || { municipality: key, score: 0, anomalies: 0, risks: 0 };
       e.score += weight;
       if (kind === "anomaly") e.anomalies += 1;
@@ -60,16 +65,16 @@ export default function RiskHeatmap() {
     <div className="rounded-xl border border-border bg-card p-5">
       <div className="flex items-center gap-2 mb-1">
         <Flame className="h-4 w-4 text-status-elevated-fg" />
-        <h3 className="text-sm font-semibold">Municipality Risk Heatmap</h3>
+        <h3 className="text-sm font-semibold">{t("dashboard.heatmap.title")}</h3>
       </div>
       <p className="text-xs text-muted-foreground mb-4">
-        Severity-weighted concentration of open anomaly flags and continuity risks by municipality. Higher intensity indicates more / higher-severity unresolved items currently reporting.
+        {t("dashboard.heatmap.description")}
       </p>
 
       {loading ? (
-        <p className="text-xs text-muted-foreground">Aggregating signals…</p>
+        <p className="text-xs text-muted-foreground">{t("dashboard.heatmap.loading")}</p>
       ) : !ranked.length ? (
-        <EmptyState icon={Flame} title="No open signals" description="No unresolved anomaly flags or continuity risks to map." />
+        <EmptyState icon={Flame} title={t("dashboard.heatmap.empty_title")} description={t("dashboard.heatmap.empty_description")} />
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
           {ranked.map((m) => {
@@ -78,12 +83,12 @@ export default function RiskHeatmap() {
               <div
                 key={m.municipality}
                 className={`rounded-lg p-3 transition-colors ${heatClass(ratio)}`}
-                title={`${m.anomalies} anomaly flag(s), ${m.risks} continuity risk(s) — weighted score ${m.score}`}
+                title={t("dashboard.heatmap.tooltip", { anomalies: m.anomalies, risks: m.risks, score: m.score })}
               >
-                <div className="text-sm font-medium truncate">{m.municipality}</div>
+                <div className="text-sm font-medium truncate">{m.municipality === UNSPECIFIED ? t("dashboard.heatmap.unspecified") : m.municipality}</div>
                 <div className="text-lg font-semibold font-mono-id leading-tight">{m.score}</div>
                 <div className="text-[11px] opacity-90">
-                  {m.anomalies} anomaly · {m.risks} risk
+                  {t("dashboard.heatmap.cell", { anomalies: m.anomalies, risks: m.risks })}
                 </div>
               </div>
             );
@@ -93,11 +98,11 @@ export default function RiskHeatmap() {
 
       {ranked.length > 0 && (
         <div className="flex items-center gap-3 mt-4 text-[11px] text-muted-foreground">
-          <span>Intensity:</span>
-          <span className="inline-flex items-center gap-1"><span className="w-3 h-3 rounded bg-status-caution/40" /> low</span>
-          <span className="inline-flex items-center gap-1"><span className="w-3 h-3 rounded bg-status-warning/60" /> moderate</span>
-          <span className="inline-flex items-center gap-1"><span className="w-3 h-3 rounded bg-status-elevated/70" /> elevated</span>
-          <span className="inline-flex items-center gap-1"><span className="w-3 h-3 rounded bg-status-danger/80" /> high</span>
+          <span>{t("dashboard.heatmap.intensity")}</span>
+          <span className="inline-flex items-center gap-1"><span className="w-3 h-3 rounded bg-status-caution/40" /> {t("dashboard.heatmap.low")}</span>
+          <span className="inline-flex items-center gap-1"><span className="w-3 h-3 rounded bg-status-warning/60" /> {t("dashboard.heatmap.moderate")}</span>
+          <span className="inline-flex items-center gap-1"><span className="w-3 h-3 rounded bg-status-elevated/70" /> {t("dashboard.heatmap.elevated")}</span>
+          <span className="inline-flex items-center gap-1"><span className="w-3 h-3 rounded bg-status-danger/80" /> {t("dashboard.heatmap.high")}</span>
         </div>
       )}
     </div>

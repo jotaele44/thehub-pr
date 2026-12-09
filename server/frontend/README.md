@@ -114,9 +114,14 @@ stages, and this section says what is true now.
   `src/lib/nav.js`. Dates and numbers go through `src/lib/format.js`.
 - **Extracted so far:** the chrome (navigation, header, theme toggle,
   notification center, command palette, the not-found page); the shared record
-  components (`FilterBar`, `RecordSheet`, `StatusChip`, `EmptyState`); and the
-  Hub, Sources, Programs, Gates and Search pages. Every other page, including
-  Recent Activity and the Dashboard panels, is still English only.
+  components (`FilterBar`, `RecordSheet`, `StatusChip`, `EmptyState`); the
+  Hub, Sources, Programs, Gates and Search pages; Recent Activity; and the
+  Command Dashboard with the nine panels in `src/components/dashboard/`.
+  Every other page is still English only.
+- Inside an extracted page, three things are still English because they belong
+  to a later group: the headings and filters drawn by `ProgramTimeline` (its
+  items are translated), the task-group names from `src/lib/task-utils.js`,
+  and a module's description on its own page header.
 - Because of that, the language switch is **not shown**. It appears only in a
   build made with `VITE_LOCALE_SWITCH=1`, for review and tests. The default
   language is English (`HUB_DEFAULT_LOCALE` in `src/i18n/index.js`).

@@ -5,6 +5,7 @@ import IdCode from "@/components/shared/IdCode";
 import { Button } from "@/components/ui/button";
 import { ShieldCheck, Check, AlertCircle, ExternalLink, Inbox } from "lucide-react";
 import { toast } from "@/components/ui/use-toast";
+import { useT } from "@/i18n/useT";
 
 const SYNC = {
   New: "bg-status-info/15 text-status-info-fg border-status-info/30",
@@ -27,13 +28,14 @@ function itemMeta(it) {
 // Federation verification gate on the dashboard: analysts verify incoming
 // MoneySweep / AguaYLuz feed items before they're eligible to hit the ledger.
 export default function VerificationGatePanel() {
+  const { t } = useT();
   const { pending, counts, isLoading, saving, verify, reject } = useVerificationGate();
 
   const handleVerify = async (item) => {
     try {
       await verify(item);
     } catch (error) {
-      toast({ title: `Verification failed: ${error.message}`, variant: "destructive" });
+      toast({ title: t("dashboard.verify.verify_failed", { message: error.message }), variant: "destructive" });
     }
   };
 
@@ -41,7 +43,7 @@ export default function VerificationGatePanel() {
     try {
       await reject(item);
     } catch (error) {
-      toast({ title: `Review update failed: ${error.message}`, variant: "destructive" });
+      toast({ title: t("dashboard.verify.review_failed", { message: error.message }), variant: "destructive" });
     }
   };
 
@@ -49,21 +51,21 @@ export default function VerificationGatePanel() {
     <div className="rounded-xl border border-border bg-card p-5 mb-8">
       <div className="flex items-center gap-2 mb-1">
         <ShieldCheck className="h-4 w-4 text-status-success-fg" />
-        <h3 className="text-sm font-semibold">Verification Gate</h3>
+        <h3 className="text-sm font-semibold">{t("dashboard.verify.title")}</h3>
         <span className="ml-auto text-xs text-muted-foreground">
-          {counts.moneysweep} MoneySweep · {counts.aguayluz} AguaYLuz pending · {counts.verifiedReady} verified
+          {t("dashboard.verify.counts", { moneysweep: counts.moneysweep, aguayluz: counts.aguayluz, verified: counts.verifiedReady })}
         </span>
       </div>
       <p className="text-xs text-muted-foreground mb-4">
-        Incoming feed records must be verified by an analyst before they can be promoted to the main ledger.
+        {t("dashboard.verify.description")}
       </p>
 
       {isLoading ? (
-        <p className="text-xs text-muted-foreground py-6 text-center">Loading queue…</p>
+        <p className="text-xs text-muted-foreground py-6 text-center">{t("dashboard.verify.loading")}</p>
       ) : !pending.length ? (
         <div className="flex flex-col items-center gap-1 py-6 text-center">
           <Inbox className="h-5 w-5 text-muted-foreground" />
-          <p className="text-xs text-muted-foreground">Nothing awaiting verification. New feed items will appear here.</p>
+          <p className="text-xs text-muted-foreground">{t("dashboard.verify.empty")}</p>
         </div>
       ) : (
         <div className="space-y-2 max-h-96 overflow-auto pr-1">
@@ -82,14 +84,14 @@ export default function VerificationGatePanel() {
                 </div>
                 <div className="flex flex-col gap-1.5 shrink-0">
                   <Button size="sm" disabled={saving} onClick={() => handleVerify(it)}>
-                    <Check className="h-3.5 w-3.5 mr-1" /> Verify
+                    <Check className="h-3.5 w-3.5 mr-1" /> {t("dashboard.verify.verify")}
                   </Button>
                   <Button size="sm" variant="ghost" disabled={saving} onClick={() => handleReject(it)}>
-                    <AlertCircle className="h-3.5 w-3.5 mr-1" /> Flag
+                    <AlertCircle className="h-3.5 w-3.5 mr-1" /> {t("dashboard.verify.flag")}
                   </Button>
                   {it.source_url && (
                     <a href={it.source_url} target="_blank" rel="noreferrer" className="text-xs text-status-info-fg flex items-center gap-1 px-2">
-                      <ExternalLink className="h-3 w-3" /> Source
+                      <ExternalLink className="h-3 w-3" /> {t("shared.source_link")}
                     </a>
                   )}
                 </div>

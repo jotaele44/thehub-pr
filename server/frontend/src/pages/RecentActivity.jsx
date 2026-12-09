@@ -10,6 +10,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SEVERITY, REVIEW_STATUS, GENERIC_STATUS } from "@/lib/chips";
 import { domainAccent, MODULES } from "@/lib/federation";
 import { cn } from "@/lib/utils";
+import { enumLabel } from "@/i18n";
+import { useT } from "@/i18n/useT";
+import { formatDateTime } from "@/lib/format";
 import { Activity, ShieldAlert, Droplets, Banknote, ScrollText, AlertTriangle, ArrowRight } from "lucide-react";
 
 // Recent Activity — the app's landing page. Surfaces recent risk activity across the
@@ -24,22 +27,24 @@ const MAX_PER_GROUP = 8;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const SEVERITIES = ["Critical", "High", "Medium", "Low"];
-// Time windows for the feed. value = max age in ms (null = no bound).
+// Time windows for the feed. value = max age in ms (null = no bound); `label`
+// is a message key.
 const WINDOWS = [
-  { value: "all", label: "All time", ms: null },
-  { value: "7d", label: "Last 7 days", ms: 7 * DAY_MS },
-  { value: "30d", label: "Last 30 days", ms: 30 * DAY_MS },
+  { value: "all", label: "activity.window.all", ms: null },
+  { value: "7d", label: "activity.window.7d", ms: 7 * DAY_MS },
+  { value: "30d", label: "activity.window.30d", ms: 30 * DAY_MS },
 ];
 
+// `label` is a message key.
 // Per-kind rendering config + the program a signal defaults to when it carries no explicit
 // program_id / module. The default label doubles as the matcher key against Programs rows.
 // "Closedness" mirrors the conventions already used elsewhere so the Open KPI stays consistent:
 // ContinuityRisk/AnomalyFlag carry closed-lists (from RiskHeatmap.jsx); GovernanceAlert instead
 // defines its OPEN states (from GovernanceAlertsPanel.jsx) and treats everything else as closed.
 const KINDS = {
-  ContinuityRisk: { label: "Continuity Risk", icon: Droplets, statusMap: GENERIC_STATUS, defaultProgram: "AguaYLuz-PR", closed: ["Mitigated", "Archived"] },
-  AnomalyFlag: { label: "Anomaly Flag", icon: Banknote, statusMap: REVIEW_STATUS, defaultProgram: "MoneySweep-PR", closed: ["Rejected", "FalsePositive"] },
-  GovernanceAlert: { label: "Governance Alert", icon: ScrollText, statusMap: REVIEW_STATUS, defaultProgram: "Federation / Control", open: ["Open", "Acknowledged"] },
+  ContinuityRisk: { label: "activity.kind.continuity_risk", icon: Droplets, statusMap: GENERIC_STATUS, defaultProgram: "AguaYLuz-PR", closed: ["Mitigated", "Archived"] },
+  AnomalyFlag: { label: "activity.kind.anomaly_flag", icon: Banknote, statusMap: REVIEW_STATUS, defaultProgram: "MoneySweep-PR", closed: ["Rejected", "FalsePositive"] },
+  GovernanceAlert: { label: "activity.kind.governance_alert", icon: ScrollText, statusMap: REVIEW_STATUS, defaultProgram: "Federation / Control", open: ["Open", "Acknowledged"] },
 };
 
 // A signal is closed when its kind lists the status as closed, or (for kinds that instead
@@ -51,16 +56,15 @@ function isClosed(cfg, status) {
 
 const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 const toTime = (v) => { const t = v ? new Date(v).getTime() : NaN; return Number.isNaN(t) ? 0 : t; };
-const fmt = (v) => { const t = toTime(v); return t ? new Date(t).toLocaleString() : "—"; };
 
 // Relative "updated Xs ago" for the freshness badge.
-function ago(ts) {
-  if (!ts) return "never";
+function ago(ts, t) {
+  if (!ts) return t("activity.ago.never");
   const s = Math.max(0, Math.floor((Date.now() - ts) / 1000));
-  if (s < 60) return `${s}s ago`;
+  if (s < 60) return t("activity.ago.seconds", { count: s });
   const m = Math.floor(s / 60);
-  if (m < 60) return `${m}m ago`;
-  return `${Math.floor(m / 60)}h ago`;
+  if (m < 60) return t("activity.ago.minutes", { count: m });
+  return t("activity.ago.hours", { count: Math.floor(m / 60) });
 }
 
 // Resolve a group (its program name / domain) to a producer module route, if one exists,
@@ -100,7 +104,8 @@ function normalize(kind, raw) {
     source_commit: raw.source_commit,
     evidence_tier: raw.evidence_tier,
     review_status: raw.review_status,
-    title: title || cfg.label,
+    // No summary on the record: the row shows the kind's name instead.
+    title: title || null,
     recordId,
     entityName: raw.entity_name,
     actor: raw.actor,
@@ -112,7 +117,10 @@ function normalize(kind, raw) {
 }
 
 function RiskActivityRow({ item }) {
+  const { t, locale } = useT();
   const Icon = KINDS[item.kind].icon;
+  const kindLabel = t(KINDS[item.kind].label);
+  const title = item.title || kindLabel;
   return (
     <div className={cn("flex items-start gap-3 rounded-lg border border-border bg-secondary/40 p-3", item.closed && "opacity-60")}>
       <Icon className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
@@ -120,13 +128,13 @@ function RiskActivityRow({ item }) {
         <div className="flex flex-wrap items-center gap-1.5 mb-1">
           <StatusChip map={SEVERITY} value={item.severity} />
           <StatusChip map={item.statusMap} value={item.status} />
-          <span className="text-xs text-muted-foreground">{KINDS[item.kind].label}</span>
+          <span className="text-xs text-muted-foreground">{kindLabel}</span>
           {item.entityName && <span className="text-xs text-muted-foreground">· {item.entityName}</span>}
           <IdCode>{item.recordId}</IdCode>
         </div>
-        <p className="text-sm text-foreground/90 truncate" title={item.title}>{item.title}</p>
+        <p className="text-sm text-foreground/90 truncate" title={title}>{title}</p>
         <div className="text-[11px] text-muted-foreground mt-0.5">
-          {item.actor ? `${item.actor} · ` : ""}{fmt(item.timestamp)}
+          {item.actor ? `${item.actor} · ` : ""}{formatDateTime(item.ts || null, locale) || "—"}
         </div>
       </div>
     </div>
@@ -134,6 +142,7 @@ function RiskActivityRow({ item }) {
 }
 
 export default function RecentActivity() {
+  const { t } = useT();
   const { rows: risks, isLoading: lr, dataUpdatedAt: ur } = useEntityData("ContinuityRisks", "-updated_date", { refetchInterval: POLL_MS });
   const { rows: anomalies, isLoading: la, dataUpdatedAt: ua } = useEntityData("AnomalyFlags", "-updated_date", { refetchInterval: POLL_MS });
   const { rows: alerts, isLoading: lg, dataUpdatedAt: ug } = useEntityData("GovernanceAlerts", "-updated_date", { refetchInterval: POLL_MS });
@@ -201,46 +210,46 @@ export default function RecentActivity() {
     <div>
       <PageHeader
         icon={Activity}
-        title="Recent Activity"
-        description="Latest risk activity across the federation, grouped by program. Continuity risks, anomaly flags, and governance alerts — newest first. Leads for review, not conclusions."
+        title={t("activity.title")}
+        description={t("activity.description")}
         actions={
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <span className={cn("h-2 w-2 rounded-full", loading ? "bg-status-warning animate-pulse" : "bg-status-success")} />
-            <span>updated {ago(updatedAt)}</span>
-            <span className="hidden sm:inline">· auto every {Math.round(POLL_MS / 1000)}s</span>
+            <span>{t("activity.updated", { ago: ago(updatedAt, t) })}</span>
+            <span className="hidden sm:inline">{t("activity.auto", { seconds: Math.round(POLL_MS / 1000) })}</span>
           </div>
         }
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-        <StatCard label="Risk Signals" value={totals.total} icon={Activity} />
-        <StatCard label="Open" value={totals.open} icon={ShieldAlert} />
-        <StatCard label="Critical / High" value={totals.critHigh} icon={AlertTriangle} accent="text-status-danger-fg" alert={totals.critHigh > 0} />
+        <StatCard label={t("activity.stat.signals")} value={totals.total} icon={Activity} />
+        <StatCard label={t("activity.stat.open")} value={totals.open} icon={ShieldAlert} />
+        <StatCard label={t("activity.stat.critical_high")} value={totals.critHigh} icon={AlertTriangle} accent="text-status-danger-fg" alert={totals.critHigh > 0} />
       </div>
 
       <div className="flex flex-wrap items-center gap-3 mb-8">
         <Select value={severity} onValueChange={setSeverity}>
-          <SelectTrigger aria-label="Severity" className="w-40 h-9"><SelectValue placeholder="Severity" /></SelectTrigger>
+          <SelectTrigger aria-label={t("field.severity")} className="w-40 h-9"><SelectValue placeholder={t("field.severity")} /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All severities</SelectItem>
-            {SEVERITIES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+            <SelectItem value="all">{t("activity.all_severities")}</SelectItem>
+            {SEVERITIES.map((s) => <SelectItem key={s} value={s}>{enumLabel(t, s)}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={timeWindow} onValueChange={setTimeWindow}>
-          <SelectTrigger aria-label="Time window" className="w-40 h-9"><SelectValue placeholder="Window" /></SelectTrigger>
+          <SelectTrigger aria-label={t("activity.window_label")} className="w-40 h-9"><SelectValue placeholder={t("activity.window_label")} /></SelectTrigger>
           <SelectContent>
-            {WINDOWS.map((w) => <SelectItem key={w.value} value={w.value}>{w.label}</SelectItem>)}
+            {WINDOWS.map((w) => <SelectItem key={w.value} value={w.value}>{t(w.label)}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
 
       {loading && !groups.length ? (
-        <p className="text-xs text-muted-foreground">Aggregating risk activity…</p>
+        <p className="text-xs text-muted-foreground">{t("activity.loading")}</p>
       ) : !groups.length ? (
         (risks.length || anomalies.length || alerts.length) ? (
-          <EmptyState icon={Activity} title="No matching activity" description="No risk activity matches the current severity / time-window filters." />
+          <EmptyState icon={Activity} title={t("activity.no_match_title")} description={t("activity.no_match_description")} />
         ) : (
-          <EmptyState icon={Activity} title="No risk activity" description="No continuity risks, anomaly flags, or governance alerts have been recorded yet." />
+          <EmptyState icon={Activity} title={t("activity.empty_title")} description={t("activity.empty_description")} />
         )
       ) : (
         <div className="space-y-6">
@@ -263,18 +272,18 @@ export default function RecentActivity() {
                   {g.domain && <span className="text-xs text-muted-foreground">· {g.domain}</span>}
                   <span className="ml-auto inline-flex items-center gap-2">
                     {g.open > 0 && (
-                      <span className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-status-danger/20 text-status-danger-fg text-xs font-mono-id" title={`${g.open} open`}>
+                      <span className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-status-danger/20 text-status-danger-fg text-xs font-mono-id" title={t(g.open === 1 ? "activity.open_count.one" : "activity.open_count.other", { count: g.open })}>
                         {g.open}
                       </span>
                     )}
-                    <span className="text-[11px] text-muted-foreground">{g.items.length} signal{g.items.length === 1 ? "" : "s"}</span>
+                    <span className="text-[11px] text-muted-foreground">{t(g.items.length === 1 ? "activity.signals.one" : "activity.signals.other", { count: g.items.length })}</span>
                   </span>
                 </div>
                 <div className="space-y-2">
                   {shown.map((it) => <RiskActivityRow key={it.id} item={it} />)}
                 </div>
                 {g.items.length > MAX_PER_GROUP && (
-                  <p className="text-xs text-muted-foreground mt-3">+{g.items.length - MAX_PER_GROUP} older signal(s) in this program.</p>
+                  <p className="text-xs text-muted-foreground mt-3">{t(g.items.length - MAX_PER_GROUP === 1 ? "activity.older.one" : "activity.older.other", { count: g.items.length - MAX_PER_GROUP })}</p>
                 )}
               </div>
             );

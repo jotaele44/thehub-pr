@@ -7,11 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TIER, VERIFICATION } from "@/lib/chips";
 import { History, ExternalLink, CalendarClock } from "lucide-react";
+import { enumLabel } from "@/i18n";
+import { useT } from "@/i18n/useT";
 
+// `label` is a message key.
 const FILTERS = [
-  { key: "all", label: "All" },
-  { key: "confirmed", label: "Confirmed" },
-  { key: "pending", label: "Pending" },
+  { key: "all", label: "dashboard.evidence.filter.all" },
+  { key: "confirmed", label: "dashboard.evidence.filter.confirmed" },
+  { key: "pending", label: "dashboard.evidence.filter.pending" },
 ];
 
 const isConfirmed = (s) => s.verification_status === "Verified";
@@ -21,6 +24,7 @@ const isPending = (s) => s.verification_status === "Unreviewed" || s.verificatio
 const sortDate = (s) => s.publication_date || s.retrieved_date || "";
 
 export default function CaseEvidenceTimeline() {
+  const { t } = useT();
   const { rows: cases } = useEntityData("UnifiedCases");
   const { rows: sources } = useEntityData("UnifiedSources");
 
@@ -49,12 +53,12 @@ export default function CaseEvidenceTimeline() {
       <div className="flex flex-wrap items-center gap-3 mb-4">
         <div className="flex items-center gap-2 mr-auto">
           <History className="h-4 w-4 text-status-info-fg" />
-          <h3 className="text-sm font-semibold">Case Evidence Timeline</h3>
+          <h3 className="text-sm font-semibold">{t("dashboard.section.timeline")}</h3>
         </div>
 
         <Select value={selectedCaseId} onValueChange={setCaseId}>
-          <SelectTrigger aria-label="Case" className="w-[16rem] h-8 text-xs">
-            <SelectValue placeholder="Select a case" />
+          <SelectTrigger aria-label={t("dashboard.evidence.case")} className="w-[16rem] h-8 text-xs">
+            <SelectValue placeholder={t("dashboard.evidence.select_case")} />
           </SelectTrigger>
           <SelectContent>
             {cases.map((c) => (
@@ -74,7 +78,7 @@ export default function CaseEvidenceTimeline() {
               className="h-8 rounded-none text-xs px-3"
               onClick={() => setFilter(f.key)}
             >
-              {f.label}
+              {t(f.label)}
               {f.key === "confirmed" && <span className="ml-1 text-status-success-fg">{confirmedCount}</span>}
               {f.key === "pending" && <span className="ml-1 text-status-warning-fg">{pendingCount}</span>}
             </Button>
@@ -84,15 +88,15 @@ export default function CaseEvidenceTimeline() {
 
       {selectedCase && (
         <p className="text-xs text-muted-foreground mb-4">
-          Chronological evidence for <span className="font-mono-id text-foreground/80">{selectedCase.case_code}</span> — {selectedCase.title}. Ordered by publication date (falls back to retrieved date).
+          {t("dashboard.evidence.intro_before")} <span className="font-mono-id text-foreground/80">{selectedCase.case_code}</span> — {selectedCase.title}. {t("dashboard.evidence.intro_after")}
         </p>
       )}
 
       {!timeline.length ? (
         <EmptyState
           icon={CalendarClock}
-          title="No evidence on this timeline"
-          description={cases.length ? "No sources match the current case and filter." : "No cases available yet."}
+          title={t("dashboard.evidence.empty_title")}
+          description={t(cases.length ? "dashboard.evidence.empty_filter" : "dashboard.evidence.empty_cases")}
         />
       ) : (
         <ol className="relative border-l border-border ml-2 space-y-5">
@@ -101,11 +105,11 @@ export default function CaseEvidenceTimeline() {
               <span className="absolute -left-[7px] mt-1 h-3 w-3 rounded-full border-2 border-card bg-status-info" />
               <div className="flex flex-wrap items-center gap-2 mb-1">
                 <span className="text-xs font-mono-id text-foreground/80">
-                  {sortDate(s) || "Undated"}
+                  {sortDate(s) || t("dashboard.evidence.undated")}
                 </span>
                 {s.evidence_tier && <StatusChip map={TIER} value={s.evidence_tier} />}
                 <StatusChip map={VERIFICATION} value={s.verification_status} />
-                <span className="text-xs text-muted-foreground">{s.source_type}</span>
+                <span className="text-xs text-muted-foreground">{enumLabel(t, s.source_type)}</span>
               </div>
               <div className="text-sm font-medium text-foreground">{s.title}</div>
               {s.summary && <p className="text-xs text-muted-foreground mt-0.5">{s.summary}</p>}
@@ -114,7 +118,7 @@ export default function CaseEvidenceTimeline() {
                 {s.publisher && <span className="text-muted-foreground">{s.publisher}</span>}
                 {s.url && (
                   <a href={s.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-status-info-fg hover:underline">
-                    Source <ExternalLink className="h-3 w-3" />
+                    {t("shared.source_link")} <ExternalLink className="h-3 w-3" />
                   </a>
                 )}
               </div>
