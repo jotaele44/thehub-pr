@@ -19,6 +19,17 @@ export const englishT = createFederationTranslator(messages, 'en')
 // palette pass `{ t }` as the label context.
 export const navLabel = (key) => (context) => (context?.t || englishT)(key)
 
+// A stored value from a controlled vocabulary (a status, a source type, a
+// sensitivity) shown in the language on screen. The stored value itself never
+// changes: it is what the backend holds, what a filter compares and what a
+// colour is chosen from. A value with no entry (an id, a tier, a producer's
+// own term) is shown as recorded.
+export function enumLabel(t, value) {
+  if (value === undefined || value === null) return ''
+  const key = `value.${value}`
+  return Object.hasOwn(en, key) ? t(key) : String(value)
+}
+
 // §14 rule 9: the switch is not shown while pages are still English only,
 // because `lang` has to match the text on the page. Reviewers and tests turn
 // it on with VITE_LOCALE_SWITCH=1; the last change of the series removes this.

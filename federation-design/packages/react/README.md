@@ -151,6 +151,9 @@ function Layout() {
 - `useFederationLocale()` returns `locale`, `locales`, `setLocale` and `t`.
   `t(key, vars)` reads the current language, then English, then returns the
   key. Placeholders are `{name}`; one with no value is left as written.
+- `useFederationLocaleOptional()` returns the same value, or `null` when no
+  provider is mounted. Use it in a leaf component that is also rendered on its
+  own; `useFederationLocale()` throws there.
 - `FederationLocaleToggle`: one button per language, the current one pressed.
   It shows the flag and is named by the language ("Español", "English");
   `showLabels` puts the name on screen as well. On a system that draws no
