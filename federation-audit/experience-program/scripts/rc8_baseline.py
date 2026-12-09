@@ -20,11 +20,13 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import importlib.util
 import json
 import re
 import statistics
 import subprocess
 import sys
+import sysconfig
 import time
 import urllib.error
 import urllib.request
@@ -55,7 +57,34 @@ def summary(values: list[float], digits: int = 1) -> dict:
     }
 
 
+def uncompiled_site_modules() -> int:
+    """Count modules in this interpreter's site-packages that have no bytecode yet.
+
+    An installer that does not compile (uv, unless UV_COMPILE_BYTECODE=1) leaves
+    them all uncompiled, and the first start then compiles and writes them,
+    which lengthens runs_ms[0] for a reason that has nothing to do with the
+    application. pip compiles on install, and a packaged application ships
+    compiled bytecode.
+    """
+    roots = {Path(sysconfig.get_paths()[key]) for key in ("purelib", "platlib")}
+    missing = 0
+    for root in roots:
+        for source in root.rglob("*.py"):
+            if not Path(importlib.util.cache_from_source(str(source))).exists():
+                missing += 1
+    return missing
+
+
 def coldstart(args: argparse.Namespace) -> None:
+    uncompiled = uncompiled_site_modules()
+    if uncompiled:
+        print(
+            f"warning: {uncompiled} modules in site-packages have no bytecode; runs_ms[0] will include "
+            "compiling them. Install with UV_COMPILE_BYTECODE=1, or run python -m compileall on "
+            "site-packages.",
+            file=sys.stderr,
+            flush=True,
+        )
     results = []
     for run in range(args.runs):
         started = time.monotonic()
@@ -94,10 +123,12 @@ def coldstart(args: argparse.Namespace) -> None:
         ),
         "runs_ms": results,
         "failed_runs": sum(1 for value in results if value is None),
+        "uncompiled_site_modules_before_run_0": uncompiled,
         "note": (
             "runs_ms[0] is a cold first start: it can include reading libraries from a cold disk, which "
-            "on a container's virtual disk is not what a person's machine pays. Report it apart from the "
-            "later runs, and judge it against a budget only when measured on real hardware."
+            "on a container's virtual disk is not what a person's machine pays, and compiling any "
+            "site-packages modules counted in uncompiled_site_modules_before_run_0. Report it apart from "
+            "the later runs, and judge it against a budget only when measured on real hardware."
         ),
     }
     Path(args.out).write_text(json.dumps(document, indent=1) + "\n")
@@ -210,9 +241,10 @@ def tabulate(args: argparse.Namespace) -> None:
         row = dict(target)
         cold = json.loads((source / f"coldstart-{label}.json").read_text())
         # The first start can read libraries from a cold disk; later starts find
-        # them in memory. Compiling bytecode was tested and ruled out (see
-        # first_start_diagnosis in rc8/RC8_GATE.json). They are different
-        # quantities, so they are reported apart and never averaged together.
+        # them in memory. It also compiles any site-packages modules that were
+        # installed without bytecode (bytecode_correction in rc8/RC8_GATE.json).
+        # They are different quantities, so they are reported apart and never
+        # averaged together.
         row["cold_start_ms"] = {
             "first_run": cold["runs_ms"][0],
             "later_runs": summary(cold["runs_ms"][1:]),
@@ -240,8 +272,10 @@ def tabulate(args: argparse.Namespace) -> None:
             "setup. A start on an existing workspace was not measured.",
             "first_run is one observation per tree, not a distribution. It is the first start after the "
             "tree was exported and can include reading the application's libraries from a cold disk; on "
-            "this container's virtual disk that cost is not what a person's machine pays. Compiling Python "
-            "bytecode was tested and ruled out. Quote first_run only from real hardware; "
+            "this container's virtual disk that cost is not what a person's machine pays. It also includes "
+            "compiling any site-packages modules installed without bytecode, which a pip install or a "
+            "packaged application does not pay (bytecode_correction in rc8/RC8_GATE.json). Quote first_run "
+            "only from real hardware; "
             "tree_previously_run says which trees had been started before.",
             "Chromium only.",
             f"A timing whose runs differ by more than {int(MAX_RELATIVE_SPREAD * 100)}% of the median is "
