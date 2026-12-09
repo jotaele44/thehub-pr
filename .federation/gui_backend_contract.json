@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/thehub-pr",
-  "source_commit": "b792d66109eb70dba96be3cf8303528ed361e36a",
+  "source_commit": "b74d81ede58ee9507d35450aca7f7743a6280e58",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -2052,15 +2052,18 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/components/sky/ExclusionPanel\\.jsx:[0-9]+:\\)\\}$",
+      "pattern": "server/frontend/src/components/sky/fields\\.jsx:[0-9]+:\\)\\}$",
       "classification": "CLIENT_STATE",
-      "rationale": "The exclusion form's shared Select element. Its onChange arrives through the spread props, so the scanner sees no handler; its only use is the Azimuth reference field, whose onChange is set('azimuthReference'), which only updates the observation draft held in component state; no backend request.",
+      "rationale": "The Sky forms' shared Select element (fields.jsx). Its onChange arrives through the spread props, so the scanner sees no handler. It is used for the azimuth reference and the altitude reference and unit of the Rule-out form, for what each other source is, and for what each height of the line-of-sight tool is measured from; in every use the onChange only updates a draft held in component state, and no backend request is made.",
       "evidence": [
-        "server/frontend/src/components/sky/ExclusionPanel.jsx:49",
-        "server/frontend/src/components/sky/ExclusionPanel.jsx:230",
-        "server/frontend/src/components/sky/ExclusionPanel.jsx:325",
+        "server/frontend/src/components/sky/fields.jsx:31",
+        "server/frontend/src/components/sky/ExclusionPanel.jsx:316",
+        "server/frontend/src/components/sky/ExclusionPanel.jsx:355",
+        "server/frontend/src/components/sky/ExclusionPanel.jsx:356",
+        "server/frontend/src/components/sky/OtherSources.jsx:33",
+        "server/frontend/src/components/sky/LineOfSightPanel.jsx:219",
         "server/frontend/src/components/sky/ExclusionPanel.test.jsx:36",
-        "server/frontend/tests/visual/gui-parity.spec.js:1080"
+        "server/frontend/tests/visual/gui-parity.spec.js:1136"
       ]
     },
     {
@@ -2068,10 +2071,36 @@
       "classification": "BROWSER_ACTION",
       "rationale": "This control serializes the already-computed exclusion receipt in the browser (a Blob behind a temporary object URL and download link) and saves it; it performs no Hub backend mutation and requires no separate backend endpoint, like the AOI comparison receipt download.",
       "evidence": [
-        "server/frontend/src/components/sky/ExclusionPanel.jsx:209",
-        "server/frontend/src/components/sky/ExclusionPanel.jsx:277-287",
-        "server/frontend/src/components/sky/ExclusionPanel.test.jsx:288",
-        "server/frontend/tests/visual/gui-parity.spec.js:1131"
+        "server/frontend/src/components/sky/ExclusionPanel.jsx:197",
+        "server/frontend/src/components/sky/ExclusionPanel.jsx:267-276",
+        "server/frontend/src/components/sky/ExclusionPanel.test.jsx:276",
+        "server/frontend/tests/visual/gui-parity.spec.js:1187"
+      ]
+    },
+    {
+      "pattern": "server/frontend/src/components/sky/LineOfSightPanel\\.jsx:[0-9]+:Download the record \\(JSON\\)$",
+      "classification": "BROWSER_ACTION",
+      "rationale": "This control serializes the already-computed line-of-sight record in the browser (a Blob behind a temporary object URL and download link) and saves it; it performs no Hub backend mutation and needs no backend endpoint, like the exclusion receipt download.",
+      "evidence": [
+        "server/frontend/src/components/sky/LineOfSightPanel.jsx:154",
+        "server/frontend/src/components/sky/LineOfSightPanel.jsx:193-203",
+        "server/frontend/src/components/sky/LineOfSightPanel.test.jsx:218",
+        "server/frontend/tests/visual/gui-parity.spec.js:1275"
+      ]
+    },
+    {
+      "pattern": "server/frontend/src/components/sky/OtherSources\\.jsx:[0-9]+:(unlabeled-control|Remove this source)$",
+      "classification": "CLIENT_STATE",
+      "rationale": "The Other sources section's own controls: the name, clock offset and clock offset basis inputs, the remove button and the add button. Their handlers (update, remove and add, defined in the component) only change the list of source drafts that the Rule-out panel holds in component state; the typed times are read only when the check is run, in the browser, and no backend request is made.",
+      "evidence": [
+        "server/frontend/src/components/sky/OtherSources.jsx:16-18",
+        "server/frontend/src/components/sky/OtherSources.jsx:32",
+        "server/frontend/src/components/sky/OtherSources.jsx:39",
+        "server/frontend/src/components/sky/OtherSources.jsx:43",
+        "server/frontend/src/components/sky/ExclusionPanel.jsx:211",
+        "server/frontend/src/components/sky/ExclusionPanel.jsx:368",
+        "server/frontend/src/components/sky/ExclusionPanelSources.test.jsx:69",
+        "server/frontend/src/components/sky/ExclusionPanelSources.test.jsx:82"
       ]
     },
     {
