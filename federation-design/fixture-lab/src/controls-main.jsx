@@ -1,6 +1,6 @@
 // Control fixtures: the accent roles, scroll region, responsive label, status
-// mark, menu, dialog, rename dialog, and the pinned and recent navigation
-// groups. Each is driven from the keyboard by tests/runtime-matrix.mjs, which
+// mark, menu, dialog, rename dialog, the language switch, and the pinned and
+// recent navigation groups. Each is driven from the keyboard by tests/runtime-matrix.mjs, which
 // is where the expectations live. `?repo=` and `?theme=` select the accent
 // and theme, so the matrix can check every repository in both.
 import React, { useState } from 'react'
@@ -10,12 +10,16 @@ import {
   FederationButton,
   FederationDatasetGrid,
   FederationDialog,
+  FederationLocaleProvider,
+  FederationLocaleToggle,
   FederationMenu,
   FederationRenameDialog,
   FederationResponsiveLabel,
   FederationScrollRegion,
   FederationStatusMark,
   defineFederationNav,
+  useFederationLocale,
+  useFederationShellLabels,
 } from '@pr-federation/react'
 import '../../styles/foundation.css'
 import '../../styles/primitives.css'
@@ -41,9 +45,17 @@ const SEARCHES = ['"emergency procurement"', 'vendor:acme', 'municipio:Ponce', '
 const ROWS = Array.from({ length: 12 }, (_, index) => ({ id: `R-${index + 1}`, agency: 'Autoridad de Acueductos y Alcantarillados', municipality: 'San Juan', amount: `$${(index + 1) * 12500}`, status: 'Recorded' }))
 const COLUMNS = ['id', 'agency', 'municipality', 'amount', 'status'].map((key) => ({ key, label: key }))
 
-function App() {
+// Two strings in two languages, and one that only English has, so the matrix
+// can see the fallback as well as the switch.
+const MESSAGES = {
+  'es-PR': { 'sample.greeting': 'Hola, {name}' },
+  en: { 'sample.greeting': 'Hello, {name}', 'sample.fallback': 'Only in English' },
+}
+
+function App({ repo }) {
   const params = new URLSearchParams(location.search)
-  const repo = params.get('repo') || 'thehub-pr'
+  const { t } = useFederationLocale()
+  const shellLabels = useFederationShellLabels()
   const theme = params.get('theme') || 'light'
   document.documentElement.dataset.theme = theme
   document.documentElement.dataset.repo = repo
@@ -83,7 +95,13 @@ function App() {
       renderLink={({ item, active, onClick, children, ...anchor }) => (
         <a {...anchor} onClick={(event) => { event.preventDefault(); onClick?.(event); setCurrent(item.path) }}>{children}</a>
       )}
-      header={<strong className="lab-brand">Controls fixture</strong>}
+      {...shellLabels}
+      header={(
+        <>
+          <strong className="lab-brand">Controls fixture</strong>
+          <FederationLocaleToggle id="locale-toggle" style={{ marginInlineStart: 'auto' }} />
+        </>
+      )}
     >
       <h1 id="page-title" data-current={current}>Controls</h1>
       <p id="log" data-log={log}>Last action: {log}</p>
@@ -95,6 +113,13 @@ function App() {
           <span aria-hidden="true">▦</span>
           <FederationResponsiveLabel>Board view</FederationResponsiveLabel>
         </FederationButton>
+      </section>
+
+      <section className="lab-section" aria-labelledby="s-locale">
+        <h2 id="s-locale">Language</h2>
+        <p id="locale-sample">{t('sample.greeting', { name: 'Ponce' })}</p>
+        <p id="locale-fallback">{t('sample.fallback')}</p>
+        <FederationLocaleToggle id="locale-toggle-named" showLabels />
       </section>
 
       <section className="lab-section" aria-labelledby="s-status">
@@ -156,4 +181,12 @@ function App() {
   )
 }
 
-createRoot(document.getElementById('root')).render(<App />)
+// The fixture starts in English, so the other checks read the English names
+// they always have; `?locale=` starts it elsewhere.
+const query = new URLSearchParams(location.search)
+const repo = query.get('repo') || 'thehub-pr'
+createRoot(document.getElementById('root')).render(
+  <FederationLocaleProvider repo={`fixture-${repo}`} defaultLocale={query.get('locale') || 'en'} messages={MESSAGES}>
+    <App repo={repo} />
+  </FederationLocaleProvider>,
+)

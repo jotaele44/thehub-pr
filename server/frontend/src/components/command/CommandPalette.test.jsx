@@ -5,20 +5,23 @@ import { axe } from 'vitest-axe';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { CommandPaletteProvider, CommandPaletteTrigger } from './CommandPalette';
 import { isPaletteShortcut } from '@/hooks/useGlobalShortcut';
+import { HubLocale } from '@/test/HubLocale';
 
 function Where() {
   const location = useLocation();
   return <output data-testid="where">{location.pathname + location.search}</output>;
 }
 
-function renderPalette() {
+function renderPalette(locale) {
   return render(
-    <MemoryRouter initialEntries={['/']}>
-      <CommandPaletteProvider>
-        <CommandPaletteTrigger />
-        <Routes><Route path="*" element={<Where />} /></Routes>
-      </CommandPaletteProvider>
-    </MemoryRouter>,
+    <HubLocale locale={locale}>
+      <MemoryRouter initialEntries={['/']}>
+        <CommandPaletteProvider>
+          <CommandPaletteTrigger />
+          <Routes><Route path="*" element={<Where />} /></Routes>
+        </CommandPaletteProvider>
+      </MemoryRouter>
+    </HubLocale>,
   );
 }
 
@@ -72,5 +75,24 @@ describe('CommandPalette', () => {
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
     await screen.findByRole('combobox');
     expect(await axe(baseElement)).toHaveNoViolations();
+  });
+
+  it('is in Spanish when the language is Spanish: the trigger, the field and the destinations', () => {
+    renderPalette('es-PR');
+    fireEvent.click(screen.getByRole('button', { name: /Búsqueda y comandos/ }));
+    const input = screen.getByRole('combobox', { name: 'Comando, búsqueda o registro' });
+    expect(screen.getByRole('listbox', { name: 'Comandos' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Actividad reciente/ })).toBeInTheDocument();
+    // A producer's name is a proper name and is not translated.
+    expect(screen.getByRole('option', { name: /MoneySweep-PR/ })).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: 'zzzz no such thing' } });
+    expect(screen.getByRole('option', { name: /Buscar “zzzz no such thing” en la Federación/ })).toBeInTheDocument();
+  });
+
+  it('finds a destination by its Spanish name, without accents', () => {
+    renderPalette('es-PR');
+    fireEvent.click(screen.getByRole('button', { name: /Búsqueda y comandos/ }));
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'cronologia' } });
+    expect(screen.getByRole('option', { name: /Cronología/ })).toBeInTheDocument();
   });
 });

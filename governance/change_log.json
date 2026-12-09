@@ -177,6 +177,15 @@
         "docs/FEDERATION_STATUS.md",
         "governance/change_log.json"
       ]
+    },
+    {
+      "date": "2026-12-08",
+      "summary": "Recorded that aguayluz-pr's main now requires docs-sync, so all seven federation repositories do. A repository administrator created its main-required-checks ruleset (ruleset 29024504, 2026-12-08T14:18:08Z): docs-sync from the GitHub Actions app, not strict, repository-admin bypass, plus deletion and force-push protection. GitHub accepts the statuses scripts/push_to_main.sh records: by 19:05Z, 18 refresh commits reached main under the rule, each with a docs-sync success status from github-actions[bot], none rejected with GH013. merge_blocking_status.json re-audits all seven repos (only aguayluz-pr changed), marks aguayluz-pr protected, lists it in required_on_main_in and empties ready_to_require; status stays BLOCKED because no federation check is required anywhere. FEDERATION_STATUS.md adds Part 17 and drops the aguayluz docs-sync row from the blocked-gaps table. Records only: no contract, schema, code or dependency edge changed.",
+      "files": [
+        "governance/merge_blocking_status.json",
+        "docs/FEDERATION_STATUS.md",
+        "governance/change_log.json"
+      ]
     }
   ]
 }

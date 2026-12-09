@@ -61,7 +61,8 @@ function sightlineGeometry(observation, instantMs) {
   const centre = sightlineAt(observation, instantMs);
   const { frustum, toleranceDegrees } = observation.direction;
   const outlineAt = (c) => (frustum ? frustumOutline(frustum, c, 8) : coneOutline(c, toleranceDegrees));
-  const shapes = [{ at: 'start', centre, ...projectPolyline(outlineAt(centre)) }];
+  // 'start' is the outline at the reported instant (the start of any movement); at another instant of the window it is 'now'.
+  const shapes = [{ at: instantMs === observation.time.getTime() ? 'start' : 'now', centre, ...projectPolyline(outlineAt(centre)) }];
   let track = null;
   if (observation.motion) {
     const end = sightlineAt(observation, observation.motion.endTime.getTime());
@@ -110,7 +111,7 @@ export function horizonGeometry(horizon) {
   };
 }
 
-// The chart's content for a run: the sight line, and the objects above the horizon at the reported instant with the nearest
+// The chart's content for a run: the sight line, and the objects above the horizon at the reconstruction's instant with the nearest
 // and every candidate labelled; the objects below the horizon by name.
 export function overlayGeometry(observation, reconstruction, candidates = [], horizon = null) {
   const candidateKeys = new Set(candidates.map((c) => `${c.category}|${c.id ?? c.name}`));
@@ -141,7 +142,8 @@ export function overlayGeometry(observation, reconstruction, candidates = [], ho
     }
   }
   return {
-    sightline: sightlineGeometry(observation, observation.time.getTime()),
+    // the instant the reconstruction is at: the reported one, or the one the scrubber has moved to
+    sightline: sightlineGeometry(observation, reconstruction.time ? Date.parse(reconstruction.time) : observation.time.getTime()),
     horizon: horizonGeometry(horizon),
     objects: placed,
     below: below.map((o) => ({ category: o.category, name: o.name, elevation: o.elevation })),

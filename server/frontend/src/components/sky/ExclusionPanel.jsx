@@ -7,7 +7,10 @@ import { BLIND_SPOTS, PRINCIPLE, receiptFileName, receiptJson } from '@/sky/excl
 import { runExclusion } from '@/sky/exclusion/runExclusion';
 import { MAX_FILE_CHARACTERS } from '@/sky/exclusion/aircraftTracks';
 import { ALTITUDE_RINGS, CARDINALS, CHART_RADIUS } from '@/sky/skyChart';
+import AlignmentResult from './AlignmentResult';
+import { Field, Input, Mono, Select } from './fields';
 import { button, degrees, field, isoOf } from './format';
+import OtherSources, { sourceFieldId } from './OtherSources';
 
 // "Rule out the ordinary" (Phase 6, P6-C; TWIN-118, FDX-032..040): a reported sight line, checked against the Sun, Moon,
 // planets, bright stars, the three satellites the Sky workspace tracks, and aircraft tracks the person supplies, with the
@@ -18,6 +21,16 @@ import { button, degrees, field, isoOf } from './format';
 const TRUE_OR_MAGNETIC = [['', 'Choose…'], ['TRUE', 'From true north'], ['MAGNETIC', 'From magnetic north']];
 const ALTITUDE_REFERENCES = [['', 'Choose…'], ['ELLIPSOID', 'Above the WGS84 ellipsoid'], ['MSL', 'Above mean sea level'], ['BAROMETRIC', 'Barometric (pressure) altitude']];
 
+// The form control an error belongs to: the engine names a field (`source.2.times`, `declaration.source`, `terrain.radiusKm`, `tracks`, …).
+function controlIdFor(field) {
+  const name = String(field ?? '');
+  const typed = /^source\.(\d+)\.(\w+)$/.exec(name);
+  if (typed) return sourceFieldId(Number(typed[1]), typed[2]);
+  if (name === 'sources') return 'ex-sources';
+  if (name === 'tracks') return 'ex-file';
+  return `ex-${name.replace('declaration.', 'decl-').replace('terrain.', 'terrain-')}`;
+}
+
 function readFileText(file) {
   if (typeof file.text === 'function') return file.text();
   return new Promise((resolve, reject) => {
@@ -27,32 +40,6 @@ function readFileText(file) {
     reader.readAsText(file);
   });
 }
-
-function Field({ id, label, hint, error, children }) {
-  return (
-    <div className="text-sm">
-      <label htmlFor={id} className="block">{label}</label>
-      {children}
-      {hint ? <p id={`${id}-hint`} className="mt-0.5 text-xs text-muted-foreground">{hint}</p> : null}
-      {error ? <p id={`${id}-error`} role="alert" className="mt-0.5 text-xs text-destructive">{error}</p> : null}
-    </div>
-  );
-}
-
-function Input({ id, error, hint, ...rest }) {
-  const described = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(' ') || undefined;
-  return <input id={id} className={field} aria-invalid={error ? 'true' : undefined} aria-describedby={described} {...rest} />;
-}
-
-function Select({ id, error, options, ...rest }) {
-  return (
-    <select id={id} className={field} aria-invalid={error ? 'true' : undefined} aria-describedby={error ? `${id}-error` : undefined} {...rest}>
-      {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
-    </select>
-  );
-}
-
-const Mono = ({ children, ...rest }) => <span className="font-mono" {...rest}>{children}</span>;
 
 function Overlay({ geometry, observation, candidates }) {
   const { sightline, objects, below, unavailable, horizon } = geometry;
@@ -190,6 +177,7 @@ function Result({ run, onDownload }) {
         </div>
       ) : null}
       <Tracks aircraft={run.aircraft} />
+      {run.alignment ? <AlignmentResult alignment={run.alignment} coverage={run.alignmentCoverage} window={observation.window} /> : null}
       <Overlay geometry={geometry} observation={observation} candidates={receipt.candidates} />
       <div data-exclusion-not-checked className="space-y-1 text-sm">
         <h5 className="font-semibold">Not checked, or only partly</h5>
@@ -220,6 +208,7 @@ export default function ExclusionPanel({ observer, instant, satelliteData }) {
   const [draft, setDraft] = useState(EMPTY_OBSERVATION_DRAFT);
   const [declaration, setDeclaration] = useState(EMPTY_DECLARATION_DRAFT);
   const [terrain, setTerrain] = useState({ enabled: false, draft: DEFAULT_TERRAIN_DRAFT });
+  const [sources, setSources] = useState([]);
   const [file, setFile] = useState(null);
   const [fileError, setFileError] = useState('');
   const [status, setStatus] = useState('idle');
@@ -256,12 +245,13 @@ export default function ExclusionPanel({ observer, instant, satelliteData }) {
         tracks: file ? { text: file.text, name: file.name, declarationDraft: declaration } : null,
         satelliteData,
         terrain,
+        sourceDrafts: sources,
       });
       if (!result.ok) {
         setError({ field: result.field, message: result.message });
         setRun(null);
         setStatus('idle');
-        const id = result.field === 'tracks' ? 'ex-file' : `ex-${String(result.field ?? '').replace('declaration.', 'decl-').replace('terrain.', 'terrain-')}`;
+        const id = controlIdFor(result.field);
         setTimeout(() => document.getElementById(id)?.focus(), 0);
         return;
       }
@@ -290,6 +280,7 @@ export default function ExclusionPanel({ observer, instant, satelliteData }) {
     setDraft(EMPTY_OBSERVATION_DRAFT);
     setDeclaration(EMPTY_DECLARATION_DRAFT);
     setTerrain({ enabled: false, draft: DEFAULT_TERRAIN_DRAFT });
+    setSources([]);
     setFile(null);
     setFileError('');
     setError(null);
@@ -373,6 +364,8 @@ export default function ExclusionPanel({ observer, instant, satelliteData }) {
             </div>
           ) : null}
         </fieldset>
+
+        <OtherSources sources={sources} onChange={setSources} error={error} tracksLoaded={Boolean(file)} />
 
         <fieldset className="space-y-2 rounded-xl border border-border p-3">
           <legend className="px-1 text-sm font-semibold">Terrain (optional)</legend>

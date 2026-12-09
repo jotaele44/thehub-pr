@@ -6,6 +6,8 @@ import { BrowserRouter as Router, Route, Routes, Navigate, Outlet } from 'react-
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import { ThemeProvider } from '@/lib/theme';
+import { FederationLocaleProvider } from '@pr-federation/react';
+import { HUB_DEFAULT_LOCALE, HUB_REPO, messages } from '@/i18n';
 import { appParams } from '@/lib/app-params';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import ScrollToTop from './components/ScrollToTop';
@@ -144,6 +146,7 @@ const AppRoutes = () => {
 function App() {
   return (
     <ThemeProvider>
+      <FederationLocaleProvider repo={HUB_REPO} defaultLocale={HUB_DEFAULT_LOCALE} messages={messages}>
       <AuthProvider>
         <QueryClientProvider client={queryClientInstance}>
           <Router>
@@ -155,6 +158,7 @@ function App() {
           <Toaster />
         </QueryClientProvider>
       </AuthProvider>
+      </FederationLocaleProvider>
     </ThemeProvider>
   )
 }

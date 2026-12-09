@@ -7,8 +7,10 @@
 // run with the reason (the aircraft check was asked for), whereas a terrain read that fails lets the run go on without
 // terrain and says so in the receipt's notChecked, because the other checks are still worth having.
 import { checkAircraft } from './aircraftExclusion.js';
+import { sourcesFromDrafts, tracksAsSource } from './alignmentForm.js';
 import { parseTrackCsv, parseTrackGeoJson, validateDeclaration } from './aircraftTracks.js';
 import { checkCelestial } from './celestialExclusion.js';
+import { MAX_EVENTS, alignSources, windowCoverage } from './clockAlignment.js';
 import { declarationFieldOf, declarationFromDraft, observationFromDraft, terrainOptionsFromDraft } from './exclusionForm.js';
 import { computeHorizon } from './horizon.js';
 import { buildExclusionReceipt, reconstructSky } from './reconstruction.js';
@@ -44,8 +46,15 @@ function parseTracks(tracks) {
   }
 }
 
+// Which field of the form an alignment error belongs to: the engine names the source ("Source Phone camera: ...").
+function alignmentField(message, drafts) {
+  const named = drafts.findIndex((d) => message.startsWith(`Source ${String(d.name).trim()}:`));
+  if (named === -1) return 'sources';
+  return `source.${named}.${/gap/i.test(message) ? 'gaps' : 'times'}`;
+}
+
 export async function runExclusion({
-  observationDraft, tracks = null, satelliteData = null, terrain = null, generatedAt = new Date(),
+  observationDraft, tracks = null, satelliteData = null, terrain = null, sourceDrafts = [], generatedAt = new Date(),
 }, deps = {}) {
   const observed = observationFromDraft(observationDraft);
   if (!observed.ok) return observed;
@@ -59,6 +68,28 @@ export async function runExclusion({
     parsedTracks = parsed.parsed;
   } else {
     notRun.aircraft = 'No aircraft tracks were supplied.';
+  }
+
+  // Other sources on one timeline with the reported window (FDX-038). On when the person adds a source; the tracks file then
+  // joins it. Typed sources are checked before any network read, so a mistake in them costs nothing.
+  let alignment = null;
+  let alignmentCoverage = null;
+  if (sourceDrafts.length) {
+    const typed = sourcesFromDrafts(sourceDrafts);
+    if (!typed.ok) return typed;
+    const sources = [...typed.sources];
+    if (parsedTracks) {
+      const used = sources.reduce((n, s) => n + s.events.length, 0);
+      const joined = tracksAsSource(parsedTracks, { room: MAX_EVENTS - used });
+      if (joined.ok) sources.unshift(joined.source); else notRun.alignmentTracks = joined.reason;
+    }
+    try {
+      alignment = alignSources(sources);
+    } catch (error) {
+      if (error instanceof RangeError) return { ok: false, field: alignmentField(error.message, sourceDrafts), message: error.message };
+      throw error;
+    }
+    alignmentCoverage = windowCoverage(alignment, { start: observation.window.start, end: observation.window.end });
   }
 
   let horizon = null;
@@ -86,11 +117,13 @@ export async function runExclusion({
     notRun.satellites = 'The satellite element sets are not loaded (see Satellites above).';
   }
   const aircraft = parsedTracks ? checkAircraft(observation, parsedTracks, { horizon }) : null;
-  const reconstruction = reconstructSky(observation, { satellites: satelliteData?.items?.length ? satelliteData : null, aircraft: parsedTracks, horizon });
+  // What the reconstruction was made from, kept so the scrubber can make the same picture at another instant of the window (FDX-040).
+  const skyInputs = { satellites: satelliteData?.items?.length ? satelliteData : null, aircraft: parsedTracks, horizon };
+  const reconstruction = reconstructSky(observation, skyInputs);
   const receipt = await buildExclusionReceipt({
-    observation, celestial, satellites, aircraft, horizon, terrain: terrainRead, reconstruction, notRun, generatedAt,
+    observation, celestial, satellites, aircraft, horizon, terrain: terrainRead, alignment, reconstruction, notRun, generatedAt,
   });
   return {
-    ok: true, observation, celestial, satellites, aircraft, horizon, reconstruction, receipt, parsedTracks, notRun,
+    ok: true, observation, celestial, satellites, aircraft, horizon, alignment, alignmentCoverage, reconstruction, skyInputs, receipt, parsedTracks, notRun,
   };
 }
