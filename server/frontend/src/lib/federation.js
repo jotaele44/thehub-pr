@@ -21,6 +21,7 @@ export const MODULES = [
     repo_name: "spiderweb-pr",
     oldName: "spiderweb-pr",
     blurb: "Spatial / operational evidence, entity & relationship graph",
+    blurbKey: "module.spiderweb.blurb",
   },
   {
     name: "Ovnis-PR",
@@ -29,6 +30,7 @@ export const MODULES = [
     repo_name: "ovnis-pr",
     oldName: "ovnis-pr",
     blurb: "Puerto Rico historical anomaly case corpus",
+    blurbKey: "module.ovnis.blurb",
   },
   {
     name: "AguaYLuz-PR",
@@ -37,6 +39,7 @@ export const MODULES = [
     repo_name: "aguayluz-pr",
     oldName: "aguayluz-pr",
     blurb: "Water, wastewater, power & outage monitoring",
+    blurbKey: "module.aguayluz.blurb",
   },
   {
     name: "MoneySweep-PR",
@@ -45,6 +48,7 @@ export const MODULES = [
     repo_name: "moneysweep-pr",
     oldName: "moneysweep-pr",
     blurb: "Public money, procurement, grants & influence records",
+    blurbKey: "module.moneysweep.blurb",
   },
   {
     name: "Skywatcher-PR",
@@ -53,6 +57,7 @@ export const MODULES = [
     repo_name: "skywatcher-pr",
     oldName: "skywatcher-pr",
     blurb: "Airspace / aircraft intelligence & FR24 ingestion",
+    blurbKey: "module.skywatcher.blurb",
   },
   {
     name: "Centinelas-PR",
@@ -61,6 +66,7 @@ export const MODULES = [
     repo_name: "centinelas-pr",
     oldName: "centinelas-pr",
     blurb: "Pre-officialization signal intake, classification & routing",
+    blurbKey: "module.centinelas.blurb",
   },
 ];
 

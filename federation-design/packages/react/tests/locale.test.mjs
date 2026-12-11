@@ -113,6 +113,14 @@ test('the provider writes lang to the document root and keeps the choice per rep
   assert.match(provider, /if \(locales\.includes\(next\)\) setLocaleState\(next\)/)
 })
 
+test('only the strict hook throws outside a provider', () => {
+  const strict = provider.match(/export function useFederationLocale\(\) \{[\s\S]*?\n\}/)?.[0] || ''
+  const optional = provider.match(/export function useFederationLocaleOptional\(\) \{[\s\S]*?\n\}/)?.[0] || ''
+  assert.match(strict, /throw new Error\('useFederationLocale must be used within a FederationLocaleProvider'\)/)
+  assert.match(optional, /return useContext\(LocaleContext\)/)
+  assert.doesNotMatch(optional, /throw/)
+})
+
 test('the language switch is named by language, not by flag', () => {
   assert.match(provider, /role="group" aria-label=\{groupLabel\}/)
   assert.match(provider, /aria-pressed=\{code === locale\}/)
@@ -135,7 +143,7 @@ test('each language option meets the touch minimum and shows keyboard focus', ()
 test('the language API is exported', () => {
   const exported = publicExports()
   for (const name of [
-    'FederationLocaleProvider', 'useFederationLocale', 'useFederationShellLabels', 'FederationLocaleToggle',
+    'FederationLocaleProvider', 'useFederationLocale', 'useFederationLocaleOptional', 'useFederationShellLabels', 'FederationLocaleToggle',
     'resolveFederationLocale', 'createFederationTranslator', 'missingFederationMessages',
     'FEDERATION_LOCALES', 'FEDERATION_DEFAULT_LOCALES', 'FEDERATION_FALLBACK_LOCALE', 'FEDERATION_SHELL_MESSAGES',
   ]) assert.ok(exported.has(name), `${name} is not exported`)

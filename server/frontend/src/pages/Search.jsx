@@ -8,23 +8,27 @@ import IdCode from '@/components/shared/IdCode';
 import { cn } from '@/lib/utils';
 import { SEARCH_TYPES } from '@/lib/deepLinks';
 import { SYNTHETIC_TONE } from '@/lib/evidenceState';
+import { useT } from '@/i18n/useT';
 
+// Message keys for the result types the search API knows.
 const TYPE_LABELS = {
-  ALL: 'All', READING: 'Readings', FINDING: 'Findings', TIMELINE: 'Timeline', SOURCE: 'Sources', ENTITY: 'Entities',
+  ALL: 'search.type.ALL', READING: 'search.type.READING', FINDING: 'search.type.FINDING',
+  TIMELINE: 'search.type.TIMELINE', SOURCE: 'search.type.SOURCE', ENTITY: 'search.type.ENTITY',
 };
 const chip = 'inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold';
 
 function SearchResult({ result }) {
+  const { t } = useT();
   return (
     <li className="rounded-xl border border-border bg-card p-4" data-search-result={result.evidence_id} data-result-kind={result.kind}>
       <div className="flex flex-wrap items-center gap-2">
-        <span className={cn(chip, 'border-border text-muted-foreground')}>{TYPE_LABELS[result.kind] || result.kind}</span>
+        <span className={cn(chip, 'border-border text-muted-foreground')}>{TYPE_LABELS[result.kind] ? t(TYPE_LABELS[result.kind]) : result.kind}</span>
         {result.synthetic ? (
-          <span className={cn(chip, SYNTHETIC_TONE)}>Synthetic / test row</span>
+          <span className={cn(chip, SYNTHETIC_TONE)}>{t('search.synthetic_row')}</span>
         ) : null}
         {result.finding_status ? (
           <span className={cn(chip, 'border-border text-foreground')} data-finding-status={result.finding_status}>
-            Finding status: {result.finding_status}
+            {t('search.finding_status', { status: result.finding_status })}
           </span>
         ) : null}
         <span className="text-xs text-muted-foreground">{result.type}</span>
@@ -33,28 +37,29 @@ function SearchResult({ result }) {
         <Link className="hover:underline" to={result.evidence_href}>{result.title}</Link>
       </h2>
       <p className="mt-1 text-xs text-muted-foreground">
-        {result.producers.join(', ') || 'unattributed'} · <IdCode>{result.record_id}</IdCode>
-        {result.declared_epistemic_class ? ` · declared ${result.declared_epistemic_class}` : ' · class not declared by producer'}
+        {result.producers.join(', ') || t('search.unattributed')} · <IdCode>{result.record_id}</IdCode>
+        {' · '}{result.declared_epistemic_class ? t('search.declared', { epistemic: result.declared_epistemic_class }) : t('search.not_declared')}
       </p>
       <div className="mt-2 flex flex-wrap gap-3 text-xs">
-        <Link className="text-primary underline" to={result.evidence_href}>Provenance</Link>
-        {result.entity_href ? <Link className="text-primary underline" to={result.entity_href}>Entity composition</Link> : null}
+        <Link className="text-primary underline" to={result.evidence_href}>{t('search.provenance')}</Link>
+        {result.entity_href ? <Link className="text-primary underline" to={result.entity_href}>{t('search.entity')}</Link> : null}
       </div>
     </li>
   );
 }
 
 function ProducerStatus({ producers }) {
+  const { t } = useT();
   if (!producers?.length) return null;
   return (
-    <section aria-label="Producer coverage" className="rounded-xl border border-border bg-card p-4">
-      <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Producer coverage</h2>
+    <section aria-label={t('search.coverage')} className="rounded-xl border border-border bg-card p-4">
+      <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('search.coverage')}</h2>
       <ul className="mt-3 space-y-1.5 text-sm">
         {producers.map((p) => (
           <li key={p.producer} className="flex items-center justify-between gap-2" data-producer-status={p.status}>
             <span className="truncate">{p.producer}</span>
             <span className="text-xs text-muted-foreground">
-              {p.status === 'AVAILABLE' ? `${p.indexed_records} records` : 'No data in the Hub'}
+              {p.status === 'AVAILABLE' ? t('search.coverage_records', { count: p.indexed_records }) : t('search.coverage_none')}
             </span>
           </li>
         ))}
@@ -67,6 +72,7 @@ function ProducerStatus({ producers }) {
 // and page all live in the URL, so every result list is a deep link.
 export default function Search() {
   const [params, setParams] = useSearchParams();
+  const { t } = useT();
   const q = params.get('q') || '';
   const rawType = (params.get('type') || 'ALL').toUpperCase();
   const type = SEARCH_TYPES.includes(rawType) ? rawType : 'ALL';
@@ -95,27 +101,27 @@ export default function Search() {
     <div>
       <PageHeader
         icon={SearchIcon}
-        title="Search the Federation"
-        description="One search across every producer's canonical records. Every word must match; accents and case are ignored. Press Ctrl+K anywhere to search or jump."
+        title={t('search.title')}
+        description={t('search.description')}
       />
       <form
         role="search"
         className="flex flex-col gap-2 sm:flex-row"
         onSubmit={(event) => { event.preventDefault(); update({ q: draft.trim() }); }}
       >
-        <label htmlFor="federation-search" className="sr-only">Search query</label>
+        <label htmlFor="federation-search" className="sr-only">{t('search.query_label')}</label>
         <input
           id="federation-search"
           type="search"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          placeholder="e.g. laguna cartagena"
+          placeholder={t('search.placeholder')}
           className="h-11 flex-1 rounded-md border border-border bg-background px-3 text-sm"
         />
-        <button type="submit" className="h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground">Search</button>
+        <button type="submit" className="h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground">{t('search.submit')}</button>
       </form>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Result type">
+      <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label={t('search.type_group')}>
         {SEARCH_TYPES.map((value) => (
           <button
             key={value}
@@ -124,47 +130,51 @@ export default function Search() {
             onClick={() => update({ type: value === 'ALL' ? null : value })}
             className={cn('min-h-9 rounded-full border px-3 text-xs', type === value ? 'border-primary bg-primary/10 font-semibold' : 'border-border')}
           >
-            {TYPE_LABELS[value]}
+            {t(TYPE_LABELS[value])}
           </button>
         ))}
         <label className="ml-auto flex min-h-9 items-center gap-2 text-xs text-muted-foreground">
           <input type="checkbox" checked={includeSynthetic} onChange={(event) => update({ synthetic: event.target.checked })} />
-          Include synthetic / test rows
+          {t('search.include_synthetic')}
         </label>
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[1fr_280px]">
         <div>
           {isLoading ? (
-            <p role="status" className="text-sm text-muted-foreground">Searching…</p>
+            <p role="status" className="text-sm text-muted-foreground">{t('search.searching')}</p>
           ) : error ? (
             <div role="alert" className="rounded-xl border border-border bg-card p-4 text-sm">
-              Search is unavailable: {error.message}. No results are shown in its place.
+              {t('search.unavailable', { message: error.message })}
             </div>
           ) : data ? (
             <>
               <p role="status" className="text-xs text-muted-foreground" data-search-summary>
-                {data.indexed_records} indexed records
-                {data.query_status === 'EMPTY_QUERY' ? ' · type a query to search' : ` · ${data.total} result${data.total === 1 ? '' : 's'}`}
-                {data.excluded_synthetic ? ` · ${data.excluded_synthetic} synthetic excluded` : ''}
+                {[
+                  t('search.indexed', { count: data.indexed_records }),
+                  data.query_status === 'EMPTY_QUERY'
+                    ? t('search.empty_query')
+                    : t(data.total === 1 ? 'search.results.one' : 'search.results.other', { count: data.total }),
+                  data.excluded_synthetic ? t('search.synthetic_excluded', { count: data.excluded_synthetic }) : null,
+                ].filter(Boolean).join(' · ')}
               </p>
               {data.type_status === 'NO_FINDINGS_RECORDED' ? (
                 <p role="note" className="mt-3 rounded-xl border border-border bg-card p-4 text-sm" data-type-status={data.type_status}>
-                  No findings are recorded in the OVNIS research ledger yet, so this filter has nothing to search. It is not an empty result.
+                  {t('search.no_findings')}
                 </p>
               ) : null}
               {data.query_status === 'OK' && data.total === 0 && data.type_status === 'OK' ? (
                 <p className="mt-3 rounded-xl border border-border bg-card p-4 text-sm">
-                  Nothing in the Federation matches every word of “{data.query}”.
+                  {t('search.no_match', { query: data.query })}
                 </p>
               ) : null}
               <ul className="mt-3 space-y-3">
                 {data.results.map((result) => <SearchResult key={result.evidence_id} result={result} />)}
               </ul>
-              <nav aria-label="Result pages" className="mt-4 flex gap-3 text-sm">
-                {cursor ? <button type="button" className="text-primary underline" onClick={() => update({ cursor: null })}>First page</button> : null}
+              <nav aria-label={t('search.pages')} className="mt-4 flex gap-3 text-sm">
+                {cursor ? <button type="button" className="text-primary underline" onClick={() => update({ cursor: null })}>{t('search.first_page')}</button> : null}
                 {data.next_cursor ? (
-                  <button type="button" className="text-primary underline" onClick={() => update({ cursor: data.next_cursor })}>Next results</button>
+                  <button type="button" className="text-primary underline" onClick={() => update({ cursor: data.next_cursor })}>{t('search.next')}</button>
                 ) : null}
               </nav>
             </>

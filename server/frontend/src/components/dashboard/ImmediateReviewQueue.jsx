@@ -5,6 +5,7 @@ import IdCode from "@/components/shared/IdCode";
 import EmptyState from "@/components/shared/EmptyState";
 import { SEVERITY, CONFIDENCE, REVIEW_STATUS } from "@/lib/chips";
 import { AlertOctagon, ShieldCheck } from "lucide-react";
+import { useT } from "@/i18n/useT";
 
 // Automated rule: high structural risk but low confidence — a mismatch that
 // warrants source-backed review before any conclusion. Already-closed flags
@@ -18,6 +19,7 @@ const needsImmediateReview = (a) =>
   !CLOSED.includes(a.review_status);
 
 export default function ImmediateReviewQueue() {
+  const { t } = useT();
   const { rows: anomalies } = useEntityData("AnomalyFlags");
 
   const queue = useMemo(
@@ -29,18 +31,18 @@ export default function ImmediateReviewQueue() {
     <div className="rounded-xl border border-status-danger/30 bg-card p-5">
       <div className="flex items-center gap-2 mb-1">
         <AlertOctagon className="h-4 w-4 text-status-danger-fg" />
-        <h3 className="text-sm font-semibold">Needs Immediate Review</h3>
+        <h3 className="text-sm font-semibold">{t("dashboard.review.title")}</h3>
         <span className="ml-auto text-sm font-semibold font-mono-id text-status-danger-fg">{queue.length}</span>
       </div>
       <p className="text-xs text-muted-foreground mb-4">
-        Auto-flagged anomalies with high/critical severity but low confidence — a risk/evidence mismatch requiring source-backed review before any conclusion.
+        {t("dashboard.review.description")}
       </p>
 
       {!queue.length ? (
         <EmptyState
           icon={ShieldCheck}
-          title="Queue clear"
-          description="No high-severity / low-confidence anomalies are awaiting review."
+          title={t("dashboard.review.empty_title")}
+          description={t("dashboard.review.empty_description")}
         />
       ) : (
         <div className="space-y-2">
@@ -50,16 +52,16 @@ export default function ImmediateReviewQueue() {
                 <IdCode>{a.flag_id}</IdCode>
                 <span className="text-xs text-muted-foreground">{a.flag_type}</span>
                 <span className="text-xs text-muted-foreground">·</span>
-                <span className="text-xs text-muted-foreground">Severity</span>
+                <span className="text-xs text-muted-foreground">{t("field.severity")}</span>
                 <StatusChip map={SEVERITY} value={a.severity} />
-                <span className="text-xs text-muted-foreground">Confidence</span>
+                <span className="text-xs text-muted-foreground">{t("field.confidence")}</span>
                 <StatusChip map={CONFIDENCE} value={a.confidence} />
                 <StatusChip map={REVIEW_STATUS} value={a.review_status} className="ml-auto" />
               </div>
               {a.rationale && <p className="text-xs text-foreground/90">{a.rationale}</p>}
               {a.contract_id && (
                 <div className="text-xs text-muted-foreground mt-1">
-                  Contract <IdCode>{a.contract_id}</IdCode>
+                  {t("dashboard.review.contract")} <IdCode>{a.contract_id}</IdCode>
                 </div>
               )}
             </div>

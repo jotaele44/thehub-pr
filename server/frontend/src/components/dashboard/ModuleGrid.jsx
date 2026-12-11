@@ -3,8 +3,11 @@ import { Link } from "react-router-dom";
 import { MODULES, domainAccent, programIconUrl } from "@/lib/federation";
 import { cn } from "@/lib/utils";
 import { ArrowRight } from "lucide-react";
+import { enumLabel } from "@/i18n";
+import { useT } from "@/i18n/useT";
 
 export default function ModuleGrid({ programs }) {
+  const { t } = useT();
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
       {MODULES.map((m) => {
@@ -20,11 +23,11 @@ export default function ModuleGrid({ programs }) {
             </div>
             <div className="mt-3">
               <div className="text-sm font-semibold text-foreground">{m.name}</div>
-              <div className="text-xs text-muted-foreground mt-0.5">{m.blurb}</div>
+              <div className="text-xs text-muted-foreground mt-0.5">{m.blurbKey ? t(m.blurbKey) : m.blurb}</div>
             </div>
             <div className="mt-3 flex items-center gap-2 text-[11px]">
               <span className={cn("px-1.5 py-0.5 rounded border", accent.bg, accent.text, accent.border)}>{m.domain}</span>
-              <span className="text-muted-foreground">{program?.status || "Planned"}</span>
+              <span className="text-muted-foreground">{enumLabel(t, program?.status || "Planned")}</span>
             </div>
           </Link>
         );

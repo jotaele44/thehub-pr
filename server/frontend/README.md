@@ -108,17 +108,29 @@ stages, and this section says what is true now.
 - Strings live in `src/i18n/messages/en.js` and `es-PR.js`, one flat
   `key: 'text'` map each. `src/i18n/messages.test.js` fails when a key is
   missing from either language, unused, empty, or has different placeholders.
-- A component reads them with `const { t, locale } = useFederationLocale()`
-  from `@pr-federation/react`. Navigation labels use `navLabel('nav.…')` in
+- A component reads them with `const { t, locale } = useT()` from
+  `src/i18n/useT.js`. Outside the application (a component rendered alone in a
+  test) that is English. Navigation labels use `navLabel('nav.…')` in
   `src/lib/nav.js`. Dates and numbers go through `src/lib/format.js`.
-- **Extracted so far: the chrome only** (navigation, header, theme toggle,
-  notification center, command palette, the not-found page). Every page is
-  still English only.
+- **Extracted so far:** the chrome (navigation, header, theme toggle,
+  notification center, command palette, the not-found page); the shared record
+  components (`FilterBar`, `RecordSheet`, `StatusChip`, `EmptyState`); the
+  Hub, Sources, Programs, Gates and Search pages; Recent Activity; and the
+  Command Dashboard with the nine panels in `src/components/dashboard/`.
+  Every other page is still English only.
+- Inside an extracted page, three things are still English because they belong
+  to a later group: the headings and filters drawn by `ProgramTimeline` (its
+  items are translated), the task-group names from `src/lib/task-utils.js`,
+  and a module's description on its own page header.
 - Because of that, the language switch is **not shown**. It appears only in a
   build made with `VITE_LOCALE_SWITCH=1`, for review and tests. The default
   language is English (`HUB_DEFAULT_LOCALE` in `src/i18n/index.js`).
 - A producer's name, a record's text and a citation are data and are not
-  translated.
+  translated. A stored value from a controlled vocabulary (a status, a source
+  type, a sensitivity) is shown through `enumLabel(t, value)`, which reads the
+  `value.<stored value>` key: the text follows the language, the stored value
+  does not change. English shows exactly the stored value. A value with no
+  entry (an id, a tier, a domain) is shown as recorded.
 - Not yet covered: the offline status line written by
   `offline/offline-client.js`, which is outside React.
 

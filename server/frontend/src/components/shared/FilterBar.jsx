@@ -2,9 +2,14 @@ import React from "react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Search } from "lucide-react";
+import { enumLabel } from "@/i18n";
+import { useT } from "@/i18n/useT";
 
 // filters: [{ key, label, options: [string], value }]
-export default function FilterBar({ search, onSearch, searchPlaceholder = "Search…", filters = [], onFilterChange }) {
+// An option is a stored value; it is shown in the language on screen and
+// compared as stored.
+export default function FilterBar({ search, onSearch, searchPlaceholder, filters = [], onFilterChange }) {
+  const { t } = useT();
   return (
     <div className="flex flex-col md:flex-row md:items-center gap-3 mb-4">
       <div className="relative flex-1 min-w-[200px]">
@@ -12,7 +17,7 @@ export default function FilterBar({ search, onSearch, searchPlaceholder = "Searc
         <Input
           value={search}
           onChange={(e) => onSearch(e.target.value)}
-          placeholder={searchPlaceholder}
+          placeholder={searchPlaceholder ?? t("shared.search")}
           className="pl-9 bg-card border-border"
         />
       </div>
@@ -23,9 +28,9 @@ export default function FilterBar({ search, onSearch, searchPlaceholder = "Searc
               <SelectValue placeholder={f.label} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All {f.label}</SelectItem>
+              <SelectItem value="all">{t("shared.filter_all", { label: f.label })}</SelectItem>
               {f.options.map((o) => (
-                <SelectItem key={o} value={o}>{o}</SelectItem>
+                <SelectItem key={o} value={o}>{enumLabel(t, o)}</SelectItem>
               ))}
             </SelectContent>
           </Select>

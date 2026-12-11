@@ -60,6 +60,16 @@ export function useFederationLocale() {
 }
 
 /**
+ * The same value as useFederationLocale(), or null when no provider is
+ * mounted. For a leaf component (a chip, a table, a form field) that is also
+ * rendered on its own, in a test or in an application that has not adopted the
+ * language layer: it falls back to its own default instead of throwing.
+ */
+export function useFederationLocaleOptional() {
+  return useContext(LocaleContext)
+}
+
+/**
  * The shell's own labels in the current language, named as FederationAppShell
  * names its props: `<FederationAppShell {...useFederationShellLabels()} />`.
  */
