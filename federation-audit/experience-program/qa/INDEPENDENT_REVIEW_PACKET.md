@@ -16,6 +16,13 @@ entries of item 6's `required_before_pass`. The author's own check is `rc4/thehu
 Once merged, re-check item 6 at the merged head: all tabs on `/crossover` and `/ovnis` must be
 reachable at 320-768 px, with a cue when tabs are hidden.
 
+**Item 6 re-review (2026-12-09):** at the merged head `57f5429`, the reviewer accepted the tab bar fix
+with changes (`independent_review_20261209_item6.json`). Both `required_before_pass` entries are met.
+The fix had introduced a page scroll back to the bar after a resize or a label change, and had moved
+the tabs of full-width wrapping bars to the left. Both are changed in commit `41300b3` (author's check:
+`rc4/thehub_tabs_followup.json`). Once that is merged, re-check those two findings; item 6 stays OPEN
+until then.
+
 Review each pull request at the head named below; if a
 head has moved, review the new head and say which one you reviewed.
 
