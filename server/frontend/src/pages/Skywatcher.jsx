@@ -80,7 +80,7 @@ export default function Skywatcher() {
     <div>
       <ModulePageHeader module={MODULE} icon={Plane} />
       <Tabs value={view} onValueChange={selectView}>
-        <TabsList className="mb-4 flex h-auto flex-wrap">
+        <TabsList className="mb-4 flex h-auto flex-wrap justify-center">
           <TabsTrigger value="workspace">Workspace</TabsTrigger>
           <TabsTrigger value="sky">Sky</TabsTrigger>
           <TabsTrigger value="events">Airspace Events</TabsTrigger>

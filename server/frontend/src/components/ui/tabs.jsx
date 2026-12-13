@@ -18,6 +18,19 @@ export function overflowSides(el) {
   return { start: el.scrollLeft > 1, end: el.scrollLeft < max - 1 }
 }
 
+// Scroll the list sideways, and only the list, so that the tab sits clear of
+// the edge fades. scrollIntoView would also scroll the page, pulling a reader
+// who has scrolled past the bar back up to it.
+export function revealInList(list, tab) {
+  if (!list || !tab) return
+  const box = list.getBoundingClientRect()
+  const item = tab.getBoundingClientRect()
+  const left = box.left + EDGE_FADE_PX
+  const right = box.right - EDGE_FADE_PX
+  if (item.left < left) list.scrollLeft -= left - item.left
+  else if (item.right > right) list.scrollLeft += item.right - right
+}
+
 export function edgeFadeMask({ start, end }) {
   if (!start && !end) return undefined
   const from = start ? `transparent, #000 ${EDGE_FADE_PX}px` : "#000, #000"
@@ -37,14 +50,12 @@ function useOverflowSides(ref) {
     }
     // A tab's width can settle after it took focus (WebKit restyles the newly
     // selected tab a frame later), so after a layout change keep the focused
-    // tab in view. Not on scroll, so a person scrolling the bar is not pulled
-    // back to the focused tab.
+    // tab in view inside the bar. Not on scroll, so a person scrolling the bar
+    // is not pulled back to the focused tab, and never the page itself.
     const relayout = () => {
       measure()
       const focused = document.activeElement
-      if (focused && focused !== el && el.contains(focused) && typeof focused.scrollIntoView === "function") {
-        focused.scrollIntoView({ block: "nearest", inline: "nearest" })
-      }
+      if (focused && focused !== el && el.contains(focused)) revealInList(el, focused)
     }
     measure()
     el.addEventListener("scroll", measure, { passive: true })
@@ -78,15 +89,17 @@ function useOverflowSides(ref) {
 
 // The tab bar never grows wider than its container: when its tabs do not fit
 // on one row it scrolls sideways instead of widening the page.
-// - Tabs start at the left edge. The list is inline-flex and shrink-wraps its
-//   tabs, so this looks the same as centring when they fit, and when they do
-//   not, no tab sits left of the scroll origin where it could not be reached.
+// - Tabs start at the left edge, so when they do not fit no tab sits left of
+//   the scroll origin where it could not be reached. The list is inline-flex
+//   and shrink-wraps its tabs, so for the default list this looks the same as
+//   centring. A caller that makes the list full width (flex) and wraps it
+//   never overflows, and can pass justify-center to centre its tabs.
 // - min-h-9 rather than h-9: where scrollbars are always shown, the scrollbar
 //   adds height instead of covering the tab text.
 // - An edge that hides tabs fades out (data-overflow-start/-end mark which),
 //   so the bar shows that more tabs exist.
-// - Every tab is a button. When one takes focus it is scrolled into view,
-//   clear of the fade (scroll padding of the fade's width).
+// - Every tab is a button. When one takes focus the bar scrolls sideways to
+//   show it clear of the fade; the page scrolls only as focus() itself does.
 // Callers that pass flex-wrap still wrap, and then never overflow.
 const TabsList = React.forwardRef(({ className, style, onFocus, ...props }, forwardedRef) => {
   const localRef = React.useRef(null)
@@ -100,10 +113,7 @@ const TabsList = React.forwardRef(({ className, style, onFocus, ...props }, forw
 
   const handleFocus = (event) => {
     onFocus?.(event)
-    const target = event.target
-    if (target !== event.currentTarget && typeof target.scrollIntoView === "function") {
-      target.scrollIntoView({ block: "nearest", inline: "nearest" })
-    }
+    if (event.target !== event.currentTarget) revealInList(event.currentTarget, event.target)
   }
 
   return (

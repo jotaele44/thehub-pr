@@ -1,0 +1,64 @@
+{
+ "schema": "federation.experience-program.independent-review/1",
+ "packet": "qa/INDEPENDENT_REVIEW_PACKET.md",
+ "reviewer": {
+  "name": "Claude review agent (one fresh agent with no prior session context)",
+  "designated_by": "repository owner (jotaele44), 2026-12-01; the same designation as qa/independent_review_20261201.json",
+  "relationship_to_work": "Not the author of the fix; same model family as the authoring session. It was given the code, the author's evidence and the 2026-12-01 rejection, not the author's conclusions. Not a human review.",
+  "date": "2026-12-09",
+  "method": "Rebuilt server/frontend at the head, served it with scripts/runtime/serve_snapshot.py, and checked /crossover and /ovnis with its own Playwright harness: geometry read on load (no scrollLeft reset), the list entered with real Tab presses, a tab counted as shown only when clear of the 24 px fade; scrollbars shown natively (WebKit, Chromium without --hide-scrollbars) and forced to 17 px; the other TabsList callers at 320 and 1280 px."
+ },
+ "items": {
+  "6": {
+   "scope": "thehub-pr server/frontend/ tab bar, re-review of the 2026-12-01 REJECT",
+   "head": "thehub-pr@57f5429d1fc7aa09438a896e0d11f746a1969d5b (merge of thehub-pr#495)",
+   "engines": {
+    "playwright": "1.63",
+    "chromium": "157.0.8103.78",
+    "webkit": "26.6 (Linux build, not Safari)",
+    "firefox": "155.0"
+   },
+   "verdict": "ACCEPT WITH CHANGES",
+   "required_before_pass_met": {
+    "1": "Met. First tab +4 px from the list edge on load in 3 engines at 320, 375, 414, 768 and 1280 px on /crossover and /ovnis; scrollLeft 0; justify-content flex-start. Every tab reached by Tab then ArrowRight/ArrowLeft and shown clear of the fade; one more Tab leaves the list (no trap). Scrolling to either end shows the end tabs; a horizontal wheel moves the bar.",
+    "2": "Met. mask-image and data-overflow-* follow the scroll position and are absent when nothing overflows. With visible 10 px and forced 17 px scrollbars the list grows (46 / 53 px), clientHeight stays 36, no tab text is clipped and there is no vertical scrollbar; the document never overflows sideways."
+   },
+   "tests": "vitest src/components/ui/tabs.test.jsx 9 passed",
+   "findings": [
+    {
+     "severity": "major",
+     "where": "server/frontend/src/components/ui/tabs.jsx useOverflowSides relayout",
+     "what": "Introduced by the fix. With focus still on a tab, a window resize, a list or tab resize, or a text change in the bar calls scrollIntoView, which also scrolls the page back to the bar: /crossover 2090 -> 1162 on a 700 -> 760 px resize; 1242 -> 492 (Chromium, Firefox) and 1312 -> 562 (WebKit) on a label change. Inferred, not measured: a phone's address bar hiding fires resize."
+    },
+    {
+     "severity": "minor",
+     "where": "tabs.jsx base class justify-start",
+     "what": "Full-width (flex) wrapping callers used to centre their tabs and now align them left (Spiderweb first tab 252.1 -> 4 px at 1280 px; Skywatcher, AguaYLuz, MoneySweep alike). The comment's claim that left alignment looks the same as centring holds only for inline-flex callers."
+    },
+    {
+     "severity": "nit",
+     "where": "tabs.jsx mask",
+     "what": "The mask also fades the end of a visible scrollbar; where scrollbars are hidden the 24 px fade is the only cue and it is subtle."
+    },
+    {
+     "severity": "nit",
+     "where": "server/frontend/src/components/ui/tabs.test.jsx",
+     "what": "No test covers the page-scroll side effect; the late-layout test approves the behaviour behind the major finding."
+    }
+   ],
+   "not_checked": [
+    "real iOS Safari or Android Chrome",
+    "native Windows/Linux classic scrollbars (emulated)",
+    "RTL layouts (none in the app)",
+    "screen-reader output",
+    "a rebuild of the before commit (before numbers taken from rc4/thehub_tabs_fix.json)"
+   ],
+   "console": "Only error on every load in every engine: offline-client.js served as text/html to a module script; present before the fix too."
+  }
+ },
+ "summary": {
+  "ACCEPT WITH CHANGES": [
+   "6"
+  ]
+ }
+}

@@ -93,7 +93,7 @@ export default function MoneySweep() {
     <div>
       <ModulePageHeader module={MODULE} icon={Banknote} />
       <Tabs value={tab} onValueChange={selectTab}>
-        <TabsList className="mb-4 flex h-auto min-h-11 flex-wrap">
+        <TabsList className="mb-4 flex h-auto min-h-11 flex-wrap justify-center">
           <TabsTrigger value="feed" className="min-h-11">Procurement + Funding Feed</TabsTrigger>
           <TabsTrigger value="leaderboards" className="min-h-11">Leaderboards</TabsTrigger>
           <TabsTrigger value="contracts" className="min-h-11">Contracts</TabsTrigger>

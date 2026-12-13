@@ -50,7 +50,7 @@ export default function OfflineReceipts() {
     void load();
     return () => { active = false; clearTimeout(timeout); controller.abort(); };
   }, []);
-  return <section aria-labelledby="offline-receipts-heading" className="xl:col-span-2 rounded-lg border p-4 space-y-3">
+  return <section aria-labelledby="offline-receipts-heading" className="min-w-0 xl:col-span-2 rounded-lg border p-4 space-y-3">
     <h2 id="offline-receipts-heading" className="font-semibold">Federation offline readiness</h2>
     <p role="status" className="text-sm text-muted-foreground">{state}</p>
     {receipt && <>
