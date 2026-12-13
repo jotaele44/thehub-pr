@@ -181,6 +181,7 @@ function Result({ run, onDownload }) {
     [observation, run.skyInputs, receipt],
   );
   const [index, setIndex] = useState(scrubber.reportedIndex);
+  const [playing, setPlaying] = useState(false);
   const shownMs = scrubber.instants[index];
   const reconstruction = index === scrubber.reportedIndex ? reported : scrubber.at(shownMs);
   const geometry = useMemo(() => overlayGeometry(observation, reconstruction, receipt.candidates, run.horizon), [observation, reconstruction, receipt, run.horizon]);
@@ -196,7 +197,7 @@ function Result({ run, onDownload }) {
           {receipt.certification.meaning}
         </p>
       </div>
-      <Candidates receipt={receipt} shownMs={shownMs} onShow={(ms) => setIndex(scrubber.nearestIndex(ms))} />
+      <Candidates receipt={receipt} shownMs={shownMs} onShow={(ms) => { setPlaying(false); setIndex(scrubber.nearestIndex(ms)); }} />
       {receipt.possibleWithinUncertainty.length ? (
         <div data-exclusion-possible className="rounded-md border border-border p-2 text-xs">
           <p className="font-semibold">Outside the sight line, but could be inside it given the position uncertainty declared (not counted as candidates)</p>
@@ -205,7 +206,7 @@ function Result({ run, onDownload }) {
       ) : null}
       <Tracks aircraft={run.aircraft} />
       {run.alignment ? <AlignmentResult alignment={run.alignment} coverage={run.alignmentCoverage} window={observation.window} /> : null}
-      <ScrubPanel scrubber={scrubber} observation={observation} reconstruction={reconstruction} index={index} onIndex={setIndex} />
+      <ScrubPanel scrubber={scrubber} observation={observation} reconstruction={reconstruction} index={index} onIndex={setIndex} playing={playing} onPlaying={setPlaying} />
       <Overlay geometry={geometry} observation={observation} candidates={receipt.candidates} shownMs={shownMs} />
       <div data-exclusion-not-checked className="space-y-1 text-sm">
         <h5 className="font-semibold">Not checked, or only partly</h5>

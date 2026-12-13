@@ -49,10 +49,10 @@ export const readoutText = (reconstruction, observation) => {
   return { when, sentence: `${inside}${missing}` };
 };
 
+// `playing` is held by the result, which also owns the position, so that every control that sets the position can stop Play.
 export default function ScrubPanel({
-  scrubber, observation, reconstruction, index, onIndex,
+  scrubber, observation, reconstruction, index, onIndex, playing, onPlaying,
 }) {
-  const [playing, setPlaying] = useState(false);
   const reduced = useReducedMotion();
   const last = scrubber.instants.length - 1;
   const indexRef = useRef(index);
@@ -68,13 +68,13 @@ export default function ScrubPanel({
       const next = Math.min(last, indexRef.current + perTick);
       indexRef.current = next;
       onIndex(next);
-      if (next >= last) setPlaying(false);
+      if (next >= last) onPlaying(false);
     }, PLAY_TICK_MS);
     return () => clearInterval(timer);
-  }, [playing, last, onIndex]);
+  }, [playing, last, onIndex, onPlaying]);
 
-  const moveTo = (next) => { setPlaying(false); onIndex(Math.max(0, Math.min(last, next))); };
-  const play = () => { if (index >= last) onIndex(0); setPlaying(true); };
+  const moveTo = (next) => { onPlaying(false); onIndex(Math.max(0, Math.min(last, next))); };
+  const play = () => { if (index >= last) onIndex(0); onPlaying(true); };
 
   return (
     <section data-exclusion-scrub className="space-y-2" aria-labelledby="exclusion-scrub-heading">
@@ -91,7 +91,7 @@ export default function ScrubPanel({
             <button type="button" className={button} onClick={() => moveTo(index + 1)} disabled={index >= last}>Step later</button>
             <button type="button" className={button} onClick={() => moveTo(scrubber.reportedIndex)} disabled={index === scrubber.reportedIndex}>Back to the reported time</button>
             {playing
-              ? <button type="button" className={button} onClick={() => setPlaying(false)}>Pause</button>
+              ? <button type="button" className={button} onClick={() => onPlaying(false)}>Pause</button>
               : <button type="button" className={button} onClick={play} disabled={reduced}>Play</button>}
           </div>
           {reduced ? <p data-scrub-reduced className="text-xs text-muted-foreground">Play is off because your device asks for less motion. Use the slider or the step buttons.</p> : null}

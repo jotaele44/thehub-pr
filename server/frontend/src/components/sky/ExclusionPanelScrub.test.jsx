@@ -300,6 +300,24 @@ describe('Play', () => {
     expect(Number(slider().value)).toBe(Number(slider().max));
   });
 
+  it('stops when a candidate is shown at its closest approach, and stays on that instant', async () => {
+    const aim = aimedAt(6.4);
+    const { container } = await resultWithTracks({ azimuth: aim.azimuth, elevation: aim.elevation, tolerance: '0.5' });
+    const showA = container.querySelector('[data-candidate="A"] button');
+    fireEvent.change(slider(), { target: { value: '0' } });
+    vi.useFakeTimers();
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    act(() => { vi.advanceTimersByTime(PLAY_TICK_MS * 3); });
+    fireEvent.click(showA);
+    // like the slider and the step buttons, asking for an instant stops Play, so the instant asked for is the one that stays
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
+    const at = slider().value;
+    expect(showA).toHaveAttribute('aria-pressed', 'true');
+    act(() => { vi.advanceTimersByTime(PLAY_TICK_MS * 10); });
+    expect(slider().value).toBe(at);
+    expect(showA).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('plays a long window in the same twenty seconds by taking larger steps, and still reaches its end', async () => {
     // an uncertainty of 5 minutes gives a window of 10 minutes: about 600 positions, far more than the 80 ticks Play is allowed
     await resultWithTracks({ uncertainty: '300' });
@@ -372,6 +390,9 @@ describe('Play', () => {
 describe('what a screen reader is told', () => {
   it('is told the instant and what is inside the sight line, not more than once in half a second, and always the last one', async () => {
     const { container } = await resultWithTracks();
+    // The first announcement happens in an effect after the first render. Let every pending effect run on the real clock before the clock
+    // is faked: one that ran later would stamp the throttle window with the faked time and hold back the first step (seen once in some 14 full runs).
+    await act(async () => {});
     vi.useFakeTimers();
     act(() => { vi.advanceTimersByTime(ANNOUNCE_EVERY_MS * 2); });
     const start = live();
