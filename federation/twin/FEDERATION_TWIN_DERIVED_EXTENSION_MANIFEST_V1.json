@@ -608,9 +608,9 @@
       "existing_equivalent": "skywatcher-pr src/skywatcher/replay/foundation.py (Open MCT, off by default)",
       "implementation_status": "EXTEND",
       "phase": 6,
-      "delivery_state": "PARTIAL_RUN_2",
+      "delivery_state": "IMPLEMENTED_RUN_2",
       "aliases": [],
-      "notes": "Run 2 (Phase 6, P6-C and P6-D): the reported observation is replayed against the ordinary-object candidates over its whole window, and the sky at the reported instant is reconstructed (every body, satellite and aircraft position against the sight line, labelled MODELLED, OBSERVED or INTERPOLATED) and recorded in the sky-exclusion-v1 receipt. P6-D adds the pure layer for a time scrubber (scrub.js): reconstructSky takes an optional instant and puts the sky there with the sight line where it points then, over a grid of at most 600 positions, the reported instant and each candidate's closest approach. It is held to Skyfield (aircraft, satellites) and JPL Horizons (bodies) at instants that are not the reported one, and every candidate of the whole-window check is reachable at its closest approach with the receipt's separation. Not delivered: no control in the page uses it yet, so there is still no time scrubber or animation in the page, and the page shows the instant and the window result. Tests: reconstruction.test.js, runExclusion.test.js, exclusionView.test.js, ExclusionPanel.test.jsx, scrub.test.js, scrub.reference.test.js."
+      "notes": "Run 2 (Phase 6, P6-C and P6-D): the reported observation is replayed against the ordinary-object candidates over its whole window, and the sky at the reported instant is reconstructed (every body, satellite and aircraft position against the sight line, labelled MODELLED, OBSERVED or INTERPOLATED) and recorded in the sky-exclusion-v1 receipt. P6-D adds a time scrubber: reconstructSky takes an optional instant and puts the sky there with the sight line where it points then (scrub.js: a grid of at most 600 positions, the reported instant and each candidate's closest approach, cached per instant), held to Skyfield (aircraft, satellites) and JPL Horizons (bodies) at instants that are not the reported one, and every candidate of the whole-window check is reachable at its closest approach with the receipt's separation. In the page, the Rule-out result has a slider, step buttons, a way back to the reported time, a Show-at-closest-approach button per candidate and an optional Play that never starts by itself and is off for people who ask for less motion; it is a view and changes neither the receipt nor the candidates. Not delivered: a replay of a past event from historical element sets (FDX-035 and TWIN-055 stay partial), and a three-dimensional view (the chart is 2D). Tests: reconstruction.test.js, runExclusion.test.js, exclusionView.test.js, ExclusionPanel.test.jsx, scrub.test.js, scrub.reference.test.js, ExclusionPanelScrub.test.jsx and two browser tests."
     },
     {
       "capability_id": "FDX-041",
@@ -1137,8 +1137,8 @@
     "DERIVED_ALREADY_PRESENT": 1,
     "DERIVED_BLOCKED": 3,
     "DERIVED_DEFERRED": 31,
-    "DERIVED_IMPLEMENTED_RUN_2": 20,
-    "DERIVED_PARTIAL_RUN_2": 5,
+    "DERIVED_IMPLEMENTED_RUN_2": 21,
+    "DERIVED_PARTIAL_RUN_2": 4,
     "DERIVED_SCHEDULED_RUN_2": 0,
     "by_implementation_status": {
       "BLOCKED": 3,
