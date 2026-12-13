@@ -13,6 +13,7 @@ Status of each part:
 | Tokens (`--fd-*`) | Published in `@pr-federation/react`. Single-source rule applies at adoption. |
 | Language (`es-PR` and `en`) | Rule fixed here (§14). Implemented in `@pr-federation/react` (unreleased) and proven by the fixture matrix. No repository has adopted it yet. |
 | Shared shell | Contract fixed here (§4). Implemented in `@pr-federation/react` 0.6.0-rc.1 and proven in three browsers by the fixture matrix. Adopted by `thehub-pr`, with the token bridge; no producer has adopted it yet, and the package is not yet released. |
+| Spatial-first profile | Rule fixed here (§4.1, §4.2); decision in [ADR 0020](adr/0020-spatial-first-layout-profile.md), proposed. Tokens published in `federation-design/`. No component in `@pr-federation/react`; each adopting repository implements it locally. `spiderweb-pr` is the reference implementation, in progress. |
 
 ## 1. Scope
 
@@ -75,6 +76,9 @@ that repository) needs a change to this table first.
 
 One shell, supplied by `@pr-federation/react`. A repository provides content
 and a navigation registry; it does not fork, wrap or restyle the shell.
+
+This shell is the **data-first** profile. A view whose subject is the map
+follows the **spatial-first** profile in §4.1 instead.
 
 **Slots.** `header` (the bar at the top), `statusBar` (optional strip under
 the header), `inspector` (optional side panel for the selected record) and
@@ -145,6 +149,85 @@ for the record a person selected.
 may not ship only one. The theme comes from `FederationThemeProvider`: the
 repository's default is its `defaultTheme`, and a preference a person saved
 always wins over it.
+
+### 4.1 Spatial-first profile
+
+For a view whose subject is the map. The decision is
+[ADR 0020](adr/0020-spatial-first-layout-profile.md). It applies to the map
+views of `spiderweb-pr`, `skywatcher-pr` and `ovnis-pr`. A view whose records
+are not drawn on the map stays data-first, in the same application.
+
+`@pr-federation/react` does not supply this profile yet. A repository builds it
+in its own code, and these rules are what it is built to. Each is written so
+that a test can check it.
+
+**The map is the backdrop.**
+
+1. The map fills the content viewport: everything inside the window except a
+   classification banner, where one exists. Nothing is laid out beside, above
+   or below it.
+2. Every other element (navigation, tabs, search, tools, layers, legend,
+   inspector, timeline, status) is an overlay drawn on top of the map.
+3. Opening, closing, moving or resizing an overlay does not change the size of
+   the map's box and does not move the camera. The map is resized only when the
+   window is.
+4. An overlay that covers part of the map reports its inset to the engine
+   (`setPadding` in MapLibre, a camera offset in Cesium) so that "fit" and
+   "fly to" land in the uncovered area. Insets are not applied by resizing the
+   container.
+5. The map outside an overlay's box stays interactive. An overlay does not put
+   a backdrop or scrim over the map; the inspector for a selected record is a
+   non-modal panel. Only a dialog that asks for a decision may be modal.
+
+**Overlays.**
+
+6. Every overlay that is not essential can be collapsed on its own, and each
+   remembers whether it was open.
+7. One action hides every overlay that is not essential, and the same action
+   restores them. While they are hidden, a single control that restores them
+   stays visible, and `Esc` restores them.
+8. Tools are grouped behind a compact launcher. A panel is closed until a
+   person opens it. Controls meant for tuning a renderer are not shown by
+   default.
+9. Stacking uses the `--fd-layer-*` properties and no literal z-index:
+   `map-control` for the engine's own controls and readouts, `sticky` for the
+   bars that are always present, `overlay` for panels, `dropdown` for menus,
+   `drawer` for sheets on a small screen, `modal` and above as elsewhere.
+10. Spacing and sizes use `--fd-layout-overlay-gap`, `--fd-layout-overlay-panel`
+    and `--fd-layout-overlay-rail`. A panel a person may resize starts at the
+    token width.
+11. Which tools and layers exist is the repository's business. They are
+    registered in one place in that repository, not written into the layout.
+
+**The map persists.**
+
+12. Moving between views of the same application does not destroy the map.
+    Layer visibility, tool state and the camera are the same on return.
+13. A change of window size, including across a breakpoint, does not destroy
+    the map.
+
+**Small screens.** Below 768px the map is still the backdrop. A panel opens as
+a sheet from the bottom, one at a time, and the map stays mounted behind it.
+
+**Accessibility.** A closed overlay is `inert` and hidden from assistive
+technology. Opening a panel moves focus into it and closing returns focus to
+the control that opened it. Every overlay control is reachable by keyboard.
+Movement respects `prefers-reduced-motion`. The map has a labelled landmark,
+and the view keeps a heading even when it is not visible.
+
+### 4.2 Glass sidebar
+
+A sidebar may be drawn as a translucent panel floating over the page, with an
+opacity a person sets between 35% and 100% and that is stored per repository.
+A closed sidebar is `inert`. `Ctrl`/`Cmd`+`\` toggles it, and on a small
+screen `Esc` closes it.
+
+On a data-first view the page may make room for the open sidebar. On a
+spatial-first view it must not: the sidebar is an overlay like any other and
+rule 3 of §4.1 applies to it.
+
+Its layer is `--fd-layer-overlay` on a wide screen and `--fd-layer-drawer` when
+it covers the screen.
 
 ## 5. Capabilities
 
