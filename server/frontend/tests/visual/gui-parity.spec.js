@@ -1393,7 +1393,8 @@ test.describe('sky workspace', () => {
   async function openScrubResult(page, { reducedMotion = false } = {}) {
     const requests = [];
     page.on('request', (request) => requests.push({ url: request.url(), method: request.method() }));
-    if (reducedMotion) await page.emulateMedia({ reducedMotion: 'reduce' });
+    // the repo's config asks for reduced motion in every test, so each case says which it wants: the one with Play needs it off
+    await page.emulateMedia({ reducedMotion: reducedMotion ? 'reduce' : 'no-preference' });
     await page.clock.install({ time: new Date('2026-11-04T09:00:00Z') });
     await mockApi(page);
     await mockSwpc(page);
