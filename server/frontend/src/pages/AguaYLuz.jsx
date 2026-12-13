@@ -285,7 +285,7 @@ export default function AguaYLuz() {
         Infrastructure summaries are sanitized — no sensitive vulnerability detail is stored.
       </div>
       <Tabs value={tab} onValueChange={selectTab}>
-        <TabsList className="mb-4 flex h-auto flex-wrap">
+        <TabsList className="mb-4 flex h-auto flex-wrap justify-center">
           <TabsTrigger value="workspace">Workspace</TabsTrigger>
           <TabsTrigger value="feed">Water + Power Feed</TabsTrigger>
           <TabsTrigger value="assets">Infrastructure Assets</TabsTrigger>
