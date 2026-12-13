@@ -60,7 +60,7 @@ describe('a run with other sources', () => {
   it('says NO_EVENTS_IN_WINDOW for a source with nothing in the window, as missing data and not as nothing happening', async () => {
     const r = await runExclusion({ observationDraft: draft(), sourceDrafts: [camera({ times: `${at(-600)}\n${at(600)}` })], generatedAt });
     expect(r.alignmentCoverage[0]).toMatchObject({ state: 'NO_EVENTS_IN_WINDOW', eventsInWindow: 0 });
-    expect(r.alignmentCoverage[0].nearestBefore).toBe(at(-600).replace('.000Z', '.000Z'));
+    expect(r.alignmentCoverage[0].nearestBefore).toBe(at(-600));
     expect(r.alignmentCoverage[0].nearestAfter).toBe(at(600));
   });
 
