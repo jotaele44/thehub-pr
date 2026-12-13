@@ -287,12 +287,17 @@ application was changed.
 - `cold_start_ms.first_run` is one observation of a tree that had never been
   run; `later_runs` summarises the next four. They are different quantities.
 - The 9.4 s first starts of AguaYLuz and MoneySweep were diagnosed
-  (`first_start_diagnosis` in `RC8_GATE.json`): not bytecode, not network, not
-  workspace setup. After a container restart MoneySweep took 15.4 s once and
-  0.73 s after, with loading pyarrow and numpy's native libraries taking about
-  5 s of it. The cost is reading files from this container's cold disk, so
-  those two first-start budget results are `UNRESOLVED` until measured on real
-  hardware. Report a cold first start apart from warm ones. The two start-up
+  (`first_start_diagnosis` in `RC8_GATE.json`): not network, not workspace
+  setup. After a container restart MoneySweep took 15.4 s once and 0.73 s
+  after, with loading pyarrow and numpy's native libraries taking about 5 s of
+  it. That diagnosis also ruled out bytecode, but its conditions ran one after
+  another on a warming cache. `bytecode_correction` repeated the test with the
+  cache dropped before every start: compiling the environment's site-packages
+  first took the median first start from 3085 to 1209 ms for MoneySweep and
+  from 2553 to 1629 ms for AguaYLuz. Two costs add up, a cold disk and an
+  environment installed without bytecode; neither is the applications, which
+  install with pip or ship compiled. Those two first-start budget results stay
+  `UNRESOLVED` until measured on real hardware. Report a cold first start apart from warm ones. The two start-up
   changes considered (MoneySweep loading pandas on first use, AguaYLuz moving
   its import-time data load) are `DEFERRED` until a real-machine backend start
   exceeds the budget, timed from pressing Launch, since the backend loads only
@@ -466,6 +471,19 @@ python federation-audit/experience-program/scripts/rc4_pilot_compare.py \
   --before <out-<repository>.json before> --after <out-<repository>.json after> \
   --before-commit <sha> --after-commit <sha> \
   --out federation-audit/experience-program/rc4/<repository>_pilot.json
+```
+
+`coldstart` runs under the interpreter that runs it, so prepare that
+environment with compiled bytecode first. `uv pip install` does not compile
+unless told to, and an uncompiled environment adds its compile time to the
+first start, a cost that a pip install or a packaged application does not pay.
+`coldstart` warns, and records `uncompiled_site_modules_before_run_0`, when
+site-packages still holds uncompiled modules.
+
+```bash
+UV_COMPILE_BYTECODE=1 uv pip install <the application's requirements>
+# or, for an environment that already exists:
+python -m compileall -q "$(python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
 ```
 
 ```bash
