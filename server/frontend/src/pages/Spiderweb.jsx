@@ -71,7 +71,7 @@ export default function Spiderweb() {
     <div>
       <ModulePageHeader module={MODULE} icon={Network} />
       <Tabs value={tab} onValueChange={selectTab}>
-        <TabsList className="mb-4 flex h-auto flex-wrap">
+        <TabsList className="mb-4 flex h-auto flex-wrap justify-center">
           <TabsTrigger value="workspace">Workspace</TabsTrigger>
           <TabsTrigger value="nodes">Graph Nodes</TabsTrigger>
           <TabsTrigger value="map">Map View</TabsTrigger>

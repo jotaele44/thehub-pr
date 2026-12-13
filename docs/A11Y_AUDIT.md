@@ -169,6 +169,9 @@ Ordered by severity/impact.
    `d2fa3e3`. It then kept the tabs centred, which put the first tabs out of reach on narrow
    screens; the bar now starts at the left edge, fades an edge that hides tabs, and keeps the
    focused tab in view. Evidence: `federation-audit/experience-program/rc4/thehub_tabs_fix.json`.
+   *Status (2026-12-09):* keeping the focused tab in view now scrolls only the bar, not the page,
+   and full-width bars that wrap centre their tabs again. Evidence:
+   `federation-audit/experience-program/rc4/thehub_tabs_followup.json`.
 
 7. **[Informational — test-methodology, not an app bug] `federation-smoke.spec.js`'s default
    `page.goto()` wait races this SPA's hydration**, producing both a false failure
