@@ -291,6 +291,25 @@ describe('Play', () => {
     expect(Number(slider().value)).toBe(Number(slider().max));
   });
 
+  it('plays a long window in the same twenty seconds by taking larger steps, and still reaches its end', async () => {
+    // an uncertainty of 5 minutes gives a window of 10 minutes: about 600 positions, far more than the 80 ticks Play is allowed
+    await resultWithTracks({ uncertainty: '300' });
+    const last = Number(slider().max);
+    expect(last).toBeGreaterThanOrEqual(561);
+    expect(last).toBeLessThanOrEqual(640); // so a tick must take 8 positions: 561 / 80 and 640 / 80 both round up to 8
+    fireEvent.change(slider(), { target: { value: '0' } });
+    vi.useFakeTimers();
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    act(() => { vi.advanceTimersByTime(PLAY_TICK_MS); });
+    expect(Number(slider().value)).toBe(8);
+    act(() => { vi.advanceTimersByTime(PLAY_TICK_MS); });
+    expect(Number(slider().value)).toBe(16);
+    // the whole window is covered within the allowed number of ticks, and it stops at the end
+    act(() => { vi.advanceTimersByTime(PLAY_TICK_MS * (PLAY_TICKS - 2)); });
+    expect(Number(slider().value)).toBe(last);
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
+  });
+
   it('starts again from the beginning when played from the end', async () => {
     await resultWithTracks();
     fireEvent.change(slider(), { target: { value: slider().max } });
