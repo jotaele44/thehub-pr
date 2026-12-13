@@ -1,6 +1,6 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { axe } from 'vitest-axe';
 import { functionTerrain } from '@/sky/exclusion/terrain';
 import LineOfSightPanel from './LineOfSightPanel';
@@ -246,6 +246,102 @@ describe('the record and the page\'s memory', () => {
     expect(screen.queryByTestId('los-state')).toBeNull();
     expect(screen.getByLabelText('First place: latitude (° north)')).toHaveValue('');
     expect(screen.getByLabelText('Refraction coefficient')).toHaveValue('0.13');
+  });
+});
+
+// A run is a network read that can finish after the person has cleared the form or started another run.
+// What it brings back belongs to the form it was made from, so it is dropped when that form is gone.
+describe('a run that was cleared or superseded while it was still running', () => {
+  const deferred = () => {
+    let resolve; let reject;
+    const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+    return { promise, resolve, reject };
+  };
+  // runLineOfSight finishes with a few microtasks and a digest after the terrain read; a macrotask later all of it has happened
+  const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 25)); });
+  const finish = async (held, value) => { await act(async () => { held.resolve(value); }); await settle(); };
+  const idle = () => {
+    expect(screen.getByRole('button', { name: 'Check the line' })).toBeEnabled();
+    expect(screen.queryByTestId('los-state')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByLabelText('First place: latitude (° north)')).toHaveValue('');
+  };
+
+  it('does not bring back the answer of a run that was cleared while it was running', async () => {
+    const first = deferred();
+    terrainForLine.mockReturnValueOnce(first.promise);
+    renderPanel();
+    fillLine({ km: 12 });
+    check();
+    expect(await screen.findByRole('button', { name: 'Checking…' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear everything' }));
+    idle();
+    await finish(first, SEA());
+    idle();
+  });
+
+  it('does not bring back the error of a run that was cleared while it was running', async () => {
+    const first = deferred();
+    terrainForLine.mockReturnValueOnce(first.promise);
+    renderPanel();
+    fillLine({ km: 12 });
+    check();
+    await screen.findByRole('button', { name: 'Checking…' });
+    fireEvent.click(screen.getByRole('button', { name: 'Clear everything' }));
+    await act(async () => { first.reject(new Error('NOAA did not answer')); });
+    await settle();
+    idle();
+  });
+
+  it('keeps the newer run\'s answer when an older run finishes after it', async () => {
+    const older = deferred();
+    terrainForLine.mockReturnValueOnce(older.promise);
+    renderPanel();
+    fillLine({ km: 12, h1: '10', h2: '10' });
+    check();
+    await screen.findByRole('button', { name: 'Checking…' });
+    fireEvent.click(screen.getByRole('button', { name: 'Clear everything' }));
+    // a second run, with a different line, which finishes at once
+    terrainForLine.mockResolvedValueOnce(SEA());
+    fillLine({ km: 20, h1: '15', h2: '15' });
+    check();
+    const state = await screen.findByTestId('los-state');
+    const digest = screen.getByTestId('los-digest').textContent;
+    expect(state).toBeTruthy();
+    // the older run finishes last, with terrain that would give another answer (a ridge across the line)
+    await finish(older, terrainOf((lon) => (lon > eastOfA(4000) && lon < eastOfA(7000) ? 400 : 0)));
+    expect(screen.getByTestId('los-digest')).toHaveTextContent(digest);
+    expect(screen.getByLabelText('Second place: height (m)')).toHaveValue('15');
+    expect(screen.getByRole('button', { name: 'Check the line' })).toBeEnabled();
+  });
+
+  it('lets the newest run win when a second one is started while the first is still running, without clearing', async () => {
+    const older = deferred();
+    terrainForLine.mockReturnValueOnce(older.promise);
+    const { container } = renderPanel();
+    fillLine({ km: 12, h1: '10', h2: '10' });
+    check();
+    await screen.findByRole('button', { name: 'Checking…' });
+    // the button is disabled, so this is a submit by another route (the form's own submit, as a script or an assistive tool can do)
+    fill('Second place: height (m)', '15');
+    terrainForLine.mockResolvedValueOnce(SEA());
+    fireEvent.submit(container.querySelector('form'));
+    await screen.findByTestId('los-state');
+    const digest = screen.getByTestId('los-digest').textContent;
+    await finish(older, terrainOf((lon) => (lon > eastOfA(4000) && lon < eastOfA(7000) ? 400 : 0)));
+    expect(screen.getByTestId('los-digest')).toHaveTextContent(digest);
+  });
+
+  it('still shows the answer of a run that was not cleared (control)', async () => {
+    const only = deferred();
+    terrainForLine.mockReturnValueOnce(only.promise);
+    renderPanel();
+    fillLine({ km: 12 });
+    check();
+    await screen.findByRole('button', { name: 'Checking…' });
+    await finish(only, SEA());
+    expect(await screen.findByTestId('los-state')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Check the line' })).toBeEnabled();
   });
 });
 
