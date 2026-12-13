@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { EMPTY_LINE_DRAFT, HEIGHT_BASES } from '@/sky/exclusion/lineOfSightForm';
 import {
   areaPath, downsampleProfile, polylinePath, profileGeometry,
@@ -164,16 +164,21 @@ export default function LineOfSightPanel({ observer }) {
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState(null);
   const [run, setRun] = useState(null);
+  // A run is a network read that can finish after the form was cleared or another run was started. Each run takes a number;
+  // clearing or starting another run moves the counter on, and a run whose number is no longer current is dropped.
+  const runId = useRef(0);
 
   const set = (key) => (event) => setDraft((previous) => ({ ...previous, [key]: event.target.value }));
   const errorFor = (key) => (error && error.field === key ? error.message : undefined);
 
   const onRun = async (event) => {
     event.preventDefault();
+    const mine = ++runId.current;
     setStatus('running');
     setError(null);
     try {
       const result = await runLineOfSight({ draft });
+      if (mine !== runId.current) return;
       if (!result.ok) {
         setError({ field: result.field, message: result.message });
         setRun(null);
@@ -184,6 +189,7 @@ export default function LineOfSightPanel({ observer }) {
       setRun(result);
       setStatus('done');
     } catch (e) {
+      if (mine !== runId.current) return;
       setError({ field: null, message: `The check could not be completed: ${e.message}` });
       setRun(null);
       setStatus('idle');
@@ -203,6 +209,7 @@ export default function LineOfSightPanel({ observer }) {
   };
 
   const clear = () => {
+    runId.current += 1;
     setDraft(EMPTY_LINE_DRAFT);
     setError(null);
     setRun(null);

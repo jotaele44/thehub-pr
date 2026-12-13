@@ -1,0 +1,791 @@
+{
+ "schema": "federation.experience-program.thehub-tabs-followup/1",
+ "observed_at": "2026-12-09",
+ "purpose": "Author's check of the changes made after the 2026-12-09 re-review of item 6 (qa/independent_review_20261209_item6.json) accepted the tab bar fix with changes. It is the author's own check, not a review.",
+ "commits": {
+  "claim_class": "FACT",
+  "before": "thehub-pr main 57f5429 (merge of thehub-pr#495)",
+  "after": "thehub-pr 41300b3"
+ },
+ "browsers": {
+  "claim_class": "FACT",
+  "versions": {
+   "chromium": "157.0.8103.78",
+   "firefox": "155.0",
+   "webkit": "26.6"
+  },
+  "playwright": "1.63"
+ },
+ "changes": {
+  "claim_class": "FACT",
+  "items": [
+   "major: relayout and focus call revealInList, which changes only the list's scrollLeft so the tab ends clear of the 24 px fade; scrollIntoView is no longer called",
+   "minor: Spiderweb, Skywatcher, AguaYLuz and MoneySweep, whose bars are full width and wrap, pass justify-center; the comment says why left alignment is the default",
+   "nit: three unit tests assert that focus, a later label change and a window resize do not call scrollIntoView, and revealInList is tested on both sides"
+  ]
+ },
+ "page_scroll": {
+  "claim_class": "COMPUTED",
+  "method": "375 and 1280 px, /crossover and /ovnis, 3 engines: click the last tab (focus stays on it), scroll the page to the bottom, resize the viewport height 700 -> 760 px, scroll to the bottom again, append ' (12)' to the focused tab's label.",
+  "result": "The page no longer moves back to the bar. On resize scrollY drops by exactly 60 px, the height the viewport grew while scrolled to the bottom (for example /crossover 375 px Chromium 872 -> 812; reviewer's before: 2090 -> 1162). On the label change scrollY does not change in any engine or width. After the label change the focused tab is fully inside the bar (scrolled to its end, where no fade is drawn; 4 px from the edge).",
+  "rows": [
+   {
+    "eng": "chromium",
+    "route": "/crossover",
+    "w": 375,
+    "focused": "tab",
+    "resize": [
+     872,
+     812
+    ],
+    "label": [
+     812,
+     812
+    ],
+    "over": true,
+    "inside": true,
+    "clearOfFade": false
+   },
+   {
+    "eng": "chromium",
+    "route": "/crossover",
+    "w": 1280,
+    "focused": "tab",
+    "resize": [
+     71,
+     11
+    ],
+    "label": [
+     11,
+     11
+    ],
+    "over": false,
+    "inside": true,
+    "clearOfFade": true
+   },
+   {
+    "eng": "chromium",
+    "route": "/ovnis",
+    "w": 375,
+    "focused": "tab",
+    "resize": [
+     219,
+     159
+    ],
+    "label": [
+     159,
+     159
+    ],
+    "over": true,
+    "inside": true,
+    "clearOfFade": false
+   },
+   {
+    "eng": "chromium",
+    "route": "/ovnis",
+    "w": 1280,
+    "focused": "tab",
+    "resize": [
+     0,
+     0
+    ],
+    "label": [
+     0,
+     0
+    ],
+    "over": false,
+    "inside": true,
+    "clearOfFade": true
+   },
+   {
+    "eng": "webkit",
+    "route": "/crossover",
+    "w": 375,
+    "focused": "tab",
+    "resize": [
+     882,
+     822
+    ],
+    "label": [
+     822,
+     822
+    ],
+    "over": true,
+    "inside": true,
+    "clearOfFade": false
+   },
+   {
+    "eng": "webkit",
+    "route": "/crossover",
+    "w": 1280,
+    "focused": "tab",
+    "resize": [
+     141,
+     81
+    ],
+    "label": [
+     81,
+     81
+    ],
+    "over": false,
+    "inside": true,
+    "clearOfFade": true
+   },
+   {
+    "eng": "webkit",
+    "route": "/ovnis",
+    "w": 375,
+    "focused": "tab",
+    "resize": [
+     230,
+     170
+    ],
+    "label": [
+     170,
+     170
+    ],
+    "over": true,
+    "inside": true,
+    "clearOfFade": false
+   },
+   {
+    "eng": "webkit",
+    "route": "/ovnis",
+    "w": 1280,
+    "focused": "tab",
+    "resize": [
+     0,
+     0
+    ],
+    "label": [
+     0,
+     0
+    ],
+    "over": false,
+    "inside": true,
+    "clearOfFade": true
+   },
+   {
+    "eng": "firefox",
+    "route": "/crossover",
+    "w": 375,
+    "focused": "tab",
+    "resize": [
+     872,
+     812
+    ],
+    "label": [
+     812,
+     812
+    ],
+    "over": true,
+    "inside": true,
+    "clearOfFade": false
+   },
+   {
+    "eng": "firefox",
+    "route": "/crossover",
+    "w": 1280,
+    "focused": "tab",
+    "resize": [
+     71,
+     11
+    ],
+    "label": [
+     11,
+     11
+    ],
+    "over": false,
+    "inside": true,
+    "clearOfFade": true
+   },
+   {
+    "eng": "firefox",
+    "route": "/ovnis",
+    "w": 375,
+    "focused": "tab",
+    "resize": [
+     220,
+     160
+    ],
+    "label": [
+     160,
+     160
+    ],
+    "over": true,
+    "inside": true,
+    "clearOfFade": false
+   },
+   {
+    "eng": "firefox",
+    "route": "/ovnis",
+    "w": 1280,
+    "focused": "tab",
+    "resize": [
+     0,
+     0
+    ],
+    "label": [
+     0,
+     0
+    ],
+    "over": false,
+    "inside": true,
+    "clearOfFade": true
+   }
+  ]
+ },
+ "centring": {
+  "claim_class": "COMPUTED",
+  "method": "1280 px, first tab's offset from the list's left edge and last tab's from its right edge",
+  "result": "Centred again with equal gaps, matching the values before thehub-pr#495 (Spiderweb 252.1 px in Chromium and Firefox).",
+  "rows": [
+   {
+    "engine": "chromium",
+    "route": "/spiderweb",
+    "firstX": 252.1,
+    "rightGap": 252.1,
+    "jc": "center"
+   },
+   {
+    "engine": "chromium",
+    "route": "/skywatcher",
+    "firstX": 193.7,
+    "rightGap": 193.7,
+    "jc": "center"
+   },
+   {
+    "engine": "chromium",
+    "route": "/aguayluz",
+    "firstX": 30.6,
+    "rightGap": 30.6,
+    "jc": "center"
+   },
+   {
+    "engine": "chromium",
+    "route": "/moneysweep",
+    "firstX": 144.8,
+    "rightGap": 144.8,
+    "jc": "center"
+   },
+   {
+    "engine": "webkit",
+    "route": "/spiderweb",
+    "firstX": 247.1,
+    "rightGap": 247.1,
+    "jc": "center"
+   },
+   {
+    "engine": "webkit",
+    "route": "/skywatcher",
+    "firstX": 188.7,
+    "rightGap": 188.7,
+    "jc": "center"
+   },
+   {
+    "engine": "webkit",
+    "route": "/aguayluz",
+    "firstX": 25.6,
+    "rightGap": 25.6,
+    "jc": "center"
+   },
+   {
+    "engine": "webkit",
+    "route": "/moneysweep",
+    "firstX": 144.8,
+    "rightGap": 144.8,
+    "jc": "center"
+   },
+   {
+    "engine": "firefox",
+    "route": "/spiderweb",
+    "firstX": 252.1,
+    "rightGap": 252.1,
+    "jc": "center"
+   },
+   {
+    "engine": "firefox",
+    "route": "/skywatcher",
+    "firstX": 193.8,
+    "rightGap": 193.8,
+    "jc": "center"
+   },
+   {
+    "engine": "firefox",
+    "route": "/aguayluz",
+    "firstX": 30.7,
+    "rightGap": 30.7,
+    "jc": "center"
+   },
+   {
+    "engine": "firefox",
+    "route": "/moneysweep",
+    "firstX": 144.8,
+    "rightGap": 144.8,
+    "jc": "center"
+   }
+  ]
+ },
+ "required_before_pass": {
+  "claim_class": "COMPUTED",
+  "method": "The reviewer's own harness, rerun unchanged on the new build (3 engines x 320-1280 px x /crossover, /ovnis).",
+  "result": "30 runs, 0 with a problem: first tab at the scroll origin, all tabs reached by keyboard and shown clear of the fade, fade exactly when overflowing, no clipping or vertical scrollbar, no focus trap.",
+  "rows": [
+   {
+    "engine": "chromium",
+    "route": "/crossover",
+    "width_px": 320,
+    "overflow": true,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": true,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   },
+   {
+    "engine": "chromium",
+    "route": "/ovnis",
+    "width_px": 320,
+    "overflow": true,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": true,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   },
+   {
+    "engine": "chromium",
+    "route": "/crossover",
+    "width_px": 375,
+    "overflow": true,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": true,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   },
+   {
+    "engine": "chromium",
+    "route": "/ovnis",
+    "width_px": 375,
+    "overflow": true,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": true,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   },
+   {
+    "engine": "chromium",
+    "route": "/crossover",
+    "width_px": 414,
+    "overflow": true,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": true,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   },
+   {
+    "engine": "chromium",
+    "route": "/ovnis",
+    "width_px": 414,
+    "overflow": true,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": true,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   },
+   {
+    "engine": "chromium",
+    "route": "/crossover",
+    "width_px": 768,
+    "overflow": true,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": true,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   },
+   {
+    "engine": "chromium",
+    "route": "/ovnis",
+    "width_px": 768,
+    "overflow": true,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": true,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   },
+   {
+    "engine": "chromium",
+    "route": "/crossover",
+    "width_px": 1280,
+    "overflow": false,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": false,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   },
+   {
+    "engine": "chromium",
+    "route": "/ovnis",
+    "width_px": 1280,
+    "overflow": false,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": false,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   },
+   {
+    "engine": "webkit",
+    "route": "/crossover",
+    "width_px": 320,
+    "overflow": true,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": true,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   },
+   {
+    "engine": "webkit",
+    "route": "/ovnis",
+    "width_px": 320,
+    "overflow": true,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": true,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   },
+   {
+    "engine": "webkit",
+    "route": "/crossover",
+    "width_px": 375,
+    "overflow": true,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": true,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   },
+   {
+    "engine": "webkit",
+    "route": "/ovnis",
+    "width_px": 375,
+    "overflow": true,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": true,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   },
+   {
+    "engine": "webkit",
+    "route": "/crossover",
+    "width_px": 414,
+    "overflow": true,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": true,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   },
+   {
+    "engine": "webkit",
+    "route": "/ovnis",
+    "width_px": 414,
+    "overflow": true,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": true,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   },
+   {
+    "engine": "webkit",
+    "route": "/crossover",
+    "width_px": 768,
+    "overflow": false,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": false,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   },
+   {
+    "engine": "webkit",
+    "route": "/ovnis",
+    "width_px": 768,
+    "overflow": true,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": true,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   },
+   {
+    "engine": "webkit",
+    "route": "/crossover",
+    "width_px": 1280,
+    "overflow": false,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": false,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   },
+   {
+    "engine": "webkit",
+    "route": "/ovnis",
+    "width_px": 1280,
+    "overflow": false,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": false,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   },
+   {
+    "engine": "firefox",
+    "route": "/crossover",
+    "width_px": 320,
+    "overflow": true,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": true,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   },
+   {
+    "engine": "firefox",
+    "route": "/ovnis",
+    "width_px": 320,
+    "overflow": true,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": true,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   },
+   {
+    "engine": "firefox",
+    "route": "/crossover",
+    "width_px": 375,
+    "overflow": true,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": true,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   },
+   {
+    "engine": "firefox",
+    "route": "/ovnis",
+    "width_px": 375,
+    "overflow": true,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": true,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   },
+   {
+    "engine": "firefox",
+    "route": "/crossover",
+    "width_px": 414,
+    "overflow": true,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": true,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   },
+   {
+    "engine": "firefox",
+    "route": "/ovnis",
+    "width_px": 414,
+    "overflow": true,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": true,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   },
+   {
+    "engine": "firefox",
+    "route": "/crossover",
+    "width_px": 768,
+    "overflow": true,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": true,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   },
+   {
+    "engine": "firefox",
+    "route": "/ovnis",
+    "width_px": 768,
+    "overflow": true,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": true,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   },
+   {
+    "engine": "firefox",
+    "route": "/crossover",
+    "width_px": 1280,
+    "overflow": false,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": false,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   },
+   {
+    "engine": "firefox",
+    "route": "/ovnis",
+    "width_px": 1280,
+    "overflow": false,
+    "first_tab_offset_px": 4,
+    "min_left_px": 4,
+    "scroll_left_on_load": 0,
+    "fade": false,
+    "tabs_reached": "5/5",
+    "all_shown_clear_of_fade": true,
+    "text_clipped": false,
+    "vertical_scroll": false,
+    "tab_out_leaves_list": true
+   }
+  ]
+ },
+ "unit_tests": {
+  "claim_class": "FACT",
+  "result": "vitest 1054 passed, 22 skipped (tabs.test.jsx 11); eslint clean; vite build clean"
+ },
+ "limits": "Linux WebKit is not Safari; no phone was used, so the address-bar resize is simulated by a viewport resize. Headless scrollbars as in rc4/thehub_tabs_fix.json. This needs the reviewer's re-check before item 6 can pass."
+}

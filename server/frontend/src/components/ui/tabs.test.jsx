@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { Tabs, TabsList, TabsTrigger, TabsContent, edgeFadeMask, overflowSides } from './tabs';
+import { Tabs, TabsList, TabsTrigger, TabsContent, edgeFadeMask, overflowSides, revealInList } from './tabs';
 
 function Bar({ listProps = {} }) {
   return (
@@ -22,6 +22,10 @@ function stubScroll(el, { scrollWidth, clientWidth, scrollLeft = 0 }) {
   Object.defineProperty(el, 'scrollWidth', { configurable: true, value: scrollWidth });
   Object.defineProperty(el, 'clientWidth', { configurable: true, value: clientWidth });
   el.scrollLeft = scrollLeft;
+}
+
+function stubRect(el, left, right) {
+  el.getBoundingClientRect = () => ({ left, right, top: 0, bottom: 30, width: right - left, height: 30, x: left, y: 0 });
 }
 
 describe('TabsList', () => {
@@ -77,24 +81,49 @@ describe('TabsList', () => {
     expect(list.hasAttribute('data-overflow-end')).toBe(false);
   });
 
-  it('scrolls a focused tab into view', () => {
+  it('scrolls the bar, not the page, to a focused tab', () => {
     render(<Bar />);
+    const list = screen.getByRole('tablist');
     const tab = screen.getByRole('tab', { name: 'All Crossovers' });
-    const spy = vi.fn();
-    tab.scrollIntoView = spy;
+    stubScroll(list, { scrollWidth: 600, clientWidth: 300, scrollLeft: 0 });
+    stubRect(list, 0, 300);
+    stubRect(tab, 320, 400);
+    const pageScroll = vi.fn();
+    tab.scrollIntoView = pageScroll;
     act(() => { tab.focus(); });
-    expect(spy).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
+    // 400 - (300 - 24): the tab ends clear of the 24 px fade.
+    expect(list.scrollLeft).toBe(124);
+    expect(pageScroll).not.toHaveBeenCalled();
   });
-  it('keeps the focused tab in view when a tab changes size after focus', async () => {
+
+  it('keeps the focused tab in view inside the bar when a tab changes size after focus', async () => {
     render(<Bar />);
+    const list = screen.getByRole('tablist');
     const tab = screen.getByRole('tab', { name: 'All Crossovers' });
+    stubScroll(list, { scrollWidth: 600, clientWidth: 300, scrollLeft: 0 });
+    stubRect(list, 0, 300);
+    stubRect(tab, 100, 200);
     act(() => { tab.focus(); });
-    const spy = vi.fn();
-    tab.scrollIntoView = spy;
+    expect(list.scrollLeft).toBe(0);
+    const pageScroll = vi.fn();
+    tab.scrollIntoView = pageScroll;
     // A label that changes after focus (WebKit restyles the selected tab late;
-    // counts load late) is a layout change the bar must follow.
+    // counts load late) is a layout change the bar must follow, without
+    // scrolling the page back to the bar.
+    stubRect(tab, 100, 290);
     await act(async () => { tab.textContent = 'All Crossovers (12)'; await Promise.resolve(); });
-    expect(spy).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
+    expect(list.scrollLeft).toBe(14);
+    expect(pageScroll).not.toHaveBeenCalled();
+  });
+
+  it('does not scroll the page when the window resizes with a tab focused', () => {
+    render(<Bar />);
+    const tab = screen.getByRole('tab', { name: 'Matrix' });
+    act(() => { tab.focus(); });
+    const pageScroll = vi.fn();
+    tab.scrollIntoView = pageScroll;
+    act(() => { window.dispatchEvent(new Event('resize')); });
+    expect(pageScroll).not.toHaveBeenCalled();
   });
 
   it('does not pull the bar back to the focused tab when a person scrolls it', () => {
@@ -102,11 +131,11 @@ describe('TabsList', () => {
     const list = screen.getByRole('tablist');
     const tab = screen.getByRole('tab', { name: 'Matrix' });
     act(() => { tab.focus(); });
-    const spy = vi.fn();
-    tab.scrollIntoView = spy;
     stubScroll(list, { scrollWidth: 600, clientWidth: 300, scrollLeft: 200 });
+    stubRect(list, 0, 300);
+    stubRect(tab, -196, -120);
     act(() => { fireEvent.scroll(list); });
-    expect(spy).not.toHaveBeenCalled();
+    expect(list.scrollLeft).toBe(200);
   });
 });
 
@@ -122,5 +151,13 @@ describe('overflow helpers', () => {
       'linear-gradient(to right, #000, #000, #000 calc(100% - 24px), transparent)');
     expect(edgeFadeMask({ start: true, end: false })).toBe(
       'linear-gradient(to right, transparent, #000 24px, #000, #000)');
+  });
+
+  it('reveals a tab hidden on the left, clear of the fade', () => {
+    const list = { scrollLeft: 200, getBoundingClientRect: () => ({ left: 0, right: 300 }) };
+    revealInList(list, { getBoundingClientRect: () => ({ left: -50, right: 30 }) });
+    expect(list.scrollLeft).toBe(126);
+    revealInList(list, { getBoundingClientRect: () => ({ left: 40, right: 120 }) });
+    expect(list.scrollLeft).toBe(126);
   });
 });

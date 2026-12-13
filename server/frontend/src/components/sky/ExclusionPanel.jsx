@@ -215,6 +215,9 @@ export default function ExclusionPanel({ observer, instant, satelliteData }) {
   const [error, setError] = useState(null);
   const [run, setRun] = useState(null);
   const formRef = useRef(null);
+  // A run can finish after the form was cleared or another run was started (the terrain read is a network call). Each run takes a number;
+  // clearing or starting another run moves the counter on, and a run whose number is no longer current is dropped.
+  const runId = useRef(0);
 
   const set = (key) => (event) => setDraft((previous) => ({ ...previous, [key]: event.target.type === 'checkbox' ? event.target.checked : event.target.value }));
   const setDecl = (key) => (event) => setDeclaration((previous) => ({ ...previous, [key]: event.target.value }));
@@ -237,6 +240,7 @@ export default function ExclusionPanel({ observer, instant, satelliteData }) {
 
   const onRun = async (event) => {
     event.preventDefault();
+    const mine = ++runId.current;
     setStatus('running');
     setError(null);
     try {
@@ -247,6 +251,7 @@ export default function ExclusionPanel({ observer, instant, satelliteData }) {
         terrain,
         sourceDrafts: sources,
       });
+      if (mine !== runId.current) return;
       if (!result.ok) {
         setError({ field: result.field, message: result.message });
         setRun(null);
@@ -258,6 +263,7 @@ export default function ExclusionPanel({ observer, instant, satelliteData }) {
       setRun(result);
       setStatus('done');
     } catch (e) {
+      if (mine !== runId.current) return;
       setError({ field: null, message: `The check could not be completed: ${e.message}` });
       setRun(null);
       setStatus('idle');
@@ -277,6 +283,7 @@ export default function ExclusionPanel({ observer, instant, satelliteData }) {
   };
 
   const clear = () => {
+    runId.current += 1;
     setDraft(EMPTY_OBSERVATION_DRAFT);
     setDeclaration(EMPTY_DECLARATION_DRAFT);
     setTerrain({ enabled: false, draft: DEFAULT_TERRAIN_DRAFT });

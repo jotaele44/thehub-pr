@@ -488,9 +488,9 @@
       "existing_equivalent": null,
       "implementation_status": "NEW",
       "phase": 6,
-      "delivery_state": "PARTIAL_RUN_2",
+      "delivery_state": "IMPLEMENTED_RUN_2",
       "aliases": [],
-      "notes": "Run 2 (Phase 6, P6-C): the line-of-sight engine (lineOfSight.js) clears a straight sight line between two places over a height field with the Earth's curvature and a declared refraction coefficient, and reports OBSTRUCTED (with where), CLEAR, or UNKNOWN where the terrain has no data. It is held to closed forms (the sea horizon, a ridge over the curve) and to the horizon engine on 600 random targets, and agrees with it on real CUDEM within 0.02 degrees of the boundary. In the workflow it adjudicates whether terrain hides a candidate, using the Hub's own CUDEM reader (Puerto Rico, bare earth), not spiderweb-pr terrain. Not delivered: a standalone point-to-point line-of-sight tool in the page. Tests: lineOfSight.test.js, horizon.test.js, terrainIntegration.test.js, liveProviders.test.js (live, outage tolerant)."
+      "notes": "Run 2 (Phase 6, P6-C and P6-D): the line-of-sight engine (lineOfSight.js) clears a straight sight line between two places over a height field with the Earth's curvature and a declared refraction coefficient, and reports OBSTRUCTED (with where), CLEAR, or UNKNOWN where the terrain has no data. It is held to closed forms (the sea horizon, a ridge over the curve) and to the horizon engine on 600 random targets, and agrees with it on real CUDEM within 0.02 degrees of the boundary. P6-D delivers the standalone point-to-point tool in the Sky workspace: two places with heights above the ground or above the datum (PRVD02), the Hub's own CUDEM reader (Puerto Rico, bare earth; not spiderweb-pr terrain), a profile chart with a text alternative, the engine's limits, and a NOT_CERTIFIED JSON record (sky-line-of-sight-record-v1). The exclusion check itself adjudicates terrain with the horizon engine (horizon.js), not with this engine. Limits: bare earth, Puerto Rico only, at most 100 km, and the distance is on a sphere of the local radius of curvature (within 2.5 m of the WGS84 geodesic over 20,000 pairs of places). Tests: lineOfSight.test.js, lineOfSightForm.test.js, lineOfSightProfile.test.js, lineOfSightView.test.js, runLineOfSight.test.js, terrainForLine.test.js, LineOfSightPanel.test.jsx, horizon.test.js, terrainIntegration.test.js, liveProviders.test.js (live, outage tolerant), and the line-of-sight E2E test in gui-parity.spec.js."
     },
     {
       "capability_id": "FDX-033",
@@ -578,9 +578,9 @@
       "existing_equivalent": "skywatcher-pr sensor_replay/core.py (skywatcher-multisensor-replay-v1)",
       "implementation_status": "EXTEND",
       "phase": 6,
-      "delivery_state": "PARTIAL_RUN_2",
+      "delivery_state": "IMPLEMENTED_RUN_2",
       "aliases": [],
-      "notes": "Run 2 (Phase 6, P6-C): the alignment engine (clockAlignment.js) puts events from several sources on one UTC timeline as skywatcher-multisensor-replay-v1 does (union of timestamps, no interpolation, gaps declared with a reason and overlaps refused), with clock offsets that are declared with their basis and never inferred, and reports which sources cover a window. In the page only a declared clock offset for the tracks file is applied; aligning further sources (a camera, a sensor series) has no form yet. Its digest is not a Skywatcher replay digest. Tests: clockAlignment.test.js, aircraftTracks.test.js."
+      "notes": "Run 2 (Phase 6, P6-C and P6-D): the alignment engine (clockAlignment.js) puts events from several sources on one UTC timeline as skywatcher-multisensor-replay-v1 does (union of timestamps, no interpolation, gaps declared with a reason and overlaps refused), with clock offsets that are declared with their basis and never inferred, and reports which sources cover a window. P6-D delivers the form: other sources (a camera, a witness, a sensor) as times a person types (no video, image or sensor file is read), up to 19 with the tracks file as one more, each with its name, what it is, an optional declared clock offset with its basis and declared gaps with their reason. The result is a timeline with the reported window, the coverage, the gaps and the warnings, and an additive alignment section in the sky-exclusion-v1 receipt (null when no source is added, so a receipt made without one is byte-identical to before). Held to Skywatcher's own replay code on 259 seeded scenarios, frozen with its commit (82495f5): 257 agree and in 2 the Hub is stricter on purpose (a gap with no reason; a zone offset above 14 h 59 min). Its digest is not a Skywatcher replay digest. Tests: clockAlignment.test.js, clockAlignment.reference.test.js, clockAlignmentNote.test.js, alignmentForm.test.js, alignmentView.test.js, exclusionAlignment.test.js, ExclusionPanelSources.test.jsx, aircraftTracks.test.js, and the other-sources E2E test in gui-parity.spec.js."
     },
     {
       "capability_id": "FDX-039",
@@ -610,7 +610,7 @@
       "phase": 6,
       "delivery_state": "PARTIAL_RUN_2",
       "aliases": [],
-      "notes": "Run 2 (Phase 6, P6-C): the reported observation is replayed against the ordinary-object candidates over its whole window, and the sky at the reported instant is reconstructed (every body, satellite and aircraft position against the sight line, labelled MODELLED, OBSERVED or INTERPOLATED) and recorded in the sky-exclusion-v1 receipt. Not delivered: there is no time scrubber or animation, so the page shows the instant and the window result, not a moving replay. Tests: reconstruction.test.js, runExclusion.test.js, exclusionView.test.js, ExclusionPanel.test.jsx."
+      "notes": "Run 2 (Phase 6, P6-C and P6-D): the reported observation is replayed against the ordinary-object candidates over its whole window, and the sky at the reported instant is reconstructed (every body, satellite and aircraft position against the sight line, labelled MODELLED, OBSERVED or INTERPOLATED) and recorded in the sky-exclusion-v1 receipt. P6-D adds the pure layer for a time scrubber (scrub.js): reconstructSky takes an optional instant and puts the sky there with the sight line where it points then, over a grid of at most 600 positions, the reported instant and each candidate's closest approach. It is held to Skyfield (aircraft, satellites) and JPL Horizons (bodies) at instants that are not the reported one, and every candidate of the whole-window check is reachable at its closest approach with the receipt's separation. Not delivered: no control in the page uses it yet, so there is still no time scrubber or animation in the page, and the page shows the instant and the window result. Tests: reconstruction.test.js, runExclusion.test.js, exclusionView.test.js, ExclusionPanel.test.jsx, scrub.test.js, scrub.reference.test.js."
     },
     {
       "capability_id": "FDX-041",
@@ -1137,8 +1137,8 @@
     "DERIVED_ALREADY_PRESENT": 1,
     "DERIVED_BLOCKED": 3,
     "DERIVED_DEFERRED": 31,
-    "DERIVED_IMPLEMENTED_RUN_2": 18,
-    "DERIVED_PARTIAL_RUN_2": 7,
+    "DERIVED_IMPLEMENTED_RUN_2": 20,
+    "DERIVED_PARTIAL_RUN_2": 5,
     "DERIVED_SCHEDULED_RUN_2": 0,
     "by_implementation_status": {
       "BLOCKED": 3,
