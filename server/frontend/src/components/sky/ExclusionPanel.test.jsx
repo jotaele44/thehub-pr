@@ -13,6 +13,9 @@ import ExclusionPanel from './ExclusionPanel';
 // The terrain reader is the one network dependency of the panel; it is replaced here and exercised live in liveProviders.test.js.
 const terrainFromCudem = vi.fn();
 vi.mock('@/sky/exclusion/terrain', async (importOriginal) => ({ ...(await importOriginal()), terrainFromCudem: (...args) => terrainFromCudem(...args) }));
+// The run itself is the real one unless a test holds it: the stale-run tests below stand in for it to decide when and how it ends.
+const runExclusionSpy = vi.fn();
+vi.mock('@/sky/exclusion/runExclusion', async (importOriginal) => ({ ...(await importOriginal()), runExclusion: (...args) => runExclusionSpy(...args) }));
 
 const frozen = JSON.parse(elementsText).items;
 const respond = (payload) => ({ ok: true, status: 200, json: async () => payload });
@@ -51,6 +54,9 @@ const run = () => fireEvent.click(screen.getByRole('button', { name: 'Check agai
 let satelliteData;
 beforeEach(async () => {
   terrainFromCudem.mockReset();
+  const actual = await vi.importActual('@/sky/exclusion/runExclusion');
+  runExclusionSpy.mockReset();
+  runExclusionSpy.mockImplementation((...args) => actual.runExclusion(...args));
   satelliteData = await loaded();
 });
 afterEach(() => { vi.restoreAllMocks(); });
@@ -386,6 +392,42 @@ describe('a run that was cleared or superseded while it was still running', () =
     expect(screen.getByTestId('digest')).toHaveTextContent(digest);
     expect(screen.getByLabelText('Sight line azimuth (°)')).toHaveValue('120');
     expect(screen.getByRole('button', { name: 'Check against ordinary explanations' })).toBeEnabled();
+  });
+
+  it('does not bring back a refusal or a failure that arrives after the form was cleared', async () => {
+    for (const ending of [
+      (held) => held.resolve({ ok: false, field: 'azimuth', message: 'The azimuth is not a number.' }),
+      (held) => held.reject(new Error('boom')),
+    ]) {
+      const held = deferred();
+      runExclusionSpy.mockImplementationOnce(() => held.promise);
+      const { unmount } = renderPanel();
+      fillObservation();
+      run();
+      await screen.findByRole('button', { name: 'Checking…' });
+      fireEvent.click(screen.getByRole('button', { name: 'Clear everything' }));
+      await act(async () => { ending(held); });
+      await settle();
+      idle();
+      expect(document.activeElement?.id).not.toBe('ex-azimuth');
+      unmount();
+    }
+  });
+
+  it('shows the refusal or the failure of a run that was not cleared (control)', async () => {
+    runExclusionSpy.mockResolvedValueOnce({ ok: false, field: 'azimuth', message: 'The azimuth is not a number.' });
+    const { unmount } = renderPanel();
+    fillObservation();
+    run();
+    // a refusal that names a field shows twice: in the summary and beside the field
+    const alerts = await screen.findAllByRole('alert');
+    expect(alerts.some((a) => a.textContent.includes('The azimuth is not a number.'))).toBe(true);
+    unmount();
+    runExclusionSpy.mockRejectedValueOnce(new Error('boom'));
+    renderPanel();
+    fillObservation();
+    run();
+    expect(await screen.findByRole('alert')).toHaveTextContent('The check could not be completed: boom');
   });
 
   it('lets the newest run win when a second one is started while the first is still running, without clearing', async () => {

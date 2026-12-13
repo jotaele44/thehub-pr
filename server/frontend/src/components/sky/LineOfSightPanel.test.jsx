@@ -8,6 +8,9 @@ import LineOfSightPanel from './LineOfSightPanel';
 // The terrain reader is the one network dependency of the panel; it is replaced here and exercised live in liveProviders.test.js.
 const terrainForLine = vi.fn();
 vi.mock('@/sky/exclusion/terrain', async (importOriginal) => ({ ...(await importOriginal()), terrainForLine: (...args) => terrainForLine(...args) }));
+// The run itself is the real one unless a test holds it: the stale-run tests below stand in for it to decide when and how it ends.
+const runLineOfSightSpy = vi.fn();
+vi.mock('@/sky/exclusion/runLineOfSight', async (importOriginal) => ({ ...(await importOriginal()), runLineOfSight: (...args) => runLineOfSightSpy(...args) }));
 
 const A = { lat: 18.4663, lon: -66.1057 };
 const M_PER_DEG_LON = 111320 * Math.cos((A.lat * Math.PI) / 180);
@@ -32,7 +35,13 @@ function fillLine({ km = 30, h1 = '10', h2 = '10', basis = 'AGL' } = {}) {
 const check = () => fireEvent.click(screen.getByRole('button', { name: 'Check the line' }));
 const renderPanel = (props = {}) => render(<LineOfSightPanel observer={{ lat: 18.4, lon: -66.0, elevation: 30, tzHours: -4 }} {...props} />);
 
-beforeEach(() => { terrainForLine.mockReset(); terrainForLine.mockResolvedValue(SEA()); });
+beforeEach(async () => {
+  terrainForLine.mockReset();
+  terrainForLine.mockResolvedValue(SEA());
+  const actual = await vi.importActual('@/sky/exclusion/runLineOfSight');
+  runLineOfSightSpy.mockReset();
+  runLineOfSightSpy.mockImplementation((...args) => actual.runLineOfSight(...args));
+});
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe('the form', () => {
@@ -313,6 +322,40 @@ describe('a run that was cleared or superseded while it was still running', () =
     expect(screen.getByTestId('los-digest')).toHaveTextContent(digest);
     expect(screen.getByLabelText('Second place: height (m)')).toHaveValue('15');
     expect(screen.getByRole('button', { name: 'Check the line' })).toBeEnabled();
+  });
+
+  it('does not bring back a refusal or a failure that arrives after the form was cleared', async () => {
+    for (const ending of [
+      (held) => held.resolve({ ok: false, field: 'fromLat', message: 'The first place is outside the terrain.' }),
+      (held) => held.reject(new Error('boom')),
+    ]) {
+      const held = deferred();
+      runLineOfSightSpy.mockImplementationOnce(() => held.promise);
+      const { unmount } = renderPanel();
+      fillLine({ km: 12 });
+      check();
+      await screen.findByRole('button', { name: 'Checking…' });
+      fireEvent.click(screen.getByRole('button', { name: 'Clear everything' }));
+      await act(async () => { ending(held); });
+      await settle();
+      idle();
+      expect(document.activeElement?.id).not.toBe('los-fromLat');
+      unmount();
+    }
+  });
+
+  it('shows the refusal or the failure of a run that was not cleared (control)', async () => {
+    runLineOfSightSpy.mockResolvedValueOnce({ ok: false, field: 'fromLat', message: 'The first place is outside the terrain.' });
+    const { unmount } = renderPanel();
+    fillLine({ km: 12 });
+    check();
+    expect(await screen.findByRole('alert')).toHaveTextContent('The first place is outside the terrain.');
+    unmount();
+    runLineOfSightSpy.mockRejectedValueOnce(new Error('boom'));
+    renderPanel();
+    fillLine({ km: 12 });
+    check();
+    expect(await screen.findByRole('alert')).toHaveTextContent('The check could not be completed: boom');
   });
 
   it('lets the newest run win when a second one is started while the first is still running, without clearing', async () => {
