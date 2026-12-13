@@ -85,7 +85,7 @@ function Overlay({
       <p className="mt-2 text-xs text-muted-foreground" data-exclusion-chart-key>
         Four ticks mark the centre of the reported sight line, and the dashed outline is its {sightline.kind === 'frustum' ? 'field of view' : 'tolerance'} (too small to see for a narrow one){sightline.trackD ? '; the dotted line is where it moved' : ''}. A ring marks a candidate; only candidates and the nearest Sun, Moon, planets, satellites and aircraft are named.
         {horizon ? ` Shaded band: ground that rises above the horizontal (bare earth; ${horizon.peak && horizon.peak.elevation > 0 ? `the highest is ${degrees(horizon.peak.elevation)} at azimuth ${degrees(horizon.peak.azimuth)}` : 'there is none here: the terrain horizon is at or below the horizontal in every direction that has data'}).${horizon.noDataRays ? ` Dotted arc outside the rim: ${horizon.noDataRays} of ${horizon.rays} directions where the terrain has no data, which is unknown, not clear.` : ''}` : ''}
-        Dot: Sun, Moon, planet or star. Square: satellite. Triangle: aircraft. {shifted
+        {' '}Dot: Sun, Moon, planet or star. Square: satellite. Triangle: aircraft. {shifted
           ? `Positions are at the instant shown (${offsetText(shownMs, observation)}); the outline is where the sight line points at that instant.`
           : `Positions are at the reported instant${observation.motion ? ' (the start of the movement)' : ''}.`}
       </p>

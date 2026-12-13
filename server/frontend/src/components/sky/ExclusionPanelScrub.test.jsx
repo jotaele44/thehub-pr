@@ -115,6 +115,15 @@ describe('the scrubber in a result', () => {
     expect(slider().getAttribute('aria-valuetext')).toMatch(/UTC, -[\d.]+ s from the reported time$/);
   });
 
+  it('keeps the sentences of the chart key apart: the legend does not run into the sentence before it', async () => {
+    await resultWithTracks();
+    const key = () => document.querySelector('[data-exclusion-chart-key]').textContent;
+    expect(key()).toMatch(/are named\. Dot: Sun, Moon, planet or star\./);
+    later();
+    expect(key()).toMatch(/are named\. Dot: Sun, Moon, planet or star\./);
+    expect(key()).not.toMatch(/\.Dot:/);
+  });
+
   it('puts exactly the reported picture back at the reported time', async () => {
     const { container } = await resultWithTracks();
     const first = container.querySelector('[data-exclusion-chart]').innerHTML;
