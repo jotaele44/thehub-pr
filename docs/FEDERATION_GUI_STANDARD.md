@@ -13,7 +13,7 @@ Status of each part:
 | Tokens (`--fd-*`) | Published in `@pr-federation/react`. Single-source rule applies at adoption. |
 | Language (`es-PR` and `en`) | Rule fixed here (§14). Implemented in `@pr-federation/react` (unreleased) and proven by the fixture matrix. No repository has adopted it yet. |
 | Shared shell | Contract fixed here (§4). Implemented in `@pr-federation/react` 0.6.0-rc.1 and proven in three browsers by the fixture matrix. Adopted by `thehub-pr`, with the token bridge; no producer has adopted it yet, and the package is not yet released. |
-| Spatial-first profile | Rule fixed here (§4.1, §4.2); decision in [ADR 0020](adr/0020-spatial-first-layout-profile.md), proposed. Tokens published in `federation-design/`. The overlay panel, its toggle, the layout hook and the inset helpers are in `@pr-federation/react` (unreleased, unfrozen) and proven in the fixture matrix; no repository consumes them yet. `ovnis-pr` has adopted the profile with a local build; `spiderweb-pr` and `skywatcher-pr` have local builds in open pull requests. The map host, the map-only mode and the tool registry stay in each repository. |
+| Spatial-first profile | Rule fixed here (§4.1, §4.2); decision in [ADR 0020](adr/0020-spatial-first-layout-profile.md), proposed. Tokens published in `federation-design/`. The overlay panel, its toggle, the layout hook and the inset helpers are in `@pr-federation/react` (unreleased, unfrozen) and proven in the fixture matrix; no repository consumes them yet. `spiderweb-pr`, `skywatcher-pr` and `ovnis-pr` have each adopted the profile with a local build. The map host, the map-only mode and the tool registry stay in each repository. |
 
 ## 1. Scope
 
