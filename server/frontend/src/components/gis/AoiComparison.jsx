@@ -3,11 +3,12 @@ import { useQuery } from '@tanstack/react-query';
 import { federation } from '@/api/federationClient';
 import { acquireOnlineSource } from '@/gis/acquisitionFacade';
 import {
-  MIN_COMBINED_RECORDS, NOT_A_FINDING, aoiFromBbox, aoiFromMunicipio, compareAois, comparisonReceipt, formatP,
+  MIN_COMBINED_RECORDS, aoiFromBbox, aoiFromMunicipio, compareAois, comparisonReceipt, formatP,
 } from '@/gis/aoiComparison';
 import { PROPERTY_MAP_BASEMAPS } from '@/gis/basemaps';
 import { MUNICIPIO_BOUNDARY_SOURCE_ID, boundaryName, categoryColors, featureCollection, featurePaint } from '@/gis/propertyMap';
 import { describeStore } from '@/gis/storeBasis';
+import { useT } from '@/i18n/useT';
 import { downloadText } from '@/lib/download';
 
 // AOI comparison with negative controls (FDX-028/029; directive §32 and §46).
@@ -28,69 +29,85 @@ let nextId = 0;
 const newRow = (role) => ({ id: `aoi-${nextId += 1}`, role, kind: 'bbox', text: '', name: '' });
 
 // "Study AOI" or "Control n", numbered by position among the controls.
-function titleOf(row, controls) {
-  return row.role === 'study' ? 'Study AOI' : `Control ${controls.indexOf(row) + 1}`;
+function titleOf(row, controls, t) {
+  return row.role === 'study' ? t('gis.aoi.title.study') : t('gis.aoi.title.control', { n: controls.indexOf(row) + 1 });
 }
 
-function formatRatio(row) {
-  if (row.status === 'TOO_FEW') return `too few records to compare (fewer than ${MIN_COMBINED_RECORDS} combined)`;
+// The name a typed box carries into the result and the receipt. It stays
+// English there, so two receipts of the same comparison are the same bytes.
+function receiptLabel(row, controls) {
+  return row.role === 'study' ? 'Study (bbox)' : `Control ${controls.indexOf(row) + 1} (bbox)`;
+}
+
+// The same name as shown in the results table. A municipio keeps its recorded name.
+function shownLabel(item, index, t) {
+  if (item.kind !== 'bbox') return item.label;
+  return index === 0 ? t('gis.aoi.label.study_bbox') : t('gis.aoi.label.control_bbox', { n: index });
+}
+
+function formatRatio(row, t) {
+  if (row.status === 'TOO_FEW') return t('gis.aoi.ratio.too_few', { min: MIN_COMBINED_RECORDS });
   const number = (value) => (value === Infinity ? '∞' : value.toFixed(2));
-  if (row.ratio === Infinity) return `∞ (no control records; 95% CI ${number(row.ci[0])}–${number(row.ci[1])})`;
-  return `${number(row.ratio)} (95% CI ${number(row.ci[0])}–${number(row.ci[1])})`;
+  const interval = { low: number(row.ci[0]), high: number(row.ci[1]) };
+  if (row.ratio === Infinity) return t('gis.aoi.ratio.infinite', interval);
+  return t('gis.aoi.ratio.value', { ratio: number(row.ratio), ...interval });
 }
 
 function AoiRow({ row, title, boundaries, removable, onChange, onRemove }) {
+  const { t } = useT();
   const municipios = boundaries?.features ? [...new Set(boundaries.features.map((item) => boundaryName(item.properties)).filter(Boolean))].sort() : [];
   return (
     <li className="grid gap-2 rounded-md border border-border p-2 sm:grid-cols-[10rem_1fr_auto]" data-aoi-row={row.role}>
       <label className="text-xs">
-        {title} kind
-        <select aria-label={`${title} kind`} className={field} value={row.kind} onChange={(event) => onChange({ kind: event.target.value })}>
-          <option value="bbox">Bounding box</option>
-          <option value="municipio">Municipio</option>
+        {t('gis.aoi.kind', { title })}
+        <select aria-label={t('gis.aoi.kind', { title })} className={field} value={row.kind} onChange={(event) => onChange({ kind: event.target.value })}>
+          <option value="bbox">{t('gis.aoi.kind.bbox')}</option>
+          <option value="municipio">{t('gis.aoi.kind.municipio')}</option>
         </select>
       </label>
       {row.kind === 'bbox' ? (
         <label className="text-xs">
-          {title} bounding box
+          {t('gis.aoi.bbox', { title })}
           <input
-            aria-label={`${title} bounding box`} className={field} value={row.text} placeholder="minLon,minLat,maxLon,maxLat"
+            aria-label={t('gis.aoi.bbox', { title })} className={field} value={row.text} placeholder="minLon,minLat,maxLon,maxLat"
             onChange={(event) => onChange({ text: event.target.value })}
           />
         </label>
       ) : (
         <label className="text-xs">
-          {title} municipio
+          {t('gis.aoi.municipio', { title })}
           <select
-            aria-label={`${title} municipio`} className={field} value={row.name} disabled={!municipios.length}
+            aria-label={t('gis.aoi.municipio', { title })} className={field} value={row.name} disabled={!municipios.length}
             onChange={(event) => onChange({ name: event.target.value })}
           >
-            <option value="">{municipios.length ? 'Choose a municipio…' : 'Load the boundary layer first'}</option>
+            <option value="">{municipios.length ? t('gis.aoi.choose_municipio') : t('gis.aoi.load_first')}</option>
             {municipios.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
         </label>
       )}
-      {removable ? <button type="button" className={`${button} self-end`} aria-label={`Remove ${title}`} onClick={onRemove}>Remove</button> : <span />}
+      {removable ? <button type="button" className={`${button} self-end`} aria-label={t('gis.aoi.remove_named', { title })} onClick={onRemove}>{t('gis.aoi.remove')}</button> : <span />}
     </li>
   );
 }
 
 function Results({ comparison, store, onDownload }) {
+  const { t } = useT();
   const { result } = comparison;
+  const standIns = (n) => t(n === 1 ? 'gis.aoi.stand_ins.one' : 'gis.aoi.stand_ins.other', { n });
   const outside = result.outside;
   return (
     <section aria-labelledby="ac-results" className="space-y-3 rounded-xl border border-border bg-card p-3">
-      <h3 id="ac-results" className="font-semibold">Results</h3>
-      <p data-not-a-finding className="inline-block rounded-md border border-amber-500/60 bg-amber-500/10 px-2 py-1 text-sm font-semibold">{NOT_A_FINDING}</p>
+      <h3 id="ac-results" className="font-semibold">{t('gis.aoi.results')}</h3>
+      <p data-not-a-finding className="inline-block rounded-md border border-amber-500/60 bg-amber-500/10 px-2 py-1 text-sm font-semibold">{t('gis.aoi.not_a_finding')}</p>
       <div data-aoi-summary className="overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <caption className="sr-only">Areas compared</caption>
-          <thead><tr><th scope="col">AOI</th><th scope="col">Role</th><th scope="col">Basis</th><th scope="col">Area (km²)</th></tr></thead>
+          <caption className="sr-only">{t('gis.aoi.caption.areas')}</caption>
+          <thead><tr><th scope="col">{t('gis.aoi.col.aoi')}</th><th scope="col">{t('gis.aoi.col.role')}</th><th scope="col">{t('gis.aoi.col.basis')}</th><th scope="col">{t('gis.aoi.col.area')}</th></tr></thead>
           <tbody>
             {result.aois.map((item, index) => (
               <tr key={item.id}>
-                <th scope="row">{item.label}</th>
-                <td>{index === 0 ? 'study' : 'control'}</td>
+                <th scope="row">{shownLabel(item, index, t)}</th>
+                <td>{index === 0 ? t('gis.aoi.role.study') : t('gis.aoi.role.control')}</td>
                 <td>{item.source}; {item.areaMethod}</td>
                 <td>{(item.areaM2 / 1e6).toFixed(1)}</td>
               </tr>
@@ -100,13 +117,13 @@ function Results({ comparison, store, onDownload }) {
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <caption className="sr-only">Records per km² in the study AOI and the pooled controls, by category</caption>
+          <caption className="sr-only">{t('gis.aoi.caption.rates')}</caption>
           <thead>
             <tr>
-              <th scope="col">Category (producer · stream · type)</th>
-              <th scope="col">Study records</th><th scope="col">Study per km²</th>
-              <th scope="col">Control records</th><th scope="col">Controls per km²</th>
-              <th scope="col">Rate ratio</th><th scope="col">Exact p</th>
+              <th scope="col">{t('gis.aoi.col.category')}</th>
+              <th scope="col">{t('gis.aoi.col.study_records')}</th><th scope="col">{t('gis.aoi.col.study_rate')}</th>
+              <th scope="col">{t('gis.aoi.col.control_records')}</th><th scope="col">{t('gis.aoi.col.control_rate')}</th>
+              <th scope="col">{t('gis.aoi.col.ratio')}</th><th scope="col">{t('gis.aoi.col.p')}</th>
             </tr>
           </thead>
           <tbody>
@@ -115,15 +132,15 @@ function Results({ comparison, store, onDownload }) {
                 <th scope="row">{row.producer} · {row.stream} · {row.category}</th>
                 <td>
                   <span data-study-count>{row.study.count}</span>
-                  {row.study.undetermined ? <span data-study-stand-ins className="block text-muted-foreground">{row.study.undetermined} stand-in{row.study.undetermined === 1 ? '' : 's'}, membership not determined</span> : null}
+                  {row.study.undetermined ? <span data-study-stand-ins className="block text-muted-foreground">{standIns(row.study.undetermined)}</span> : null}
                 </td>
                 <td>{row.study.perKm2.toFixed(4)}</td>
                 <td>
                   <span data-control-count>{row.controls.count}</span>
-                  {row.controls.undetermined ? <span className="block text-muted-foreground">{row.controls.undetermined} stand-in{row.controls.undetermined === 1 ? '' : 's'}, membership not determined</span> : null}
+                  {row.controls.undetermined ? <span className="block text-muted-foreground">{standIns(row.controls.undetermined)}</span> : null}
                 </td>
                 <td>{row.controls.perKm2.toFixed(4)}</td>
-                <td data-ratio>{formatRatio(row)}</td>
+                <td data-ratio>{formatRatio(row, t)}</td>
                 <td data-p>{row.p === null ? '—' : formatP(row.p)}</td>
               </tr>
             ))}
@@ -131,14 +148,15 @@ function Results({ comparison, store, onDownload }) {
         </table>
       </div>
       <p className="text-xs" data-multiplicity>{result.multiplicity}</p>
-      <p className="text-xs" data-outside>{outside} record{outside === 1 ? ' is' : 's are'} outside every AOI and not counted.</p>
+      <p className="text-xs" data-outside>{t(outside === 1 ? 'gis.aoi.outside.one' : 'gis.aoi.outside.other', { n: outside })}</p>
       <p className="text-xs text-muted-foreground" data-results-store>{describeStore(store).text}</p>
-      <button type="button" className={button} onClick={onDownload}>Download receipt (JSON)</button>
+      <button type="button" className={button} onClick={onDownload}>{t('gis.aoi.download')}</button>
     </section>
   );
 }
 
 export default function AoiComparison() {
+  const { t } = useT();
   const query = useQuery({ queryKey: ['spatial-features', false, null], queryFn: () => federation.spatial.features({}) });
   const data = query.data;
   const colors = useMemo(() => categoryColors(data?.categories || []), [data]);
@@ -165,11 +183,11 @@ export default function AoiComparison() {
     const built = [];
     const problems = [];
     rows.forEach((row) => {
-      const title = titleOf(row, controlsOnly);
+      const title = titleOf(row, controlsOnly, t);
       try {
         built.push(row.kind === 'municipio'
           ? aoiFromMunicipio(row.id, row.name, boundaries)
-          : aoiFromBbox(row.id, `${title.replace('Study AOI', 'Study')} (bbox)`, row.text));
+          : aoiFromBbox(row.id, receiptLabel(row, controlsOnly), row.text));
       } catch (error) {
         problems.push(`${title}: ${error.message}`);
       }
@@ -195,16 +213,13 @@ export default function AoiComparison() {
   return (
     <div className="space-y-4" data-aoi-comparison>
       <div>
-        <h2 className="text-lg font-semibold">AOI comparison</h2>
-        <p className="text-sm text-muted-foreground">
-          Compare records per km² in a study area with disjoint control areas. A ratio above 1 means more records per km² in the study
-          area than in the controls; it says nothing about why (reporting, population, infrastructure or how the store was sampled).
-        </p>
+        <h2 className="text-lg font-semibold">{t('gis.aoi.heading')}</h2>
+        <p className="text-sm text-muted-foreground">{t('gis.aoi.blurb')}</p>
       </div>
-      {query.isLoading ? <p role="status" className="text-sm text-muted-foreground">Loading Hub records…</p> : null}
+      {query.isLoading ? <p role="status" className="text-sm text-muted-foreground">{t('gis.records.loading')}</p> : null}
       {query.isError ? (
         <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
-          The Hub could not return spatial features: {query.error?.message}
+          {t('gis.records.error', { message: query.error?.message })}
         </div>
       ) : null}
       {data ? (
@@ -212,9 +227,9 @@ export default function AoiComparison() {
           <p role="note" data-store-basis className="rounded-md border border-amber-500/60 bg-amber-500/10 p-2 text-sm">{describeStore(data.store).text}</p>
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,32rem)]">
             <div className="h-[380px] overflow-hidden rounded-xl border border-border">
-              <Suspense fallback={<div className="flex h-full items-center justify-center text-sm text-muted-foreground">Loading the map…</div>}>
+              <Suspense fallback={<div className="flex h-full items-center justify-center text-sm text-muted-foreground">{t('gis.map.loading')}</div>}>
                 <PropertyMapCanvas
-                  testId="aoi-map" label="Map of the study and control areas over the Hub records. The areas are also listed in the results."
+                  testId="aoi-map" label={t('gis.aoi.map_label')}
                   basemap={PROPERTY_MAP_BASEMAPS.cartoDark} initialView={INITIAL_VIEW} features={data.features} paint={paint}
                   outline={outline} outlineStyle={ROLE_OUTLINE} selectedId={null} intelPoint={null} radiusM={0} focusPoint={null}
                   onSelectFeature={() => {}} onPickPoint={() => {}}
@@ -222,28 +237,25 @@ export default function AoiComparison() {
               </Suspense>
             </div>
             <section aria-labelledby="ac-aois" className="space-y-2 rounded-xl border border-border bg-card p-3">
-              <h3 id="ac-aois" className="font-semibold">Areas</h3>
-              <p className="text-xs text-muted-foreground">
-                The study area is outlined amber and controls blue on the map. Areas must not overlap, and a record counts only where its
-                producer declared a placed point.
-              </p>
+              <h3 id="ac-aois" className="font-semibold">{t('gis.aoi.areas')}</h3>
+              <p className="text-xs text-muted-foreground">{t('gis.aoi.areas_note')}</p>
               <ul className="space-y-2">
                 {rows.map((row) => (
                   <AoiRow
-                    key={row.id} row={row} title={titleOf(row, controlsOnly)}
+                    key={row.id} row={row} title={titleOf(row, controlsOnly, t)}
                     boundaries={boundary.layer?.geojson} removable={row.role === 'control' && controlsOnly.length > 1}
                     onChange={(patch) => update(row.id, patch)} onRemove={() => setRows((previous) => previous.filter((item) => item.id !== row.id))}
                   />
                 ))}
               </ul>
               <div className="flex flex-wrap gap-2">
-                <button type="button" className={button} onClick={() => setRows((previous) => [...previous, newRow('control')])}>Add control AOI</button>
+                <button type="button" className={button} onClick={() => setRows((previous) => [...previous, newRow('control')])}>{t('gis.aoi.add_control')}</button>
                 <button type="button" className={button} onClick={loadBoundary} disabled={boundary.status === 'loading'}>
-                  {boundary.status === 'loading' ? 'Loading municipio boundaries…' : 'Load municipio boundaries (TIGERweb 2025)'}
+                  {boundary.status === 'loading' ? t('gis.aoi.boundaries.loading') : t('gis.aoi.boundaries.load')}
                 </button>
-                <button type="button" className={button} onClick={compare}>Compare</button>
+                <button type="button" className={button} onClick={compare}>{t('gis.aoi.compare')}</button>
               </div>
-              {boundary.status === 'error' ? <p role="alert" className="text-xs text-destructive">Boundary layer unavailable: {boundary.error}</p> : null}
+              {boundary.status === 'error' ? <p role="alert" className="text-xs text-destructive">{t('gis.aoi.boundaries.error', { message: boundary.error })}</p> : null}
               {errors.length ? (
                 <ul role="alert" className="list-disc pl-4 text-sm text-destructive">{errors.map((message) => <li key={message}>{message}</li>)}</ul>
               ) : null}

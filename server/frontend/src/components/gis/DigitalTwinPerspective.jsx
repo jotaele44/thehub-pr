@@ -8,6 +8,7 @@ import { BASEMAPS, IMAGERY_BASEMAPS } from '@/gis/basemaps';
 import { CUDEM_PR } from '@/gis/cudem';
 import { ORTHO_MINIMUM_TERRAIN_LEVEL, createCudemTerrainProvider } from '@/gis/cudemTerrainProvider';
 import { terrainSource } from '@/gis/advanced3dSourceRegistry';
+import { useT } from '@/i18n/useT';
 import { cesiumHeightFromGroundResolution, groundResolutionFromCesiumHeight, groundResolutionFromMapLibreZoom, mapLibreZoomFromGroundResolution } from '@/gis/rendererView';
 
 // Perspective panel of the Digital Twin: Cesium with the uniform-datum CUDEM
@@ -72,6 +73,7 @@ function viewOf(viewer) {
 }
 
 export default function DigitalTwinPerspective({ features, colors, selectedId, view, onViewChange, geoid = null, onSelectFeature, onTerrainTiles, onTerrainError }) {
+  const { t } = useT();
   const containerRef = useRef(null);
   const viewerRef = useRef(null);
   const recordsRef = useRef(null);
@@ -164,7 +166,7 @@ export default function DigitalTwinPerspective({ features, colors, selectedId, v
       data-geoid={terrainBound && geoid ? 'applied' : 'not-applied'}
       data-entity-count={features.length}
       role="region"
-      aria-label="Perspective view with terrain. Every record shown is also listed in the Details panel."
+      aria-label={t('gis.twin.perspective_label')}
       className="h-full w-full"
     />
   );

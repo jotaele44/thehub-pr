@@ -125,15 +125,27 @@ stages, and this section says what is true now.
   tabs and on the Source monitor page; the Event Timeline page; the program
   timeline on the Command Dashboard (`ProgramTimeline`), including its phase
   names; the map tab of a producer workspace (`ModuleMapTab`); and the GIS
-  Workspace page with its view switch and workbench.
+  Workspace page with its view switch and workbench; and two more of that
+  page's views, AOI comparison and Subsurface & interpretive
+  (`AoiComparison`, `InterpretiveLayers`), with the label of the Digital
+  Twin's perspective panel.
   Every other page is still English only.
 - Inside an extracted page, these are still English because they belong to a
   later group: the task-group names from `src/lib/task-utils.js`; in the
   producer workspaces, what each tab loads from another component: the
   Workspace tab (`IntelligenceWorkspace`), the Ovnis Reports and Show Log
-  tabs, and the Sky tab; and, on the GIS Workspace page, the four views other
-  than the workbench (Property Map, Digital Twin, Subsurface & interpretive,
-  AOI comparison), whose components are in `src/components/gis/`.
+  tabs, and the Sky tab; and, on the GIS Workspace page, the Property Map and
+  the Digital Twin (`PropertyMap`, `PropertyMapCanvas`, `DigitalTwin` in
+  `src/components/gis/`).
+- In the AOI comparison and Subsurface & interpretive views, sentences that
+  are built in `src/gis/` rather than in the component are still English: the
+  store-basis sentence (`describeStore`), the multiplicity note and the AOI
+  validation errors (`aoiComparison.js`). The downloaded receipt and the
+  profile CSV are the same bytes in both languages: the on-screen banner is
+  translated, the `NOT_A_FINDING` constant and the name a typed box carries
+  (`Study (bbox)`) are not. A category, stream, municipio, layer or provider
+  name, a certification or acquisition status, and the `INTERPRETIVE` class
+  are shown as recorded.
 - On the GIS workbench, renderer names and states (`2D MapLibre`,
   `3D Cesium`, `PASS`), a source's runtime status and certification, and
   basemap, provider and dataset names read the same in both languages. On the
