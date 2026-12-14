@@ -5,8 +5,10 @@
 // The Hub's own terrain is NOAA NCEI CUDEM for Puerto Rico (PRVD02 heights, bare earth: no buildings and no trees),
 // read through src/gis/cudem.js in the browser. Everything else here is pure.
 import { CUDEM_PR, covers, heightGrid } from '../../gis/cudem.js';
+import { bearingAndDistance } from './lineOfSight.js';
 
 export const MAX_GRID_CELLS = 4_000_000;
+const MEAN_EARTH_RADIUS_M = 6371008.8;
 
 const finite = (value) => typeof value === 'number' && Number.isFinite(value);
 
@@ -97,6 +99,49 @@ export async function terrainFromCudem(centre, {
     caveats: Object.freeze([
       ...CUDEM_PR.heightCaveats,
       'Bare earth: buildings, trees and other structures are not in this model, so a real horizon can only be higher than the one computed here.',
+      'Heights are read from overviews of the 1/9 arc-second tiles at the grid spacing named above; a hill narrower than that is smoothed.',
+    ]),
+  });
+}
+
+// CUDEM for a sight line between two places (FDX-032): a fine grid at each end, where a nearby obstruction matters most,
+// and a coarse grid across the whole span, so the line is read on fine ground where it starts and where it ends. The
+// fine grids answer first. As with the horizon, outside CUDEM there is no data, which the engine reports as UNKNOWN.
+export async function terrainForLine(from, to, {
+  marginKm = 2, nearRadiusKm = 3, nearSpacingDegrees = 0.0003, farSpacingDegrees = 0.002, maxDistanceKm = 100,
+} = {}, deps = {}) {
+  const read = deps.heightGrid ?? heightGrid;
+  for (const p of [from, to]) {
+    if (!finite(p?.lon) || !finite(p?.lat)) throw new RangeError('Each place needs a longitude and a latitude.');
+    if (!covers([p.lon, p.lat, p.lon, p.lat])) throw new RangeError('A place is outside the CUDEM coverage (Puerto Rico and its waters), so there is no terrain to read.');
+  }
+  const { distance } = bearingAndDistance(from, to, MEAN_EARTH_RADIUS_M);
+  if (distance / 1000 > maxDistanceKm) throw new RangeError(`The two places are ${(distance / 1000).toFixed(0)} km apart; this reads terrain for at most ${maxDistanceKm} km.`);
+  const middle = { lon: (from.lon + to.lon) / 2, lat: (from.lat + to.lat) / 2 };
+  const inside = (box, p) => p.lon >= box[0] && p.lon <= box[2] && p.lat >= box[1] && p.lat <= box[3];
+  const nearFrom = boxAround(from, nearRadiusKm);
+  const specs = [['near the first place', nearFrom, nearSpacingDegrees]];
+  if (!inside(nearFrom, to)) specs.push(['near the second place', boxAround(to, nearRadiusKm), nearSpacingDegrees]);
+  specs.push(['across the span', boxAround(middle, distance / 2000 + marginKm), farSpacingDegrees]);
+  const sized = specs.map(([name, bbox, spacing]) => {
+    const width = Math.ceil((bbox[2] - bbox[0]) / spacing) + 1;
+    const height = Math.ceil((bbox[3] - bbox[1]) / spacing) + 1;
+    if (width * height > MAX_GRID_CELLS) throw new RangeError(`The grid ${name} would have ${width * height} cells; at most ${MAX_GRID_CELLS} are read.`);
+    return { name, bbox, spacing, width, height };
+  });
+  const layers = [];
+  const tiles = new Set();
+  for (const { name, bbox, spacing, width, height } of sized) {
+    const { heights, tilesRead } = await read(bbox, width, height);
+    for (const t of tilesRead) tiles.add(t);
+    layers.push(gridTerrain({ heights, width, height, bbox, datum: CUDEM_PR.verticalDatum, label: `CUDEM grid ${name} (${(spacing * 111320).toFixed(0)} m)` }));
+  }
+  const terrain = compositeTerrain(layers, `${CUDEM_PR.label}, read as a ${(nearSpacingDegrees * 111320).toFixed(0)} m grid within ${nearRadiusKm} km at each end and a ${(farSpacingDegrees * 111320).toFixed(0)} m grid across the span`);
+  return Object.freeze({
+    ...terrain, tilesRead: Object.freeze([...tiles].sort()), source: CUDEM_PR.sourceId,
+    caveats: Object.freeze([
+      // The bare-earth limit is the engine's own (lineOfSight.js `limits`), stated once there and not repeated here.
+      ...CUDEM_PR.heightCaveats,
       'Heights are read from overviews of the 1/9 arc-second tiles at the grid spacing named above; a hill narrower than that is smoothed.',
     ]),
   });

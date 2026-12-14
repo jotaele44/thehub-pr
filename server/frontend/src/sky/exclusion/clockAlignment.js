@@ -69,6 +69,9 @@ export function alignSources(input) {
     } else {
       notes.push(`Source ${sourceId} declared no clock offset; its times are taken as UTC as written.`);
     }
+    // How this source's times were obtained, when the caller has something to say about it (for example that they were
+    // already aligned when a file was read). Kept as text under the source's name; it changes nothing else.
+    if (typeof raw.note === 'string' && raw.note.trim()) notes.push(`Source ${sourceId}: ${raw.note.trim()}`);
     if (!Array.isArray(raw.events)) throw new RangeError(`Source ${sourceId}: events must be a list.`);
     total += raw.events.length;
     if (total > MAX_EVENTS) throw new RangeError(`More than ${MAX_EVENTS} events in all; this does not align that many.`);

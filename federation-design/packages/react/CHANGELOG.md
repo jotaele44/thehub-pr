@@ -41,6 +41,12 @@ removed or changed. Tokens stay at 2.0.0. One behaviour is corrected:
 
 ### Added
 
+- Tokens for the spatial-first layout profile (ADR 0020, GUI standard §4.1):
+  `layout.overlayGap`, `layout.overlayPanel`, `layout.overlayRail`,
+  `layering.mapControl` (10) and `layering.overlay` (30), with their
+  `--fd-layout-overlay-*` and `--fd-layer-*` custom properties in
+  `styles/shell.css`. Additive; no component uses them yet.
+
 - Navigation registry: `defineFederationNav`, `flattenFederationNav` and
   `matchFederationNavItem`, also importable without React from
   `@pr-federation/react/nav`.
@@ -82,6 +88,20 @@ removed or changed. Tokens stay at 2.0.0. One behaviour is corrected:
 
 - Controls an application places in the shell header are held to the 44px
   touch-target minimum by the shell stylesheet.
+
+- Language (`docs/FEDERATION_GUI_STANDARD.md` §14), exported as unfrozen:
+  `FederationLocaleProvider`, `useFederationLocale`,
+  `useFederationLocaleOptional` (null outside a provider, for leaf components),
+  `useFederationShellLabels`
+  and `FederationLocaleToggle`, with `resolveFederationLocale`,
+  `createFederationTranslator`, `missingFederationMessages` and the constants
+  `FEDERATION_LOCALES`, `FEDERATION_DEFAULT_LOCALES`,
+  `FEDERATION_FALLBACK_LOCALE` and `FEDERATION_SHELL_MESSAGES`. Two languages,
+  `es-PR` and `en`. The provider keeps the choice under `fd-locale:<repo>` and
+  sets the document root's `lang`; the switch names each option by its
+  language and treats the flag as decoration. No dependency is added, and
+  nothing changes for an application that does not mount the provider:
+  `FederationAppShell` keeps its English label defaults.
 
 ### Fixed
 

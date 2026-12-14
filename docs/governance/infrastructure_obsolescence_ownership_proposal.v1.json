@@ -1,0 +1,54 @@
+{
+  "schema": "thehub-obsolescence-ownership-decision-proposal/1",
+  "status": "PROPOSED",
+  "accepted": false,
+  "investigation": "PR-IOM",
+  "vector": "PR-IOM-001",
+  "policy_authority": "jotaele44/thehub-pr",
+  "candidate_registry_producer": "jotaele44/aguayluz-pr",
+  "proposal_reference": {
+    "repository": "jotaele44/aguayluz-pr",
+    "pull_requests": [
+      {"pull_request": 441, "merge_sha": "4f98753743505a12ffdbe052a89563e14f178337"},
+      {"pull_request": 469, "merge_sha": "da4c0c3d4eb29f0b24e759455c5991d45c9ad3d9"}
+    ],
+    "package": "research/pr_iom_v0_1/",
+    "record_schema": "schemas/pr-iom/v0.1/component_record.schema.json"
+  },
+  "authority_dependencies": {
+    "thehub_identity_adr_0009": "PROPOSED",
+    "moneysweep_domain_adr_0018": "PROPOSED",
+    "spiderweb_component_types": "NOT_DEFINED",
+    "component_obsolescence_status": "ALL_O0_UNVERIFIED"
+  },
+  "candidate_responsibilities": {
+    "component_obsolescence_registry": "jotaele44/aguayluz-pr",
+    "spatial_binding": "jotaele44/spiderweb-pr",
+    "procurement_and_funding": "jotaele44/moneysweep-pr",
+    "docket_monitoring": "jotaele44/centinelas-pr",
+    "cross_producer_coordination": "jotaele44/thehub-pr"
+  },
+  "adjacent_repositories": {
+    "jotaele44/mucaro-ai": "document_extraction_assist_no_record_ownership"
+  },
+  "authorization": {
+    "canonical_promotion": false,
+    "cross_producer_identity_merge": false,
+    "merge": false,
+    "deploy": false,
+    "release": false,
+    "source_ownership_transfer": false
+  },
+  "required_gates": [
+    "HUB_ARCHITECTURE_DISPOSITION",
+    "AUTHORITATIVE_SOURCE_AND_IDENTITY_PROVENANCE",
+    "CRS_TEMPORAL_BYTE_RECEIPTS",
+    "REPOSITORY_SPECIFIC_REVIEWS",
+    "EXACT_HEAD_CI_SECURITY_GUI",
+    "QUALIFIED_MERGED_HEAD_REPLAY",
+    "SIX_CONSUMER_PIN_RECONCILIATION",
+    "THEHUB_LOCKSTEP",
+    "LICENSED_ENGINEER_REVIEW"
+  ],
+  "certification": "WITHHELD"
+}

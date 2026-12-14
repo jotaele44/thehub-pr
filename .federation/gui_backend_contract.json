@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/thehub-pr",
-  "source_commit": "0907cd7b1b8aebb9bc37a92d64c16ac90f771603",
+  "source_commit": "dfc7a9074b2c4546ba24d05bde258edf8dadca14",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -855,11 +855,11 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/pages/Hub.jsx:21:unlabeled-control",
+      "pattern": "server/frontend/src/pages/Hub\\.jsx:[0-9]+:unlabeled-control",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/pages/Hub.jsx:21"
+        "server/frontend/src/pages/Hub.jsx"
       ]
     },
     {
@@ -951,11 +951,11 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/pages/RecentActivity.jsx:256:unlabeled-control",
+      "pattern": "server/frontend/src/pages/RecentActivity\\.jsx:[0-9]+:unlabeled-control",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/pages/RecentActivity.jsx:256"
+        "server/frontend/src/pages/RecentActivity.jsx"
       ]
     },
     {
@@ -1127,11 +1127,11 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/components/shared/ThemeToggle.jsx:12:unlabeled-control",
+      "pattern": "server/frontend/src/components/shared/ThemeToggle\\.jsx:[0-9]+:unlabeled-control",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/shared/ThemeToggle.jsx:12"
+        "server/frontend/src/components/shared/ThemeToggle.jsx"
       ]
     },
     {
@@ -1239,11 +1239,11 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/components/dashboard/TaskRollup.jsx:73:unlabeled-control",
+      "pattern": "server/frontend/src/components/dashboard/TaskRollup\\.jsx:[0-9]+:unlabeled-control",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/dashboard/TaskRollup.jsx:73"
+        "server/frontend/src/components/dashboard/TaskRollup.jsx"
       ]
     },
     {
@@ -1255,11 +1255,11 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/components/dashboard/ModuleGrid.jsx:14:unlabeled-control",
+      "pattern": "server/frontend/src/components/dashboard/ModuleGrid\\.jsx:[0-9]+:unlabeled-control",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/dashboard/ModuleGrid.jsx:14"
+        "server/frontend/src/components/dashboard/ModuleGrid.jsx"
       ]
     },
     {
@@ -1399,11 +1399,11 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/components/feed/LiveIndicator.jsx:54:Refresh now",
+      "pattern": "server/frontend/src/components/feed/LiveIndicator\\.jsx:[0-9]+:unlabeled-control",
       "classification": "PRESENTATION_ONLY",
-      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
+      "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint. The refresh button's accessible name is now looked up from the message catalogue (feed.live.refresh), so the auditor no longer reads a literal label; the button invalidates cached feed queries and calls no endpoint of its own.",
       "evidence": [
-        "server/frontend/src/components/feed/LiveIndicator.jsx:54"
+        "server/frontend/src/components/feed/LiveIndicator.jsx"
       ]
     },
     {
@@ -1799,12 +1799,12 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/components/command/CommandPalette\\.jsx:[0-9]+:Search &amp; commands Ctrl K",
+      "pattern": "server/frontend/src/components/command/CommandPalette\\.jsx:[0-9]+:Ctrl K",
       "classification": "CLIENT_STATE",
       "rationale": "The context-bound trigger opens the tested command palette and intentionally performs no backend request.",
       "evidence": [
-        "server/frontend/src/components/command/CommandPalette.jsx:106",
-        "server/frontend/src/components/command/CommandPalette.test.jsx:52"
+        "server/frontend/src/components/command/CommandPalette.jsx",
+        "server/frontend/src/components/command/CommandPalette.test.jsx"
       ]
     },
     {
@@ -1881,7 +1881,7 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/components/shared/RecordSheet\\.jsx:[0-9]+:Open provenance inspector",
+      "pattern": "server/frontend/src/components/shared/RecordSheet\\.jsx:[0-9]+:(Open provenance inspector|unlabeled-control)",
       "classification": "INTERNAL_NAVIGATION",
       "rationale": "The optional link opens the canonical evidence route only when a validated evidence reference exists.",
       "evidence": [
@@ -1927,20 +1927,23 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/pages/Timeline\\.jsx:[0-9]+:Source$",
+      "pattern": "server/frontend/src/pages/Timeline\\.jsx:[0-9]+:(?:Source$|unlabeled-control)",
       "classification": "EXTERNAL_NAVIGATION",
-      "rationale": "The source anchor is emitted only for an explicit HTTP URL and opens the cited external record.",
+      "rationale": "The source anchor is emitted only for an explicit HTTP URL and opens the cited external record. Its word now comes from the language catalogue, so the audit reads it as an unlabeled control; the anchor and its target are unchanged.",
       "evidence": [
-        "server/frontend/src/pages/Timeline.jsx:66",
+        "server/frontend/src/pages/Timeline.jsx:78",
         "server/frontend/src/pages/Timeline.test.jsx:67"
       ]
     },
     {
-      "pattern": "server/frontend/src/pages/Timeline\\.jsx:[0-9]+:(?:Source provenance|Provenance|Case composition|Case reconstruction)",
+      "pattern": "server/frontend/src/pages/Timeline\\.jsx:[0-9]+:(?:Source provenance|Provenance|Case composition|Case reconstruction|unlabeled-control)",
       "classification": "INTERNAL_NAVIGATION",
-      "rationale": "Timeline links preserve source, evidence, entity, and case identifiers across tested canonical routes.",
+      "rationale": "Timeline links preserve source, evidence, entity, and case identifiers across tested canonical routes. Their words now come from the language catalogue, so the audit reads them as unlabeled controls; the four links and their routes are unchanged.",
       "evidence": [
-        "server/frontend/src/pages/Timeline.jsx:73",
+        "server/frontend/src/pages/Timeline.jsx:84",
+        "server/frontend/src/pages/Timeline.jsx:87",
+        "server/frontend/src/pages/Timeline.jsx:88",
+        "server/frontend/src/pages/Timeline.jsx:90",
         "server/frontend/src/pages/Timeline.test.jsx:68",
         "server/frontend/src/pages/Timeline.test.jsx:91"
       ]
@@ -2052,15 +2055,18 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/components/sky/ExclusionPanel\\.jsx:[0-9]+:\\)\\}$",
+      "pattern": "server/frontend/src/components/sky/fields\\.jsx:[0-9]+:\\)\\}$",
       "classification": "CLIENT_STATE",
-      "rationale": "The exclusion form's shared Select element. Its onChange arrives through the spread props, so the scanner sees no handler; its only use is the Azimuth reference field, whose onChange is set('azimuthReference'), which only updates the observation draft held in component state; no backend request.",
+      "rationale": "The Sky forms' shared Select element (fields.jsx). Its onChange arrives through the spread props, so the scanner sees no handler. It is used for the azimuth reference and the altitude reference and unit of the Rule-out form, for what each other source is, and for what each height of the line-of-sight tool is measured from; in every use the onChange only updates a draft held in component state, and no backend request is made.",
       "evidence": [
-        "server/frontend/src/components/sky/ExclusionPanel.jsx:49",
-        "server/frontend/src/components/sky/ExclusionPanel.jsx:230",
-        "server/frontend/src/components/sky/ExclusionPanel.jsx:325",
+        "server/frontend/src/components/sky/fields.jsx:31",
+        "server/frontend/src/components/sky/ExclusionPanel.jsx:316",
+        "server/frontend/src/components/sky/ExclusionPanel.jsx:355",
+        "server/frontend/src/components/sky/ExclusionPanel.jsx:356",
+        "server/frontend/src/components/sky/OtherSources.jsx:33",
+        "server/frontend/src/components/sky/LineOfSightPanel.jsx:219",
         "server/frontend/src/components/sky/ExclusionPanel.test.jsx:36",
-        "server/frontend/tests/visual/gui-parity.spec.js:1080"
+        "server/frontend/tests/visual/gui-parity.spec.js:1136"
       ]
     },
     {
@@ -2068,10 +2074,36 @@
       "classification": "BROWSER_ACTION",
       "rationale": "This control serializes the already-computed exclusion receipt in the browser (a Blob behind a temporary object URL and download link) and saves it; it performs no Hub backend mutation and requires no separate backend endpoint, like the AOI comparison receipt download.",
       "evidence": [
-        "server/frontend/src/components/sky/ExclusionPanel.jsx:209",
-        "server/frontend/src/components/sky/ExclusionPanel.jsx:277-287",
-        "server/frontend/src/components/sky/ExclusionPanel.test.jsx:288",
-        "server/frontend/tests/visual/gui-parity.spec.js:1131"
+        "server/frontend/src/components/sky/ExclusionPanel.jsx:197",
+        "server/frontend/src/components/sky/ExclusionPanel.jsx:267-276",
+        "server/frontend/src/components/sky/ExclusionPanel.test.jsx:276",
+        "server/frontend/tests/visual/gui-parity.spec.js:1187"
+      ]
+    },
+    {
+      "pattern": "server/frontend/src/components/sky/LineOfSightPanel\\.jsx:[0-9]+:Download the record \\(JSON\\)$",
+      "classification": "BROWSER_ACTION",
+      "rationale": "This control serializes the already-computed line-of-sight record in the browser (a Blob behind a temporary object URL and download link) and saves it; it performs no Hub backend mutation and needs no backend endpoint, like the exclusion receipt download.",
+      "evidence": [
+        "server/frontend/src/components/sky/LineOfSightPanel.jsx:154",
+        "server/frontend/src/components/sky/LineOfSightPanel.jsx:193-203",
+        "server/frontend/src/components/sky/LineOfSightPanel.test.jsx:218",
+        "server/frontend/tests/visual/gui-parity.spec.js:1275"
+      ]
+    },
+    {
+      "pattern": "server/frontend/src/components/sky/OtherSources\\.jsx:[0-9]+:(unlabeled-control|Remove this source)$",
+      "classification": "CLIENT_STATE",
+      "rationale": "The Other sources section's own controls: the name, clock offset and clock offset basis inputs, the remove button and the add button. Their handlers (update, remove and add, defined in the component) only change the list of source drafts that the Rule-out panel holds in component state; the typed times are read only when the check is run, in the browser, and no backend request is made.",
+      "evidence": [
+        "server/frontend/src/components/sky/OtherSources.jsx:16-18",
+        "server/frontend/src/components/sky/OtherSources.jsx:32",
+        "server/frontend/src/components/sky/OtherSources.jsx:39",
+        "server/frontend/src/components/sky/OtherSources.jsx:43",
+        "server/frontend/src/components/sky/ExclusionPanel.jsx:211",
+        "server/frontend/src/components/sky/ExclusionPanel.jsx:368",
+        "server/frontend/src/components/sky/ExclusionPanelSources.test.jsx:69",
+        "server/frontend/src/components/sky/ExclusionPanelSources.test.jsx:82"
       ]
     },
     {

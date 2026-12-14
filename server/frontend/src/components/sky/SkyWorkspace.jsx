@@ -12,6 +12,7 @@ import { button, degrees, eventText, field, isoOf } from './format';
 // The exclusion engines (stars, SGP4 look-ups, aircraft tracks, terrain, the receipt) are a chunk of their own, read when the
 // Sky tab is opened, so the astronomical readout does not wait for them.
 const ExclusionPanel = lazy(() => import('./ExclusionPanel'));
+const LineOfSightPanel = lazy(() => import('./LineOfSightPanel'));
 
 // The Sky workspace (directive §9; TWIN-008, 111..131): what is above an observer at a chosen UTC instant (Sun,
 // Moon, naked-eye planets, daylight class, rise and set), and the latest space weather. The observer, the time and
@@ -460,6 +461,9 @@ export default function SkyWorkspace() {
           />
           <Suspense fallback={<p data-exclusion-loading className="text-sm text-muted-foreground">Loading the ordinary-explanations check…</p>}>
             <ExclusionPanel observer={observer} instant={instant} satelliteData={satelliteData} />
+          </Suspense>
+          <Suspense fallback={<p data-los-loading className="text-sm text-muted-foreground">Loading the line-of-sight tool…</p>}>
+            <LineOfSightPanel observer={observer} />
           </Suspense>
           <section data-sky-conventions className="rounded-md border border-border p-3 text-xs text-muted-foreground">
             <h4 className="mb-1 text-sm font-semibold text-foreground">Conventions</h4>

@@ -2,6 +2,9 @@ import React, { useMemo } from "react";
 import { useCrossover } from "@/hooks/useCrossover";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";
 import { TrendingUp, Info } from "lucide-react";
+import { enumLabel } from "@/i18n";
+import { useT } from "@/i18n/useT";
+import { formatDate } from "@/lib/format";
 
 const DAYS = 30;
 const BANDS = [
@@ -13,7 +16,7 @@ const BANDS = [
 // Build a 30-day cumulative trend of correlation confidence bands.
 // Only crossovers carrying a real creation timestamp (stored links / reviews) are trended —
 // runtime candidates have no timestamp and are excluded to avoid fabricating history.
-function buildSeries(crossovers) {
+function buildSeries(crossovers, locale) {
   const dated = crossovers
     .map((c) => ({ band: c.confidence_band, date: c._created_date || c.created_date }))
     .filter((c) => c.date && (c.band === "High" || c.band === "Medium" || c.band === "Low"))
@@ -31,7 +34,7 @@ function buildSeries(crossovers) {
     // Cumulative: everything created up to the end of this day.
     const upTo = dated.filter((c) => c.t < dayEnd);
     days.push({
-      date: new Date(dayStart).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+      date: formatDate(dayStart, locale, { month: "short", day: "numeric" }),
       High: upTo.filter((c) => c.band === "High").length,
       Medium: upTo.filter((c) => c.band === "Medium").length,
       Low: upTo.filter((c) => c.band === "Low").length,
@@ -42,25 +45,26 @@ function buildSeries(crossovers) {
 
 export default function ConfidenceTrendChart() {
   const { crossovers, isLoading } = useCrossover();
-  const { days, datedCount } = useMemo(() => buildSeries(crossovers), [crossovers]);
+  const { t, locale } = useT();
+  const { days, datedCount } = useMemo(() => buildSeries(crossovers, locale), [crossovers, locale]);
 
   return (
     <div className="rounded-xl border border-border bg-card p-5">
       <div className="flex items-start justify-between gap-3 mb-1">
         <div className="flex items-center gap-2">
           <TrendingUp className="h-4 w-4 text-status-info-fg" />
-          <h3 className="text-sm font-semibold">Correlation Confidence Trend</h3>
+          <h3 className="text-sm font-semibold">{t("dashboard.trend.title")}</h3>
         </div>
-        <span className="text-[11px] text-muted-foreground">Last {DAYS} days · cumulative</span>
+        <span className="text-[11px] text-muted-foreground">{t("dashboard.trend.window", { days: DAYS })}</span>
       </div>
       <p className="text-xs text-muted-foreground mb-4">
-        Shows how the body of confidence-banded correlations has shifted over time — a rising High band relative to Low indicates improving data quality.
+        {t("dashboard.trend.description")}
       </p>
 
       {datedCount === 0 ? (
         <div className="flex items-center gap-2 text-xs text-muted-foreground py-10 justify-center">
           <Info className="h-4 w-4" />
-          {isLoading ? "Loading correlation history…" : "No timestamped correlations yet — trend appears as stored crossover links accumulate."}
+          {t(isLoading ? "dashboard.trend.loading" : "dashboard.trend.empty")}
         </div>
       ) : (
         <div className="h-56">
@@ -83,7 +87,7 @@ export default function ConfidenceTrendChart() {
               />
               <Legend wrapperStyle={{ fontSize: 11 }} />
               {BANDS.map((b) => (
-                <Area key={b.key} type="monotone" dataKey={b.key} stroke={b.color} strokeWidth={2} fill={`url(#grad-${b.key})`} stackId="1" />
+                <Area key={b.key} type="monotone" dataKey={b.key} name={enumLabel(t, b.key)} stroke={b.color} strokeWidth={2} fill={`url(#grad-${b.key})`} stackId="1" />
               ))}
             </AreaChart>
           </ResponsiveContainer>

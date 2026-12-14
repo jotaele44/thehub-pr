@@ -1,15 +1,16 @@
 import React from 'react';
+import { useT } from '@/i18n/useT';
 
 // `/gis?view=property-map` opens the Property Map, `/gis?view=digital-twin` the
 // Digital Twin, `/gis?view=interpretive-layers` the subsurface and interpretive
 // layers and `/gis?view=aoi-comparison` the negative-control comparison (Phase 5);
 // the workbench stays the default view, so existing /gis links keep working.
 export const GIS_VIEWS = Object.freeze([
-  Object.freeze({ id: 'workbench', label: 'Workbench' }),
-  Object.freeze({ id: 'property-map', label: 'Property Map' }),
-  Object.freeze({ id: 'digital-twin', label: 'Digital Twin' }),
-  Object.freeze({ id: 'interpretive-layers', label: 'Subsurface & interpretive' }),
-  Object.freeze({ id: 'aoi-comparison', label: 'AOI comparison' }),
+  Object.freeze({ id: 'workbench', label: 'Workbench', labelKey: 'gis.view.workbench' }),
+  Object.freeze({ id: 'property-map', label: 'Property Map', labelKey: 'gis.view.property_map' }),
+  Object.freeze({ id: 'digital-twin', label: 'Digital Twin', labelKey: 'gis.view.digital_twin' }),
+  Object.freeze({ id: 'interpretive-layers', label: 'Subsurface & interpretive', labelKey: 'gis.view.interpretive' }),
+  Object.freeze({ id: 'aoi-comparison', label: 'AOI comparison', labelKey: 'gis.view.aoi' }),
 ]);
 
 export function gisViewFrom(searchParams) {
@@ -18,8 +19,9 @@ export function gisViewFrom(searchParams) {
 }
 
 export default function GisViewSwitch({ view, setSearchParams }) {
+  const { t } = useT();
   return (
-    <div role="group" aria-label="GIS view" className="inline-flex max-w-full flex-wrap gap-1 rounded-md border border-border bg-muted/30 p-1">
+    <div role="group" aria-label={t('gis.view.label')} className="inline-flex max-w-full flex-wrap gap-1 rounded-md border border-border bg-muted/30 p-1">
       {GIS_VIEWS.map((item) => (
         <button
           key={item.id} type="button" aria-pressed={view === item.id}
@@ -30,7 +32,7 @@ export default function GisViewSwitch({ view, setSearchParams }) {
             next.delete('panel');
             return next;
           })}
-        >{item.label}</button>
+        >{t(item.labelKey)}</button>
       ))}
     </div>
   );

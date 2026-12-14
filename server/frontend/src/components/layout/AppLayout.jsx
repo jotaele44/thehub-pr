@@ -1,11 +1,15 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { FederationAppShell, FederationSidebarSettings, useFederationSidebar } from "@pr-federation/react";
+import {
+  FederationAppShell, FederationLocaleToggle, FederationSidebarSettings, useFederationLocale, useFederationShellLabels,
+  useFederationSidebar,
+} from "@pr-federation/react";
 import { Search } from "lucide-react";
 import NotificationBell from "@/components/notifications/NotificationBell";
 import ThemeToggle from "@/components/shared/ThemeToggle";
 import { CommandPaletteProvider, CommandPaletteTrigger, useCommandPalette } from "@/components/command/CommandPalette";
 import { NAV_GROUPS } from "@/lib/nav";
+import { localeSwitchEnabled } from "@/i18n";
 
 // The shared shell does not know about the router: it is told the current
 // path and draws each entry through this.
@@ -39,6 +43,10 @@ function SidebarDock() {
 // a page is added to the navigation in lib/nav.js and nowhere else.
 export default function AppLayout() {
   const { pathname } = useLocation();
+  const { t } = useFederationLocale();
+  const shellLabels = useFederationShellLabels();
+  // The navigation registry resolves its labels with this.
+  const labelContext = useMemo(() => ({ t }), [t]);
   return (
     <CommandPaletteProvider>
       <FederationAppShell
@@ -47,15 +55,18 @@ export default function AppLayout() {
         current={pathname}
         renderLink={renderLink}
         focusMainOnNavigate
+        labelContext={labelContext}
+        {...shellLabels}
         header={(
           <>
             <div className="min-w-0 leading-tight">
               <p className="truncate text-sm font-semibold tracking-wide">TheHub</p>
               <p className="truncate text-[11px] uppercase tracking-wider text-muted-foreground">
-                PRII federation control plane
+                {t("layout.tagline")}
               </p>
             </div>
             <div className="ml-auto flex shrink-0 items-center gap-1">
+              {localeSwitchEnabled() ? <FederationLocaleToggle /> : null}
               <NotificationBell />
               <ThemeToggle />
             </div>
@@ -65,7 +76,7 @@ export default function AppLayout() {
         navDock={<SidebarDock />}
         navFooter={(
           <p className="text-[11px] leading-snug text-muted-foreground">
-            Sanitized metadata only · Gated sync
+            {t("layout.footer")}
           </p>
         )}
         // The offline client (offline/offline-client.js) writes the passive

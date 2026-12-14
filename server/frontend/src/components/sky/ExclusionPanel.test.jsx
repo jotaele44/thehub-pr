@@ -1,6 +1,6 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { axe } from 'vitest-axe';
 import elementsText from '@/sky/fixtures/satellite-elements.json?raw';
 import aircraftReference from '@/sky/exclusion/fixtures/aircraftReference.json';
@@ -13,6 +13,9 @@ import ExclusionPanel from './ExclusionPanel';
 // The terrain reader is the one network dependency of the panel; it is replaced here and exercised live in liveProviders.test.js.
 const terrainFromCudem = vi.fn();
 vi.mock('@/sky/exclusion/terrain', async (importOriginal) => ({ ...(await importOriginal()), terrainFromCudem: (...args) => terrainFromCudem(...args) }));
+// The run itself is the real one unless a test holds it: the stale-run tests below stand in for it to decide when and how it ends.
+const runExclusionSpy = vi.fn();
+vi.mock('@/sky/exclusion/runExclusion', async (importOriginal) => ({ ...(await importOriginal()), runExclusion: (...args) => runExclusionSpy(...args) }));
 
 const frozen = JSON.parse(elementsText).items;
 const respond = (payload) => ({ ok: true, status: 200, json: async () => payload });
@@ -51,6 +54,9 @@ const run = () => fireEvent.click(screen.getByRole('button', { name: 'Check agai
 let satelliteData;
 beforeEach(async () => {
   terrainFromCudem.mockReset();
+  const actual = await vi.importActual('@/sky/exclusion/runExclusion');
+  runExclusionSpy.mockReset();
+  runExclusionSpy.mockImplementation((...args) => actual.runExclusion(...args));
   satelliteData = await loaded();
 });
 afterEach(() => { vi.restoreAllMocks(); });
@@ -322,6 +328,130 @@ describe('the receipt and the page\'s memory', () => {
     expect(screen.queryByTestId('conclusion-headline')).toBeNull();
     expect(screen.getByLabelText('Reported at (UTC)')).toHaveValue('');
     expect(document.querySelector('[data-exclusion-file]')).toBeNull();
+  });
+});
+
+// A run can finish after the person has cleared the form or started another run (the terrain read is a network call).
+// What it brings back belongs to the form it was made from, so it is dropped when that form is gone.
+describe('a run that was cleared or superseded while it was still running', () => {
+  const sea = { datum: 'TEST', label: 'flat sea', heightAt: () => 0, caveats: ['test caveat'], tilesRead: ['a.tif'] };
+  const deferred = () => {
+    let resolve; let reject;
+    const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+    return { promise, resolve, reject };
+  };
+  // after the terrain read the run still builds the receipt and its digest; a macrotask later all of it has happened
+  const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 25)); });
+  const idle = () => {
+    expect(screen.getByRole('button', { name: 'Check against ordinary explanations' })).toBeEnabled();
+    expect(screen.queryByTestId('conclusion-headline')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByLabelText('Reported at (UTC)')).toHaveValue('');
+  };
+  async function startWithTerrain(held) {
+    terrainFromCudem.mockReturnValueOnce(held.promise);
+    fillObservation();
+    fireEvent.click(screen.getByLabelText(/Use the terrain horizon/));
+    run();
+    expect(await screen.findByRole('button', { name: 'Checking…' })).toBeDisabled();
+  }
+
+  it('does not bring back the result of a run that was cleared while it was running', async () => {
+    const first = deferred();
+    renderPanel();
+    await startWithTerrain(first);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear everything' }));
+    idle();
+    await act(async () => { first.resolve(sea); });
+    await settle();
+    idle();
+  });
+
+  it('does not bring back a result when the terrain read of a cleared run fails', async () => {
+    const first = deferred();
+    renderPanel();
+    await startWithTerrain(first);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear everything' }));
+    await act(async () => { first.reject(new Error('NOAA did not answer')); });
+    await settle();
+    idle();
+  });
+
+  it('keeps the newer run\'s result when an older run finishes after it', async () => {
+    const older = deferred();
+    renderPanel();
+    await startWithTerrain(older);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear everything' }));
+    // a second run, on a different sight line, without the terrain option, which finishes at once
+    fillObservation({ azimuth: '120', elevation: '30' });
+    run();
+    await screen.findByTestId('conclusion-headline');
+    const digest = screen.getByTestId('digest').textContent;
+    await act(async () => { older.resolve(sea); });
+    await settle();
+    expect(screen.getByTestId('digest')).toHaveTextContent(digest);
+    expect(screen.getByLabelText('Sight line azimuth (°)')).toHaveValue('120');
+    expect(screen.getByRole('button', { name: 'Check against ordinary explanations' })).toBeEnabled();
+  });
+
+  it('does not bring back a refusal or a failure that arrives after the form was cleared', async () => {
+    for (const ending of [
+      (held) => held.resolve({ ok: false, field: 'azimuth', message: 'The azimuth is not a number.' }),
+      (held) => held.reject(new Error('boom')),
+    ]) {
+      const held = deferred();
+      runExclusionSpy.mockImplementationOnce(() => held.promise);
+      const { unmount } = renderPanel();
+      fillObservation();
+      run();
+      await screen.findByRole('button', { name: 'Checking…' });
+      fireEvent.click(screen.getByRole('button', { name: 'Clear everything' }));
+      await act(async () => { ending(held); });
+      await settle();
+      idle();
+      expect(document.activeElement?.id).not.toBe('ex-azimuth');
+      unmount();
+    }
+  });
+
+  it('shows the refusal or the failure of a run that was not cleared (control)', async () => {
+    runExclusionSpy.mockResolvedValueOnce({ ok: false, field: 'azimuth', message: 'The azimuth is not a number.' });
+    const { unmount } = renderPanel();
+    fillObservation();
+    run();
+    // a refusal that names a field shows twice: in the summary and beside the field
+    const alerts = await screen.findAllByRole('alert');
+    expect(alerts.some((a) => a.textContent.includes('The azimuth is not a number.'))).toBe(true);
+    unmount();
+    runExclusionSpy.mockRejectedValueOnce(new Error('boom'));
+    renderPanel();
+    fillObservation();
+    run();
+    expect(await screen.findByRole('alert')).toHaveTextContent('The check could not be completed: boom');
+  });
+
+  it('lets the newest run win when a second one is started while the first is still running, without clearing', async () => {
+    const older = deferred();
+    const { container } = renderPanel();
+    await startWithTerrain(older);
+    // the button is disabled, so this is a submit by another route (the form's own submit, as a script or an assistive tool can do)
+    fireEvent.click(screen.getByLabelText(/Use the terrain horizon/));
+    fill('Sight line azimuth (°)', '120');
+    fireEvent.submit(container.querySelector('form'));
+    await screen.findByTestId('conclusion-headline');
+    const digest = screen.getByTestId('digest').textContent;
+    await act(async () => { older.resolve(sea); });
+    await settle();
+    expect(screen.getByTestId('digest')).toHaveTextContent(digest);
+  });
+
+  it('still shows the result of a run that was not cleared (control)', async () => {
+    const only = deferred();
+    renderPanel();
+    await startWithTerrain(only);
+    await act(async () => { only.resolve(sea); });
+    expect(await screen.findByTestId('conclusion-headline')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Check against ordinary explanations' })).toBeEnabled();
   });
 });
 

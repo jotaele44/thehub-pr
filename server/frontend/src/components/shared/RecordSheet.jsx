@@ -8,10 +8,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Loader2, ScanSearch } from "lucide-react";
 import { Link } from "react-router-dom";
 import { canonicalEvidenceRef, evidenceHref } from "@/lib/evidenceState";
+import { enumLabel } from "@/i18n";
+import { useT } from "@/i18n/useT";
 
 // fields: [{ key, label, type: 'text'|'textarea'|'select'|'number'|'date', options?, required?, placeholder?, full? }]
 export default function RecordSheet({ open, onOpenChange, title, fields, initial, onSave, saving }) {
   const [form, setForm] = useState({});
+  const { t } = useT();
 
   useEffect(() => {
     if (open) setForm(initial || {});
@@ -43,7 +46,7 @@ export default function RecordSheet({ open, onOpenChange, title, fields, initial
               className="inline-flex items-center gap-1.5 text-xs text-primary underline"
             >
               <ScanSearch className="h-3.5 w-3.5" aria-hidden="true" />
-              Open provenance inspector
+              {t("shared.open_provenance")}
             </Link>
           ) : null}
         </SheetHeader>
@@ -54,9 +57,9 @@ export default function RecordSheet({ open, onOpenChange, title, fields, initial
               <Label className="text-xs">{f.label}{f.required && <span className="text-status-danger-fg"> *</span>}</Label>
               {f.type === "select" ? (
                 <Select value={form[f.key] ?? ""} onValueChange={(v) => set(f.key, v)}>
-                  <SelectTrigger aria-label={f.label} className="bg-background border-border"><SelectValue placeholder={f.placeholder || "Select…"} /></SelectTrigger>
+                  <SelectTrigger aria-label={f.label} className="bg-background border-border"><SelectValue placeholder={f.placeholder || t("shared.select")} /></SelectTrigger>
                   <SelectContent>
-                    {f.options.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+                    {f.options.map((o) => <SelectItem key={o} value={o}>{enumLabel(t, o)}</SelectItem>)}
                   </SelectContent>
                 </Select>
               ) : f.type === "textarea" ? (
@@ -75,10 +78,10 @@ export default function RecordSheet({ open, onOpenChange, title, fields, initial
         </div>
 
         <SheetFooter className="flex-row justify-end gap-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>{t("shared.cancel")}</Button>
           <Button onClick={handleSave} disabled={saving || missingRequired}>
             {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-            Save
+            {t("shared.save")}
           </Button>
         </SheetFooter>
       </SheetContent>

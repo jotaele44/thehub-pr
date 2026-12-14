@@ -18,6 +18,7 @@ import { bodyPosition, skyState } from '../astronomy.js';
 import { ELEMENT_POLICY, directionAt, elementAge } from '../satellites.js';
 import { aircraftLookAt, earthDipDegrees } from './aircraftExclusion.js';
 import { BODIES } from './celestialExclusion.js';
+import { alignmentDigest, windowCoverage } from './clockAlignment.js';
 import { terrainStatus } from './horizon.js';
 import { matchDirection, sightlineAt } from './observation.js';
 import { apparentElevation } from './refraction.js';
@@ -45,8 +46,7 @@ const MAX_OBJECTS = 800;
 
 // ---- the sky at the reported instant ----------------------------------------------------------------------------------
 
-function placed(observation, horizon, category, name, azimuth, elevation, extra) {
-  const ms = observation.time.getTime();
+function placed(observation, horizon, category, name, azimuth, elevation, extra, ms) {
   const m = matchDirection(observation, azimuth, elevation, ms);
   const dip = category === 'aircraft' ? earthDipDegrees(observation.observer.height, horizon?.parameters?.refractionK ?? 0) : 0;
   const terrain = terrainStatus(horizon, azimuth, elevation, { distanceMetres: extra.groundDistanceMetres ?? Infinity });
@@ -61,12 +61,16 @@ function placed(observation, horizon, category, name, azimuth, elevation, extra)
 // the Sun, Moon, planets and bright stars (MODELLED), the satellites whose elements were loaded (MODELLED, SGP4), and the
 // aircraft in the supplied tracks (OBSERVED at a report, INTERPOLATED between two; a track with no position then is listed
 // as unavailable with the reason, never placed). This is the picture the receipt's candidates are read against.
+// `at` (milliseconds) puts the same picture at another instant, with the sight line where it points then (FDX-040, the
+// scrubber); left out, it is the reported instant, exactly as it always was.
 export function reconstructSky(observation, {
-  satellites = null, aircraft = null, horizon = null, starLimitMagnitude = 2.5,
+  satellites = null, aircraft = null, horizon = null, starLimitMagnitude = 2.5, at = null,
 } = {}) {
   const { observer } = observation;
   const place = { lat: observer.lat, lon: observer.lon, elevation: observer.height };
-  const instant = observation.time;
+  if (at !== null && !Number.isFinite(at)) throw new RangeError('The instant must be a number of milliseconds.');
+  const instant = at === null ? observation.time : new Date(at);
+  const ms = instant.getTime();
   const state = skyState({ time: instant, lat: observer.lat, lon: observer.lon, elevation: observer.height, tzHours: 0 });
   const magnitude = { Sun: -26.74, Moon: state.moon.magnitude ?? null };
   for (const p of state.planets) magnitude[p.body] = p.magnitude ?? null;
@@ -74,12 +78,12 @@ export function reconstructSky(observation, {
   const unavailable = [];
   for (const body of BODIES) {
     const p = bodyPosition(body, instant, place);
-    objects.push(placed(observation, horizon, 'celestial', body, p.azimuth, p.altitude, { state: 'MODELLED', detail: { kind: body === 'Sun' ? 'sun' : (body === 'Moon' ? 'moon' : 'planet'), magnitude: magnitude[body] } }));
+    objects.push(placed(observation, horizon, 'celestial', body, p.azimuth, p.altitude, { state: 'MODELLED', detail: { kind: body === 'Sun' ? 'sun' : (body === 'Moon' ? 'moon' : 'planet'), magnitude: magnitude[body] } }, ms));
   }
   for (const star of STARS) {
     if (star.magnitude > starLimitMagnitude) continue;
     const p = starPosition(star, instant, place);
-    objects.push(placed(observation, horizon, 'celestial', star.label, p.azimuth, p.altitude, { state: 'MODELLED', detail: { kind: 'star', hip: star.hip, magnitude: star.magnitude } }));
+    objects.push(placed(observation, horizon, 'celestial', star.label, p.azimuth, p.altitude, { state: 'MODELLED', detail: { kind: 'star', hip: star.hip, magnitude: star.magnitude } }, ms));
   }
   if (satellites) {
     for (const item of satellites.items) {
@@ -87,27 +91,27 @@ export function reconstructSky(observation, {
       if (elementAge(item.element, instant).state === 'REFUSED') { unavailable.push({ category: 'satellite', name: item.label, id: item.id, reason: 'ELEMENTS_TOO_OLD' }); continue; }
       const d = directionAt(item.element, instant, place);
       if (!d.ok) { unavailable.push({ category: 'satellite', name: item.label, id: item.id, reason: d.reason ?? 'PROPAGATION_FAILED' }); continue; }
-      objects.push(placed(observation, horizon, 'satellite', item.label, d.azimuth, apparentElevation(d.elevation), { state: 'MODELLED', detail: { id: item.id, noradId: item.noradId, rangeKm: d.rangeKm } }));
+      objects.push(placed(observation, horizon, 'satellite', item.label, d.azimuth, apparentElevation(d.elevation), { state: 'MODELLED', detail: { id: item.id, noradId: item.noradId, rangeKm: d.rangeKm } }, ms));
     }
   }
   if (aircraft) {
     for (const track of aircraft.tracks) {
       if (!track.quality.eligible) { unavailable.push({ category: 'aircraft', name: track.label ?? track.id, id: track.id, reason: 'NOT_ELIGIBLE' }); continue; }
-      const look = aircraftLookAt(observer, track, instant.getTime(), aircraft.declaration.policy);
+      const look = aircraftLookAt(observer, track, ms, aircraft.declaration.policy);
       if (look.state !== 'OBSERVED' && look.state !== 'INTERPOLATED') { unavailable.push({ category: 'aircraft', name: track.label ?? track.id, id: track.id, reason: look.state }); continue; }
       objects.push(placed(observation, horizon, 'aircraft', track.label ?? track.id, look.azimuth, look.elevation, {
         state: look.state, groundDistanceMetres: look.rangeM * Math.cos((look.elevation * Math.PI) / 180), detail: { id: track.id, rangeKm: look.rangeM / 1000 },
-      }));
+      }, ms));
     }
   }
   objects.sort((a, b) => a.separationFromSightlineDegrees - b.separationFromSightlineDegrees);
-  const sight = sightlineAt(observation, instant.getTime());
+  const sight = sightlineAt(observation, ms);
   return Object.freeze({
     contract: RECONSTRUCTION_CONTRACT, time: instant.toISOString(), sightline: Object.freeze({ azimuth: sight.azimuth, elevation: sight.elevation }),
     objects: Object.freeze(objects.slice(0, MAX_OBJECTS).map((o) => Object.freeze(o))), objectsOmitted: Math.max(0, objects.length - MAX_OBJECTS),
     unavailable: Object.freeze(unavailable.map((u) => Object.freeze(u))),
     conventions: Object.freeze([
-      'Positions are at the reported instant only. The Sun, Moon, planets, stars and satellites are MODELLED from an ephemeris or orbital elements and carry standard refraction; an aircraft is OBSERVED at a report or INTERPOLATED on a straight line between two, geometric, with no refraction.',
+      `${at === null || ms === observation.time.getTime() ? 'Positions are at the reported instant only.' : 'Positions are at the instant shown, a moment inside the observation window, not the reported instant.'} The Sun, Moon, planets, stars and satellites are MODELLED from an ephemeris or orbital elements and carry standard refraction; an aircraft is OBSERVED at a report or INTERPOLATED on a straight line between two, geometric, with no refraction.`,
       `Stars shown are brighter than V ${starLimitMagnitude}; the checks use the catalogue to V ${STAR_CATALOG.limit.magnitude}.`,
       'A track that has no position at the instant (a gap, outside its reports, too few reports) is listed as unavailable with the reason; it is not placed anywhere.',
     ]),
@@ -217,6 +221,8 @@ function collectNotChecked(satellites, aircraft, notRun, celestial, horizon) {
     else if (i.coverage.state !== 'COVERED') out.push({ category: 'aircraft', what: i.label ?? i.id, reason: 'PARTIAL_COVERAGE', message: `The track covers ${i.coverage.interpolatedSeconds} of ${i.coverage.windowSeconds} s of the window (${i.coverage.gapSeconds} s in gaps, ${i.coverage.outsideTrackSeconds} s outside the track). The rest of the window says nothing about this track.` });
   }
   if (!horizon) out.push({ category: 'terrain', what: 'the terrain horizon and line of sight', reason: notRun.terrain ?? 'No terrain horizon was used.' });
+  // Only set when other sources were added and the tracks file could not join their timeline: left out, and said so.
+  if (notRun.alignmentTracks) out.push({ category: 'alignment', what: 'the tracks file on the other-sources timeline', reason: notRun.alignmentTracks });
   return out;
 }
 
@@ -257,6 +263,12 @@ export async function buildExclusionReceipt({
   if (!(generatedAt instanceof Date) || Number.isNaN(generatedAt.getTime())) throw new RangeError('generatedAt must be a valid date.');
   const candidates = collectCandidates(celestial, satellites, aircraft);
   const notChecked = collectNotChecked(satellites, aircraft, notRun, celestial, horizon);
+  // The sources put on one timeline with the reported window, when the person added any: which of them has anything to say
+  // about the window, and the alignment's own digest. With none, the receipt's alignment is null, as it always was.
+  const alignmentSection = alignment ? {
+    contract: alignment.contract, mirrors: alignment.mirrors, counts: alignment.counts, sources: alignment.sources, gaps: alignment.gaps, warnings: alignment.warnings, notes: alignment.notes,
+    coverage: windowCoverage(alignment, { start: observation.window.start, end: observation.window.end }), digest: await alignmentDigest(alignment),
+  } : null;
   const terrainUnknown = candidates.filter((c) => c.terrain === 'UNKNOWN' || c.terrain === 'NOT_CHECKED').length;
   const body = JSON.parse(JSON.stringify({
     contract: EXCLUSION_RECEIPT_CONTRACT,
@@ -273,7 +285,7 @@ export async function buildExclusionReceipt({
     terrainNote: terrainUnknown > 0
       ? `${terrainUnknown} candidate${terrainUnknown === 1 ? ' was' : 's were'} not tested against terrain that is known (no terrain horizon was given, or it had no data in that direction), so terrain may have hidden ${terrainUnknown === 1 ? 'it' : 'them'}.`
       : null,
-    alignment: alignment ? { contract: alignment.contract, mirrors: alignment.mirrors, counts: alignment.counts, sources: alignment.sources, gaps: alignment.gaps, warnings: alignment.warnings, notes: alignment.notes } : null,
+    alignment: alignmentSection,
     reconstruction,
     rules: [
       'MODELLED is not OBSERVED: bodies and satellites are computed, aircraft positions are reports or straight lines between them.',

@@ -4,6 +4,8 @@ import EntityLedger from "@/components/shared/EntityLedger";
 import StatusChip from "@/components/shared/StatusChip";
 import IdCode from "@/components/shared/IdCode";
 import { useEntityData } from "@/hooks/useEntityData";
+import { enumLabel } from "@/i18n";
+import { useT } from "@/i18n/useT";
 import { FRESHNESS, MONITOR_STATUS, TIER } from "@/lib/chips";
 import {
   FRESHNESS_STATES, MONITOR_CADENCES, MONITOR_COLLECTION, MONITOR_LIST_LIMIT, MONITOR_PRODUCERS,
@@ -17,6 +19,7 @@ import {
 // `ready` is false until the first rows arrive: before then every producer would
 // look cut short. The summary is still requested, alongside the rows.
 function ProducerLimitNotice({ producer, loaded, ready }) {
+  const { t } = useT();
   const { rows: summaries } = useEntityData(MONITOR_SUMMARY_COLLECTION);
   const summary = summaries.find((s) => s.id === MONITOR_SUMMARY_ID);
   const total = Number(summary?.total ?? 0);
@@ -24,8 +27,7 @@ function ProducerLimitNotice({ producer, loaded, ready }) {
   if (!ready || !(total > MONITOR_LIST_LIMIT) || !(held > loaded)) return null;
   return (
     <div role="alert" className="mb-4 rounded-lg border border-status-warning/30 bg-status-warning/15 px-4 py-2.5 text-xs text-status-warning-fg">
-      The hub holds {held} sources from {producer} but this tab shows {loaded}: the table loads the first{" "}
-      {MONITOR_LIST_LIMIT} of {total} monitored sources across all producers.
+      {t("sources.monitor.limit", { held, producer, loaded, limit: MONITOR_LIST_LIMIT, total })}
     </div>
   );
 }
@@ -36,6 +38,7 @@ function ProducerLimitNotice({ producer, loaded, ready }) {
 // on every run, so there is nothing to edit here.
 export default function SourceMonitorLedger({ producer, now }) {
   const navigate = useNavigate();
+  const { t } = useT();
   // The same call EntityLedger makes for this collection, so both read one
   // react-query entry (["entity", MONITOR_COLLECTION, "-created_date"]) and one request.
   const { rows, isFetching } = useEntityData(MONITOR_COLLECTION);
@@ -47,58 +50,58 @@ export default function SourceMonitorLedger({ producer, now }) {
 
   const columns = useMemo(() => [
     ...(producer ? [] : [{
-      key: "producer", label: "Producer",
+      key: "producer", label: t("sources.monitor.producer"),
       render: (r) => <span className="text-muted-foreground whitespace-nowrap">{r.producer}</span>,
     }]),
-    { key: "source_id", label: "ID", render: (r) => <IdCode>{r.source_id}</IdCode> },
-    { key: "name", label: "Name", render: (r) => <span className="font-medium">{r.name || r.source_id}</span> },
+    { key: "source_id", label: t("field.id"), render: (r) => <IdCode>{r.source_id}</IdCode> },
+    { key: "name", label: t("field.name"), render: (r) => <span className="font-medium">{r.name || r.source_id}</span> },
     {
-      key: "producer_family", label: "Family",
+      key: "producer_family", label: t("sources.monitor.family"),
       render: (r) => <span className="text-muted-foreground">{r.producer_family || "—"}</span>,
     },
-    { key: "evidence_tier", label: "Tier", render: (r) => <StatusChip map={TIER} value={r.evidence_tier} /> },
-    { key: "cadence", label: "Cadence", render: (r) => <span className="text-muted-foreground">{formatLabel(r.cadence)}</span> },
+    { key: "evidence_tier", label: t("field.tier"), render: (r) => <StatusChip map={TIER} value={r.evidence_tier} /> },
+    { key: "cadence", label: t("sources.monitor.cadence"), render: (r) => <span className="text-muted-foreground">{enumLabel(t, formatLabel(r.cadence))}</span> },
     {
-      key: "status", label: "Declared status",
+      key: "status", label: t("sources.monitor.declared_status"),
       render: (r) => <StatusChip map={MONITOR_STATUS} value={formatLabel(r.status)} />,
     },
     {
-      key: "freshness_rank", label: "Freshness",
+      key: "freshness_rank", label: t("sources.monitor.freshness"),
       render: (r) => (
         <span className="inline-flex flex-col gap-0.5 whitespace-nowrap">
           <span className="inline-flex items-center gap-2">
             <StatusChip map={FRESHNESS} value={r.freshness} />
             <span className="text-xs text-muted-foreground">
-              {r.age_days === null || r.age_days === undefined ? "no time" : `${r.age_days}d ago`}
+              {r.age_days === null || r.age_days === undefined ? t("sources.monitor.no_time") : t("sources.monitor.days_ago", { n: r.age_days })}
             </span>
           </span>
           <span className="text-[11px] text-muted-foreground" data-freshness-kind={r.freshness_kind}>
-            {r.freshness_kind === "last_success" ? `last success · ${r.success_basis.toLowerCase()}` : "producer export"}
+            {r.freshness_kind === "last_success"
+              ? t("sources.monitor.last_success", { basis: enumLabel(t, r.success_basis).toLowerCase() })
+              : t("sources.monitor.producer_export")}
           </span>
         </span>
       ),
     },
-  ], [producer]);
+  ], [producer, t]);
 
   const filterDefs = useMemo(() => [
-    ...(producer ? [] : [{ key: "producer", label: "Producer", options: MONITOR_PRODUCERS }]),
+    ...(producer ? [] : [{ key: "producer", label: t("sources.monitor.producer"), options: MONITOR_PRODUCERS }]),
     // Present from the first render, before any row loads: useTableFilter sets each
     // filter's "all" state once, so a filter added later would start undefined and
     // hide every row. Only its options follow the rows.
-    { key: "producer_family", label: "Family", options: families },
-    { key: "freshness", label: "Freshness", options: FRESHNESS_STATES },
-    { key: "success_basis", label: "Basis", options: SUCCESS_BASES },
-    { key: "status", label: "Status", options: MONITOR_STATUSES },
-    { key: "evidence_tier", label: "Tier", options: MONITOR_TIERS },
-    { key: "cadence", label: "Cadence", options: MONITOR_CADENCES },
-  ], [producer, families]);
+    { key: "producer_family", label: t("sources.monitor.family"), options: families },
+    { key: "freshness", label: t("sources.monitor.freshness"), options: FRESHNESS_STATES },
+    { key: "success_basis", label: t("sources.monitor.basis"), options: SUCCESS_BASES },
+    { key: "status", label: t("field.status"), options: MONITOR_STATUSES },
+    { key: "evidence_tier", label: t("field.tier"), options: MONITOR_TIERS },
+    { key: "cadence", label: t("sources.monitor.cadence"), options: MONITOR_CADENCES },
+  ], [producer, families, t]);
 
   return (
     <div>
       <p className="mb-3 text-xs text-muted-foreground">
-        Read-only. Sources {producer ? "this producer monitors" : "every producer monitors"}, from the
-        producer&apos;s <code>source_monitors</code> stream; replaced on every hub ingest. Freshness uses a source&apos;s own last
-        success when the producer reports one, and otherwise the age of the producer&apos;s last export package.
+        {producer ? t("sources.monitor.intro_producer") : t("sources.monitor.intro_all")}
       </p>
       {producer ? (
         <ProducerLimitNotice producer={producer} loaded={scoped.length} ready={!(isFetching && rows.length === 0)} />
@@ -117,13 +120,13 @@ export default function SourceMonitorLedger({ producer, now }) {
         initialSort={{ key: "freshness_rank", dir: "asc" }}
         searchKeys={["name", "source_id", "producer_family", "producer"]}
         filterDefs={filterDefs}
-        emptyTitle="No monitored sources"
+        emptyTitle={t("sources.monitor.empty")}
         emptyDescription={
           producer
-            ? `No sources from ${producer} in the hub. They arrive from its source_monitors stream with \`hub aggregate\` and then \`hub ingest\`.`
-            : "Every producer reports its sources in the source_monitors stream; they load with `hub aggregate` and then `hub ingest`."
+            ? t("sources.monitor.empty_producer", { producer })
+            : t("sources.monitor.empty_all")
         }
-        searchPlaceholder="Search sources…"
+        searchPlaceholder={t("sources.monitor.search")}
       />
     </div>
   );
