@@ -15,7 +15,7 @@ explanation is not evidence of an extraordinary one.
 
 This document covers Phase 6, P6-A (the sky and space weather), P6-B (satellites), P6-C (the exclusion check,
 horizon, the line-of-sight engine, field of view, the clock-alignment engine and the receipt) and P6-D (a standalone
-line-of-sight tool, other sources on one timeline, and the pure layer of a time scrubber).
+line-of-sight tool, other sources on one timeline, and a time scrubber).
 
 ## What is computed, and where
 
@@ -32,7 +32,7 @@ line-of-sight tool, other sources on one timeline, and the pure layer of a time 
 | Exclusion view | `server/frontend/src/sky/exclusion/exclusionForm.js`, `exclusionView.js`, `runExclusion.js`; `server/frontend/src/components/sky/ExclusionPanel.jsx` | The form as data, the chart's geometry, the run end to end, and the panel; the panel is its own lazy chunk |
 | Line of sight tool (P6-D) | `server/frontend/src/sky/exclusion/lineOfSightForm.js`, `lineOfSightView.js`, `runLineOfSight.js`, `terrain.js` (`terrainForLine`); `server/frontend/src/components/sky/LineOfSightPanel.jsx` | The two places as data, the engine's profile as chart geometry, one run end to end (terrain, engine, the `sky-line-of-sight-record-v1` record) and the panel |
 | Other sources (P6-D) | `server/frontend/src/sky/exclusion/alignmentForm.js`, `alignmentView.js`; `server/frontend/src/components/sky/OtherSources.jsx`, `AlignmentResult.jsx` | The typed sources as data (checked before any network read), the timeline as chart geometry, and the form and the result inside the Rule-out panel |
-| The sky at another instant (P6-D) | `server/frontend/src/sky/exclusion/scrub.js` | The instants a person can move between, `reconstructAt`, a small cache and the words for an instant. No control in the page uses it yet |
+| The sky at another instant (P6-D) | `server/frontend/src/sky/exclusion/scrub.js`; `server/frontend/src/components/sky/ScrubPanel.jsx` | The instants a person can move between, `reconstructAt`, a small cache and the words for an instant; and the slider, the step buttons, the way back and Play that use them inside the Rule-out result |
 | Shared form pieces | `server/frontend/src/components/sky/fields.jsx` | The labelled field, input, text area and select the Sky panels share |
 
 The workspace has no backend endpoint and writes nothing, so its capability `sky-workspace` is classified
@@ -353,7 +353,7 @@ Every one of these was also checked the other way: a change that fills a gap, dr
 curvature, treats missing data as clear, or lets a nearer ridge hide nothing makes a test fail. The P6-D pieces were checked
 the same way, one deliberately wrong change at a time (applying an offset twice, inferring one, judging an instant at the
 reported time, reading no data as clear, drawing a gap as a line at zero, and so on): every one made a test fail, and each
-one that first did not became a test (other sources: 87 changes; the scrubber's engine: 43; the line-of-sight tool's as
+one that first did not became a test (other sources: 87 changes; the scrubber's engine: 43 and its page: 36; the line-of-sight tool's as
 well).
 
 What the live CUDEM check showed, on 2026-11-04. At San Juan (18.4663, -66.1057) CUDEM puts the ground at 7.4 m
@@ -370,7 +370,8 @@ and reports 3.4 to 4.2 degrees over open sea, which is not physical, so it is no
 
 Bundle, measured with `vite build` on the commits before and after P6-D (`5f3743e` and `2870fc8`): the main chunk is
 358,959 B in both, so the Sky tools add nothing to it; the exclusion panel and its engines are their own lazy chunk, 110,533 B
-before and 133,423 B after (the other-sources form, the timeline and the scrubber's engine); the line-of-sight tool is its own
+before and 133,423 B after (the other-sources form, the timeline and the scrubber's engine), and, with the scrubber's page, 140,154 B against 133,182 B for the
+same tree without it (`vite build` of `main` at `fe12961` with and without the change; the main chunk is 493,663 B in both); the line-of-sight tool is its own
 lazy chunk of 24,674 B. Both load when the Sky tab opens. The CUDEM reader and the GeoTIFF library come only when the terrain
 option or the line-of-sight tool is used (a 4,839 B terrain chunk, 3,052 B before, over the 58,685 B `cudem` chunk).
 
@@ -403,7 +404,7 @@ is on a sphere of the local radius of curvature, within 2.5 m of the WGS84 geode
 read, the answer and the rules it was run under, downloaded as JSON under a name carrying the time and the first 12 hex digits of its
 SHA-256 (the body as stable JSON, without `generatedAt`). Nothing typed is stored, sent or put in the link.
 
-## The sky at another instant of the window (P6-D, engine only)
+## Move through the window (P6-D)
 
 `reconstructSky` takes an optional instant and puts the sky there, with the sight line where it points then; without one it is
 the reported instant, exactly as before (the receipt's digest is unchanged). `scrub.js` is the pure layer over it: the
@@ -414,8 +415,39 @@ instants, and the words for an instant ("12:02:07 UTC, +3 s from the reported ti
 says so in the reconstruction's conventions, the age of a satellite's element set is judged at the instant shown, and
 `overlayGeometry` draws the sight line where it points at the instant it is given.
 
-**No control in the page uses this yet.** The page still shows the reported instant and the window result, so FDX-040 is
-partial. When there is a slider it is a view and not a result: it changes what the chart shows and nothing in the receipt.
+In the page, a Rule-out result has a "Move through the window" panel (`ScrubPanel.jsx`) above its chart. It says first what it
+is: **a view, not a result.** The receipt, the candidates and the conclusion cover the whole window and are the same wherever the
+panel is set (a test asserts the digest and the text of each); only the chart changes, and its label and key say which instant
+it is drawn at and how far that is from the reported time. At the reported position the chart is exactly the picture the check
+has always drawn.
+
+- **A slider** over the positions, a native range input, so it is a slider to every assistive technology and answers the arrow,
+  Home, End, Page Up and Page Down keys without code of ours (a browser test presses them). Its spoken value is the instant and
+  its distance from the reported time.
+- **Step earlier, Step later and Back to the reported time**, and, on each candidate, **Show at closest approach**, which says
+  whether that is the instant now shown. A closest approach is a position of its own, not a rounding to the grid.
+- **Play**, which never starts by itself. It takes one tick every 250 ms and at most 80 ticks, so the whole window plays in at
+  most twenty seconds however many positions it has (a window of 601 positions moves 8 at a time), stops at the end, and stops
+  when any other control is used, when the result goes away and when a new check is run. It is off, with the reason written next
+  to it, for someone whose device asks for less motion; the slider and the buttons still work.
+- **A readout** of the instant, of what is inside the sight line then with the label of each (MODELLED, OBSERVED or INTERPOLATED),
+  and of what has no place at that instant and why (a track in a declared gap, elements too old). Beside it is a copy for screen
+  readers that changes at most once in half a second and always ends on the last value, so dragging the slider does not flood
+  them.
+- A report of one instant (no uncertainty in the time and a sight line that does not move) shows a note and no slider. A new
+  check starts the scrubber again at the reported time. Nothing the scrubber does is stored, sent or put in the link.
+
+Where this differs from the plan it was built to: positions are cached per instant (the last 64), not per second; the slider's
+positions are the grid, the reported instant and each candidate's closest approach, not the grid alone; and there is one chart,
+so a second picture does not appear beside it.
+
+What was measured. The panel's tests (`ExclusionPanelScrub.test.jsx`: 24, with an automated accessibility check at three
+states) and two browser tests (above) hold its behaviour; 36 deliberately wrong changes to the panel and its wiring were each
+caught by a test (two first survived, a Play that always takes one step however long the window and a result that was not
+shown at all, and each became a test or a corrected check). Its cost was measured in headless Chromium on a window of 601
+positions, 120 moves to positions not seen before: from the input to the page showing the new instant and the next animation
+frame, the median was 16 ms (the wait for the frame is most of it), the slowest 25 ms, and with the processor slowed fourfold
+the median was 42 ms and the slowest 65 ms. That is a stand-in for a slow phone and not a phone.
 
 ## The chart
 
@@ -440,9 +472,8 @@ under the chart, so all seven bodies and every satellite with a position are alw
   federation export is not consumed: in the repository as read for this change it holds three observations, each one point
   at a single instant, georeferenced from a screenshot icon with a 7 km uncertainty, which is not a trajectory. An ADS-B
   contact census (TWIN-041, TWIN-107) needs the live feed and a stated coverage denominator.
-- **A time scrubber or animation in the page** (FDX-040 is partial: `scrub.js` can reconstruct the sky at any instant of the
-  window, but no control in the page uses it yet, so the page shows the reported instant and the window result), and
-  **satellite brightness and past passes** (FDX-035 is partial).
+- **Satellite brightness and past passes** (FDX-035 is partial). The scrubber moves the 2D chart through the window the
+  person reported; it does not replay a past event from historical element sets, which would need a source this repository does not use.
 - **Camera, image or sensor files.** Other sources are times a person types; the page reads no video, image or sensor file.
 - **Terrain outside Puerto Rico**, and anything above bare earth.
 - **Space weather history or a time machine.** Only the latest reading is shown.
@@ -493,7 +524,7 @@ under the chart, so all seven bodies and every satellite with a position are alw
 
 | Kind | Files |
 |---|---|
-| Unit | `server/frontend/src/sky/astronomy.test.js`, `server/frontend/src/sky/spaceWeather.test.js`, `server/frontend/src/sky/skyChart.test.js`, `server/frontend/src/sky/satellites.test.js`, `server/frontend/src/sky/satelliteElements.test.js`, `server/frontend/src/sky/satelliteView.test.js`, `server/frontend/src/components/sky/SkyWorkspace.test.jsx`, `server/frontend/src/components/sky/SkyWorkspaceSatellites.test.jsx`, `server/frontend/src/components/sky/ExclusionPanel.test.jsx`, and one test file for each engine in `server/frontend/src/sky/exclusion/` (`observation`, `geometry`, `frustum`, `refraction`, `stars`, `celestialExclusion`, `satelliteExclusion`, `aircraftTracks`, `aircraftExclusion`, `terrain`, `horizon`, `lineOfSight`, `terrainIntegration`, `clockAlignment`, `reconstruction`, `exclusionForm`, `exclusionView`, `runExclusion`), and for P6-D `server/frontend/src/components/sky/LineOfSightPanel.test.jsx`, `server/frontend/src/components/sky/ExclusionPanelSources.test.jsx` and, in `server/frontend/src/sky/exclusion/`, `alignmentForm`, `alignmentView`, `clockAlignment.reference`, `clockAlignmentNote`, `exclusionAlignment`, `lineOfSightForm`, `lineOfSightProfile`, `lineOfSightView`, `runLineOfSight`, `scrub`, `scrub.reference` and `terrainForLine` |
+| Unit | `server/frontend/src/sky/astronomy.test.js`, `server/frontend/src/sky/spaceWeather.test.js`, `server/frontend/src/sky/skyChart.test.js`, `server/frontend/src/sky/satellites.test.js`, `server/frontend/src/sky/satelliteElements.test.js`, `server/frontend/src/sky/satelliteView.test.js`, `server/frontend/src/components/sky/SkyWorkspace.test.jsx`, `server/frontend/src/components/sky/SkyWorkspaceSatellites.test.jsx`, `server/frontend/src/components/sky/ExclusionPanel.test.jsx`, and one test file for each engine in `server/frontend/src/sky/exclusion/` (`observation`, `geometry`, `frustum`, `refraction`, `stars`, `celestialExclusion`, `satelliteExclusion`, `aircraftTracks`, `aircraftExclusion`, `terrain`, `horizon`, `lineOfSight`, `terrainIntegration`, `clockAlignment`, `reconstruction`, `exclusionForm`, `exclusionView`, `runExclusion`), and for P6-D `server/frontend/src/components/sky/LineOfSightPanel.test.jsx`, `server/frontend/src/components/sky/ExclusionPanelSources.test.jsx`, `server/frontend/src/components/sky/ExclusionPanelScrub.test.jsx` and, in `server/frontend/src/sky/exclusion/`, `alignmentForm`, `alignmentView`, `clockAlignment.reference`, `clockAlignmentNote`, `exclusionAlignment`, `lineOfSightForm`, `lineOfSightProfile`, `lineOfSightView`, `runLineOfSight`, `scrub`, `scrub.reference` and `terrainForLine` |
 | Frozen references | `server/frontend/src/sky/referenceEphemerides.json`, `server/frontend/src/sky/fixtures/swpc-samples.json` (real NOAA payloads), `server/frontend/src/sky/fixtures/satellite-elements.json` (a real CelesTrak answer), `server/frontend/src/sky/fixtures/satelliteReference.json` (Skyfield and sgp4), `server/frontend/src/sky/fixtures/vallado/` (the Vallado verification set), `server/frontend/src/sky/exclusion/fixtures/` (Skyfield geometry, USNO celestial navigation, Skyfield and a dense scan for aircraft, and Skywatcher's replay receipts for 259 scenarios in `skywatcherReplayReference.json`), `server/frontend/src/sky/exclusion/starCatalog.json` (d3-celestial, BSD-3-Clause, with its notice) |
 | Live | `server/frontend/src/gis/liveProviders.test.js` (NOAA SWPC, JPL Horizons, USNO, CelesTrak and NOAA CUDEM, behind `GIS_LIVE_PROVIDER_TESTS=1`) |
 | E2E | `server/frontend/tests/visual/gui-parity.spec.js` ("sky workspace") |
@@ -502,7 +533,10 @@ The E2E also aims a sight line at the station and at a supplied track, refuses a
 receipt and asserts that nothing typed or loaded left the browser. It serves the real SWPC payloads and the CelesTrak element sets with the CORS header the providers send, fixes
 the page's clock, holds the Sun's altitude to the frozen Horizons value, holds the station's passes to the Skyfield
 reference, and asserts one request per satellite and no WebAssembly request. The sandbox Chromium used in CI cannot
-reach NOAA or CelesTrak. Two more E2E tests cover P6-D: one checks a line of sight over mocked CUDEM tiles (a form with a gap
+reach NOAA or CelesTrak. Four more E2E tests cover P6-D: one checks a line of sight over mocked CUDEM tiles (a form with a gap
 is refused, CLEAR and OBSTRUCTED say which ground they read, terrain that cannot be read is refused, and the downloaded
 record sends nothing), and one puts other sources on one timeline (an offset with no basis is refused at its field, the
-coverage, a declared gap and the tracks file are shown, and the receipt carries the alignment and sends nothing).
+coverage, a declared gap and the tracks file are shown, and the receipt carries the alignment and sends nothing), and two move through the window (a slider that answers Home, End, the arrow
+and Page keys in a real browser, the step buttons and the way back, a candidate at its closest approach, Play on the page's own clock
+reaching the end and stopping, a result that does not change and nothing sent; and, for someone who asks for less motion, no Play
+while the slider still moves the chart).

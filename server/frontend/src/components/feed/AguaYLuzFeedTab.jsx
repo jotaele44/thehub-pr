@@ -15,6 +15,9 @@ import { promoteFeedItem } from "@/lib/promote-feed";
 import { requireReviewerEmail } from "@/lib/reviewerIdentity";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/components/ui/use-toast";
+import { enumLabel } from "@/i18n";
+import { useT } from "@/i18n/useT";
+import { formatNumber } from "@/lib/format";
 
 const STATUS = {
   New: "bg-status-info/15 text-status-info-fg border-status-info/30",
@@ -26,26 +29,28 @@ const STATUS = {
 const DOMAINS = ["Water", "Power", "Wastewater", "Hydrology"];
 const SOURCE_SYSTEMS = ["LUMA", "PRASA", "EPA SDWIS", "EPA ECHO", "USGS", "manual"];
 
-const EVENT_FIELDS = [
-  { key: "feed_item_id", label: "Feed Item ID", required: true, placeholder: "ayl-001" },
-  { key: "source_id", label: "Source ID", required: true, placeholder: "luma-outages" },
-  { key: "source_system", label: "Source System", type: "select", options: SOURCE_SYSTEMS, required: true },
-  { key: "utility_domain", label: "Utility Domain", type: "select", options: DOMAINS, required: true },
-  { key: "event_type", label: "Event Type", placeholder: "Outage, advisory, violation…" },
-  { key: "title", label: "Title", required: true, full: true },
-  { key: "facility_name", label: "Facility Name" },
-  { key: "facility_type", label: "Facility Type" },
-  { key: "municipality", label: "Municipality" },
-  { key: "customers_affected", label: "Customers Affected", type: "number" },
-  { key: "latitude", label: "Latitude", type: "number" },
-  { key: "longitude", label: "Longitude", type: "number" },
-  { key: "source_url", label: "Source URL", full: true },
-  { key: "evidence_tier", label: "Evidence Tier", type: "select", options: ["T1", "T2", "T3", "T4"] },
-  { key: "summary", label: "Summary", type: "textarea" },
+// The two id placeholders are example ids, not words.
+const eventFields = (t) => [
+  { key: "feed_item_id", label: t("feed.field.feed_item_id"), required: true, placeholder: "ayl-001" },
+  { key: "source_id", label: t("field.source_id"), required: true, placeholder: "luma-outages" },
+  { key: "source_system", label: t("feed.field.source_system"), type: "select", options: SOURCE_SYSTEMS, required: true },
+  { key: "utility_domain", label: t("feed.ayl.field.utility_domain"), type: "select", options: DOMAINS, required: true },
+  { key: "event_type", label: t("feed.ayl.field.event_type"), placeholder: t("feed.ayl.field.event_type_hint") },
+  { key: "title", label: t("field.title"), required: true, full: true },
+  { key: "facility_name", label: t("feed.ayl.field.facility_name") },
+  { key: "facility_type", label: t("feed.ayl.field.facility_type") },
+  { key: "municipality", label: t("field.municipality") },
+  { key: "customers_affected", label: t("feed.ayl.field.customers_affected"), type: "number" },
+  { key: "latitude", label: t("field.latitude"), type: "number" },
+  { key: "longitude", label: t("field.longitude"), type: "number" },
+  { key: "source_url", label: t("feed.field.source_url"), full: true },
+  { key: "evidence_tier", label: t("feed.field.evidence_tier"), type: "select", options: ["T1", "T2", "T3", "T4"] },
+  { key: "summary", label: t("field.summary"), type: "textarea" },
 ];
 
 export default function AguaYLuzFeedTab() {
   const { isLoading, items, sources, staging, isFetching, isError, dataUpdatedAt, intervalMs, staleAfterMs, sourceFreshness, createItem, updateItem, saving } = useLiveFeed("AguaYLuz-PR");
+  const { t, locale } = useT();
   const [open, setOpen] = useState(false);
   const qc = useQueryClient();
 
@@ -59,21 +64,21 @@ export default function AguaYLuzFeedTab() {
       if (sync_status === "Promoted") {
         const recordId = await promoteFeedItem(item);
         await updateItem({ id: item.id, data: { sync_status, promoted_record_id: recordId } });
-        toast({ title: `Promoted to Asset ${recordId}` });
+        toast({ title: t("feed.ayl.toast.promoted", { id: recordId }) });
         qc.invalidateQueries({ queryKey: ["entity", "InfrastructureAssets"] });
       } else if (sync_status === "Verified") {
         const reviewer = await requireReviewerEmail();
         await updateItem({ id: item.id, data: { sync_status, verified_by: reviewer, verified_at: new Date().toISOString() } });
-        toast({ title: "Verified — ready to promote" });
+        toast({ title: t("feed.toast.verified") });
       } else {
         await updateItem({ id: item.id, data: { sync_status } });
       }
     } catch (e) {
       const promotion = sync_status === "Promoted";
       toast({
-        title: promotion ? "Promotion could not be completed" : "Status update failed",
+        title: promotion ? t("feed.toast.promotion_failed") : t("feed.toast.status_failed"),
         description: promotion
-          ? `${e.message}. Retrying is safe; an existing matching asset will be reused.`
+          ? t("feed.ayl.toast.retry", { message: e.message })
           : e.message,
         variant: "destructive",
       });
@@ -90,51 +95,51 @@ export default function AguaYLuzFeedTab() {
         <div className="flex items-center gap-4 flex-wrap">
           <LiveIndicator dataUpdatedAt={dataUpdatedAt} isFetching={isFetching} isError={isError} intervalMs={intervalMs} staleAfterMs={staleAfterMs} />
           <span className="text-xs text-muted-foreground">
-            LUMA / PRASA lack open APIs — log service events manually; EPA/USGS can be wired later.
+            {t("feed.ayl.note")}
           </span>
         </div>
-        <Button size="sm" onClick={() => setOpen(true)}><Plus className="h-4 w-4 mr-2" /> Add Service Event</Button>
+        <Button size="sm" onClick={() => setOpen(true)}><Plus className="h-4 w-4 mr-2" /> {t("feed.ayl.add")}</Button>
       </div>
 
       <FeedKpiCards cards={[
-        { label: "Power Events", value: powerActive, icon: Zap, accent: "text-status-warning-fg" },
-        { label: "Water Events", value: waterActive, icon: Droplet, accent: "text-status-info-fg" },
-        { label: "Municipalities", value: munis, icon: MapPin },
-        { label: "Needs Review", value: needsReview, icon: AlertTriangle, alert: needsReview > 0 },
+        { label: t("feed.ayl.kpi.power"), value: powerActive, icon: Zap, accent: "text-status-warning-fg" },
+        { label: t("feed.ayl.kpi.water"), value: waterActive, icon: Droplet, accent: "text-status-info-fg" },
+        { label: t("feed.ayl.kpi.municipalities"), value: munis, icon: MapPin },
+        { label: t("feed.kpi.needs_review"), value: needsReview, icon: AlertTriangle, alert: needsReview > 0 },
       ]} />
 
       <Tabs defaultValue="feed">
         <TabsList className="mb-4">
-          <TabsTrigger value="feed">Service Feed</TabsTrigger>
-          <TabsTrigger value="staging">Staging Queue ({staging.length})</TabsTrigger>
-          <TabsTrigger value="sources">Sources</TabsTrigger>
+          <TabsTrigger value="feed">{t("feed.ayl.tab.feed")}</TabsTrigger>
+          <TabsTrigger value="staging">{t("feed.tab.staging", { n: staging.length })}</TabsTrigger>
+          <TabsTrigger value="sources">{t("feed.tab.sources")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="feed">
           {isLoading ? (
-            <p className="text-sm text-muted-foreground p-6 text-center">Loading feed…</p>
+            <p className="text-sm text-muted-foreground p-6 text-center">{t("feed.loading")}</p>
           ) : !items.length ? (
-            <p className="text-sm text-muted-foreground p-6 text-center">No service events yet. Click “Add Service Event”.</p>
+            <p className="text-sm text-muted-foreground p-6 text-center">{t("feed.ayl.empty")}</p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Domain</TableHead>
-                  <TableHead>Event</TableHead>
-                  <TableHead>Facility</TableHead>
-                  <TableHead>Municipality</TableHead>
-                  <TableHead>Affected</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>{t("field.domain")}</TableHead>
+                  <TableHead>{t("feed.ayl.col.event")}</TableHead>
+                  <TableHead>{t("feed.ayl.col.facility")}</TableHead>
+                  <TableHead>{t("field.municipality")}</TableHead>
+                  <TableHead>{t("feed.ayl.col.affected")}</TableHead>
+                  <TableHead>{t("field.status")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {items.map((i) => (
                   <TableRow key={i.id}>
-                    <TableCell className="text-muted-foreground">{i.utility_domain || "—"}</TableCell>
+                    <TableCell className="text-muted-foreground">{i.utility_domain ? enumLabel(t, i.utility_domain) : "—"}</TableCell>
                     <TableCell><span className="font-medium">{i.title}</span><div><IdCode>{i.event_type}</IdCode></div></TableCell>
                     <TableCell className="text-muted-foreground">{i.facility_name || "—"}</TableCell>
                     <TableCell>{i.municipality || "—"}</TableCell>
-                    <TableCell className="font-mono-id text-xs">{i.customers_affected ?? "—"}</TableCell>
+                    <TableCell className="font-mono-id text-xs">{formatNumber(i.customers_affected, locale) || "—"}</TableCell>
                     <TableCell><StatusChip map={STATUS} value={i.sync_status} /></TableCell>
                   </TableRow>
                 ))}
@@ -145,7 +150,7 @@ export default function AguaYLuzFeedTab() {
 
         <TabsContent value="staging">
           <StagingQueue items={staging} saving={saving} onSetStatus={setStatus}
-            renderMeta={(it) => `${it.utility_domain || "—"} · ${it.municipality || "—"}${it.customers_affected ? ` · ${it.customers_affected} affected` : ""}`} />
+            renderMeta={(it) => `${it.utility_domain ? enumLabel(t, it.utility_domain) : "—"} · ${it.municipality || "—"}${it.customers_affected ? ` · ${t("feed.ayl.affected", { n: formatNumber(it.customers_affected, locale) })}` : ""}`} />
         </TabsContent>
 
         <TabsContent value="sources">
@@ -153,7 +158,7 @@ export default function AguaYLuzFeedTab() {
         </TabsContent>
       </Tabs>
 
-      <RecordSheet open={open} onOpenChange={setOpen} title="Add Service Event" fields={EVENT_FIELDS} onSave={handleSave} saving={saving} />
+      <RecordSheet open={open} onOpenChange={setOpen} title={t("feed.ayl.add")} fields={eventFields(t)} onSave={handleSave} saving={saving} />
     </div>
   );
 }

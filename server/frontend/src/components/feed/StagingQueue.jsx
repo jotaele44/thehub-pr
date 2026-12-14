@@ -3,11 +3,12 @@ import StatusChip from "@/components/shared/StatusChip";
 import IdCode from "@/components/shared/IdCode";
 import { Button } from "@/components/ui/button";
 import { Check, Clock, AlertCircle, ExternalLink, ShieldCheck } from "lucide-react";
+import { useT } from "@/i18n/useT";
 
 const SYNC = {
   New: "bg-status-info/15 text-status-info-fg border-status-info/30",
   Updated: "bg-status-info/15 text-status-info-fg border-status-info/30",
-  Matched: "bg-status-success/15 text-status-success-fg border-status-success/30",
+  "Matched": "bg-status-success/15 text-status-success-fg border-status-success/30",
   NeedsReview: "bg-status-warning/15 text-status-warning-fg border-status-warning/30",
   Verified: "bg-status-success/15 text-status-success-fg border-status-success/30",
   Promoted: "bg-status-success/15 text-status-success-fg border-status-success/30",
@@ -17,8 +18,9 @@ const SYNC = {
 
 // renderMeta(item) -> small inline metadata node (module-specific).
 export default function StagingQueue({ items, onSetStatus, renderMeta, saving }) {
+  const { t } = useT();
   if (!items.length) {
-    return <p className="text-sm text-muted-foreground p-6 text-center">Staging queue is empty. Run a refetch to pull new records.</p>;
+    return <p className="text-sm text-muted-foreground p-6 text-center">{t("feed.staging.empty")}</p>;
   }
   return (
     <div className="space-y-2">
@@ -38,27 +40,27 @@ export default function StagingQueue({ items, onSetStatus, renderMeta, saving })
             <div className="flex flex-col gap-1.5 shrink-0">
               {it.sync_status !== "Verified" && (
                 <Button size="sm" disabled={saving} onClick={() => onSetStatus(it, "Verified")}>
-                  <ShieldCheck className="h-3.5 w-3.5 mr-1" /> Verify
+                  <ShieldCheck className="h-3.5 w-3.5 mr-1" /> {t("feed.staging.verify")}
                 </Button>
               )}
               <Button
                 size="sm"
                 variant="outline"
                 disabled={saving || it.sync_status !== "Verified"}
-                title={it.sync_status !== "Verified" ? "Verify before promoting to the ledger" : undefined}
+                title={it.sync_status !== "Verified" ? t("feed.staging.verify_first") : undefined}
                 onClick={() => onSetStatus(it, "Promoted")}
               >
-                <Check className="h-3.5 w-3.5 mr-1" /> Promote
+                <Check className="h-3.5 w-3.5 mr-1" /> {t("feed.staging.promote")}
               </Button>
               <Button size="sm" variant="ghost" disabled={saving} onClick={() => onSetStatus(it, "NeedsReview")}>
-                <AlertCircle className="h-3.5 w-3.5 mr-1" /> Review
+                <AlertCircle className="h-3.5 w-3.5 mr-1" /> {t("field.review")}
               </Button>
               <Button size="sm" variant="ghost" disabled={saving} onClick={() => onSetStatus(it, "Deferred")}>
-                <Clock className="h-3.5 w-3.5 mr-1" /> Defer
+                <Clock className="h-3.5 w-3.5 mr-1" /> {t("feed.staging.defer")}
               </Button>
               {it.source_url && (
                 <a href={it.source_url} target="_blank" rel="noreferrer" className="text-xs text-status-info-fg flex items-center gap-1 px-2">
-                  <ExternalLink className="h-3 w-3" /> Source
+                  <ExternalLink className="h-3 w-3" /> {t("shared.source_link")}
                 </a>
               )}
             </div>
