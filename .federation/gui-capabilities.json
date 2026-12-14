@@ -1274,7 +1274,7 @@
       "feature_flag": "VITE_LOCALE_SWITCH",
       "tracking": "https://github.com/jotaele44/thehub-pr/pull/492",
       "expires_on": "2027-02-28",
-      "rationale": "The Hub's chrome in Puerto Rican Spanish and English (docs/FEDERATION_GUI_STANDARD.md section 14): the navigation labels, the shell's own words, the header, the theme toggle, the notification center's labels, the command palette and the not-found page are looked up from src/i18n/messages by key, and dates in the notification center are formatted for the language. Staged: the language switch is rendered only when VITE_LOCALE_SWITCH=1, because the pages are still English only and the standard forbids showing the switch until the document language can match the text on the page. The default stays English, so nothing changes for a visitor. No backend request is added or changed; the notification center keeps reading the alerts it read before. Second stage: the shared record components (filter bar, record sheet, status chip, empty state) and the Hub, Sources, Programs, Gates and Search pages read their own words from the catalogue; a stored value from a controlled vocabulary is translated for display only and is compared, saved and coloured as stored.",
+      "rationale": "The Hub's chrome in Puerto Rican Spanish and English (docs/FEDERATION_GUI_STANDARD.md section 14): the navigation labels, the shell's own words, the header, the theme toggle, the notification center's labels, the command palette and the not-found page are looked up from src/i18n/messages by key, and dates in the notification center are formatted for the language. Staged: the language switch is rendered only when VITE_LOCALE_SWITCH=1, because the pages are still English only and the standard forbids showing the switch until the document language can match the text on the page. The default stays English, so nothing changes for a visitor. No backend request is added or changed; the notification center keeps reading the alerts it read before. Second stage: the shared record components (filter bar, record sheet, status chip, empty state) and the Hub, Sources, Programs, Gates and Search pages read their own words from the catalogue; a stored value from a controlled vocabulary is translated for display only and is compared, saved and coloured as stored. Third stage: the six producer workspaces, the feed and leaderboard tabs and the monitored-sources table. Two existing buttons are listed by id because only their words changed: the feed refresh button (its accessible name) and the staging queue Promote button (its tooltip) now come from the catalogue; what each one does, and the request the Promote button leads to, is unchanged.",
       "frontend": {
         "components": [
           "server/frontend/src/i18n/index.js",
@@ -1296,9 +1296,14 @@
           "server/frontend/src/components/command/CommandPalette.test.jsx",
           "server/frontend/src/pages/language.dashboard.test.jsx",
           "server/frontend/src/pages/language.records.test.jsx",
-          "server/frontend/src/pages/language.workspaces.test.jsx"
+          "server/frontend/src/pages/language.workspaces.test.jsx",
+          "server/frontend/src/components/feed/language.feed.test.jsx"
         ]
-      }
+      },
+      "candidate_ids": [
+        "gui_control:server/frontend/src/components/feed/LiveIndicator.jsx:button#450eec4dcf7e",
+        "gui_control:server/frontend/src/components/feed/StagingQueue.jsx:button#ad4b003c06de"
+      ]
     }
   ],
   "exceptions": []

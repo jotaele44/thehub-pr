@@ -119,16 +119,20 @@ stages, and this section says what is true now.
   Search pages; Recent Activity; the Command Dashboard with the nine panels in
   `src/components/dashboard/`; and the six producer workspace pages
   (MoneySweep, Centinelas, AguaYLuz, Ovnis, Skywatcher, Spiderweb): their tab
-  names, ledger columns, forms, notices and stored vocabulary.
+  names, ledger columns, forms, notices and stored vocabulary; the feed and
+  leaderboard tabs those pages load (`src/components/feed/`); and the
+  monitored-sources table (`SourceMonitorLedger`), on the producers' Monitor
+  tabs and on the Source monitor page.
   Every other page is still English only.
 - Inside an extracted page, these are still English because they belong to a
   later group: the headings and filters drawn by `ProgramTimeline` (its items
   are translated); the task-group names from `src/lib/task-utils.js`; and, in
   the producer workspaces, what each tab loads from another component: the
-  feed and leaderboard tabs (`src/components/feed/`), the Monitor tab
-  (`SourceMonitorLedger`), the Workspace tab (`IntelligenceWorkspace`), the
-  map tab (`ModuleMapTab`), the Ovnis Reports and Show Log tabs, and the Sky
-  tab.
+  Workspace tab (`IntelligenceWorkspace`), the map tab (`ModuleMapTab`), the
+  Ovnis Reports and Show Log tabs, and the Sky tab.
+- In the feed tabs, a leaderboard's state and measure codes (`PASS`,
+  `DEBT_ISSUED_PAR`) and a source's system, fetch kind and last-run status are
+  the producer's own codes and read the same in both languages.
 - `EntityLedger` takes its words from the page: `addLabel` for the button and
   the new-record sheet, `editLabel` for the edit sheet. A page that passes
   neither gets "New Record" and "Edit Record" in the language on screen.
