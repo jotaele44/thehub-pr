@@ -1927,20 +1927,23 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/pages/Timeline\\.jsx:[0-9]+:Source$",
+      "pattern": "server/frontend/src/pages/Timeline\\.jsx:[0-9]+:(?:Source$|unlabeled-control)",
       "classification": "EXTERNAL_NAVIGATION",
-      "rationale": "The source anchor is emitted only for an explicit HTTP URL and opens the cited external record.",
+      "rationale": "The source anchor is emitted only for an explicit HTTP URL and opens the cited external record. Its word now comes from the language catalogue, so the audit reads it as an unlabeled control; the anchor and its target are unchanged.",
       "evidence": [
-        "server/frontend/src/pages/Timeline.jsx:66",
+        "server/frontend/src/pages/Timeline.jsx:78",
         "server/frontend/src/pages/Timeline.test.jsx:67"
       ]
     },
     {
-      "pattern": "server/frontend/src/pages/Timeline\\.jsx:[0-9]+:(?:Source provenance|Provenance|Case composition|Case reconstruction)",
+      "pattern": "server/frontend/src/pages/Timeline\\.jsx:[0-9]+:(?:Source provenance|Provenance|Case composition|Case reconstruction|unlabeled-control)",
       "classification": "INTERNAL_NAVIGATION",
-      "rationale": "Timeline links preserve source, evidence, entity, and case identifiers across tested canonical routes.",
+      "rationale": "Timeline links preserve source, evidence, entity, and case identifiers across tested canonical routes. Their words now come from the language catalogue, so the audit reads them as unlabeled controls; the four links and their routes are unchanged.",
       "evidence": [
-        "server/frontend/src/pages/Timeline.jsx:73",
+        "server/frontend/src/pages/Timeline.jsx:84",
+        "server/frontend/src/pages/Timeline.jsx:87",
+        "server/frontend/src/pages/Timeline.jsx:88",
+        "server/frontend/src/pages/Timeline.jsx:90",
         "server/frontend/src/pages/Timeline.test.jsx:68",
         "server/frontend/src/pages/Timeline.test.jsx:91"
       ]
