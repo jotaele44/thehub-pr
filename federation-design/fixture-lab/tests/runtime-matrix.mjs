@@ -83,6 +83,27 @@ async function runShellChecks(page, fixture, width, engineName) {
   checks.sidebar_matches_viewport = verdict((await visibleCount(page, '.fd-shell__nav')) === (mobile ? 0 : 1))
   checks.bottom_bar_matches_viewport = verdict((await visibleCount(page, '.fd-shell__mobile-nav')) === (mobile ? 1 : 0))
 
+  // The glass sidebar (section 4.1): hidden completely and shown again from
+  // the header toggle, with the user's opacity applied as a custom property.
+  // It starts open on wide screens and closed below the breakpoint.
+  const toggle = page.locator('.fd-shell__header .fd-sidebar-toggle')
+  const navShown = async () => (await visibleCount(page, '.fd-shell__nav')) === 1
+  checks.sidebar_toggle_present = verdict((await toggle.count()) === 1 && await toggle.getAttribute('aria-expanded') === String(!mobile))
+  const opacity = Number(await page.locator('.fd-shell').evaluate((node) => getComputedStyle(node).getPropertyValue('--fd-sidebar-opacity')))
+  checks.sidebar_opacity_applied = verdict(opacity >= 0.35 && opacity <= 1)
+  await toggle.click()
+  await page.waitForFunction((open) => document.querySelector('.fd-shell').dataset.sidebar === (open ? 'open' : 'closed'), mobile)
+  await page.waitForTimeout(450)
+  const flipped = (await navShown()) === mobile
+  checks.sidebar_toggle_flips = verdict(flipped && await toggle.getAttribute('aria-expanded') === String(mobile))
+  checks.no_horizontal_overflow_toggled = verdict(await noOverflow(page))
+  // On a small screen the open panel covers the header, so it is closed with
+  // its own button; on a wide one the header toggle is still reachable.
+  if (mobile) await page.locator('.fd-shell__nav-close').click()
+  else await toggle.click()
+  await page.waitForTimeout(450)
+  checks.sidebar_toggle_restores = verdict((await navShown()) === !mobile)
+
   if (mobile) {
     const bar = await page.evaluate(() => [...document.querySelectorAll('.fd-mobile-nav__list > li > *')].map((node) => {
       const box = node.getBoundingClientRect()
