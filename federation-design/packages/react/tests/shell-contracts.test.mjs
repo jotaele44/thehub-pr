@@ -56,8 +56,8 @@ test('the shell provides a skip link, landmarks and a focusable main', () => {
   assert.match(shell, /className="fd-shell__skip"/)
   assert.match(shell, /href=\{`#\$\{mainId\}`\}/)
   assert.match(shell, /<main id=\{mainId\} ref=\{mainRef\} tabIndex=\{-1\}/)
-  assert.match(shell, /<header className="fd-shell__header">/)
-  assert.match(shell, /if \(focusMainOnNavigate\) mainRef\.current\?\.focus\(\)/)
+  assert.match(shell, /<header className="fd-shell__header"/)
+  assert.match(shell, /else mainRef\.current\?\.focus\(\)/)
   // Focus moves only when `current` changes. A "have I mounted" flag is not
   // enough: StrictMode runs the effect twice on mount, and the second run
   // would take focus from the skip link on first load.
