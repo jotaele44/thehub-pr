@@ -108,17 +108,53 @@ stages, and this section says what is true now.
 - Strings live in `src/i18n/messages/en.js` and `es-PR.js`, one flat
   `key: 'text'` map each. `src/i18n/messages.test.js` fails when a key is
   missing from either language, unused, empty, or has different placeholders.
-- A component reads them with `const { t, locale } = useFederationLocale()`
-  from `@pr-federation/react`. Navigation labels use `navLabel('nav.…')` in
+- A component reads them with `const { t, locale } = useT()` from
+  `src/i18n/useT.js`. Outside the application (a component rendered alone in a
+  test) that is English. Navigation labels use `navLabel('nav.…')` in
   `src/lib/nav.js`. Dates and numbers go through `src/lib/format.js`.
-- **Extracted so far: the chrome only** (navigation, header, theme toggle,
-  notification center, command palette, the not-found page). Every page is
-  still English only.
+- **Extracted so far:** the chrome (navigation, header, theme toggle,
+  notification center, command palette, the not-found page); the shared record
+  components (`FilterBar`, `RecordSheet`, `StatusChip`, `EmptyState`,
+  `EntityLedger`, `ModulePageHeader`); the Hub, Sources, Programs, Gates and
+  Search pages; Recent Activity; the Command Dashboard with the nine panels in
+  `src/components/dashboard/`; and the six producer workspace pages
+  (MoneySweep, Centinelas, AguaYLuz, Ovnis, Skywatcher, Spiderweb): their tab
+  names, ledger columns, forms, notices and stored vocabulary; the feed and
+  leaderboard tabs those pages load (`src/components/feed/`); and the
+  monitored-sources table (`SourceMonitorLedger`), on the producers' Monitor
+  tabs and on the Source monitor page; the Event Timeline page; the program
+  timeline on the Command Dashboard (`ProgramTimeline`), including its phase
+  names; the map tab of a producer workspace (`ModuleMapTab`); and the GIS
+  Workspace page with its view switch and workbench.
+  Every other page is still English only.
+- Inside an extracted page, these are still English because they belong to a
+  later group: the task-group names from `src/lib/task-utils.js`; in the
+  producer workspaces, what each tab loads from another component: the
+  Workspace tab (`IntelligenceWorkspace`), the Ovnis Reports and Show Log
+  tabs, and the Sky tab; and, on the GIS Workspace page, the four views other
+  than the workbench (Property Map, Digital Twin, Subsurface & interpretive,
+  AOI comparison), whose components are in `src/components/gis/`.
+- On the GIS workbench, renderer names and states (`2D MapLibre`,
+  `3D Cesium`, `PASS`), a source's runtime status and certification, and
+  basemap, provider and dataset names read the same in both languages. On the
+  Event Timeline, an event's category and era are the producer's own.
+- In the feed tabs, a leaderboard's state and measure codes (`PASS`,
+  `DEBT_ISSUED_PAR`) and a source's system, fetch kind and last-run status are
+  the producer's own codes and read the same in both languages.
+- `EntityLedger` takes its words from the page: `addLabel` for the button and
+  the new-record sheet, `editLabel` for the edit sheet. A page that passes
+  neither gets "New Record" and "Edit Record" in the language on screen.
 - Because of that, the language switch is **not shown**. It appears only in a
   build made with `VITE_LOCALE_SWITCH=1`, for review and tests. The default
   language is English (`HUB_DEFAULT_LOCALE` in `src/i18n/index.js`).
 - A producer's name, a record's text and a citation are data and are not
-  translated.
+  translated. A stored value from a controlled vocabulary (a status, a source
+  type, a sensitivity) is shown through `enumLabel(t, value)`, which reads the
+  `value.<stored value>` key: the text follows the language, the stored value
+  does not change. English shows exactly the stored value. A value with no
+  entry (an id, a tier, a domain) is shown as recorded. So is a producer's own
+  code: AguaYLuz's outdoor-condition states and alert modules (`NOT_COVERED`,
+  `HYDRO_OPS`) read the same in both languages.
 - Not yet covered: the offline status line written by
   `offline/offline-client.js`, which is outside React.
 

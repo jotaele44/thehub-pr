@@ -52,6 +52,7 @@ someone other than the author of the work.
 | `rc4/aguayluz_pilot.json` | aguayluz-pr before and after its fixes, in the same form. |
 | `rc4/moneysweep_pilot.json`, `rc4/centinelas_pilot.json`, `rc4/thehub_pilot.json` | The same before/after comparison for those three applications. |
 | `rc4/thehub_overflow.json` | thehub-pr horizontal overflow per width, before and after the tab bar fix and the phone-width fix. |
+| `rc4/thehub_tabs_followup.json` | The author's check of the changes asked for by the 2026-12-09 re-review of item 6: no page scroll back to the tab bar, wrapping bars centred again, and the reviewer's harness rerun. |
 | `rc4/thehub_tabs_fix.json` | thehub-pr tab bars before and after the fix for review item 6 (thehub-pr#495): first-tab position, keyboard reach, edge fade and scrollbar clipping per engine, width and page. |
 | `scripts/runtime/views_pass.js` | The runtime pass for an application with one address: opens each in-memory view and records it as the route `/#view:<label>`. |
 | `rc4/ovnis_pilot.json` | ovnis-pr before and after its fixes, per view, in the same form as the other comparisons. |
@@ -73,6 +74,7 @@ someone other than the author of the work.
 | `cross-engine/routes.json`, `cross-engine/commits.json` | The routes loaded and the commit built for each application in that pass. |
 | `cross-engine/recheck_20261124.json`, `cross-engine/recheck_20261124_commits.json` | The same three-engine pass, repeated for aguayluz-pr and ovnis-pr at their `main` after their map fixes merged. |
 | `qa/INDEPENDENT_REVIEW_PACKET.md` | For a reviewer other than the author: what each RC3/RC4 change did, its evidence, what to check, and a sign-off block. |
+| `qa/independent_review_20261209_item6.json` | The designated re-review of item 6 at the merged tab bar fix: method, measurements, findings and verdict. |
 | `qa/independent_review_20261201.json` | The designated review of items 1-6: reviewer, method, findings with file:line and severity, and a verdict per item. |
 | `qa/manual/*.md` | Scripts for a person to run with VoiceOver, NVDA, Voice Control, TalkBack and touch devices, per application and for the shared controls. |
 | `qa/macos_observations.json` | What was measured on the user's Mac: startup, the running app's identity, Dock menu and login items. |
@@ -285,12 +287,17 @@ application was changed.
 - `cold_start_ms.first_run` is one observation of a tree that had never been
   run; `later_runs` summarises the next four. They are different quantities.
 - The 9.4 s first starts of AguaYLuz and MoneySweep were diagnosed
-  (`first_start_diagnosis` in `RC8_GATE.json`): not bytecode, not network, not
-  workspace setup. After a container restart MoneySweep took 15.4 s once and
-  0.73 s after, with loading pyarrow and numpy's native libraries taking about
-  5 s of it. The cost is reading files from this container's cold disk, so
-  those two first-start budget results are `UNRESOLVED` until measured on real
-  hardware. Report a cold first start apart from warm ones. The two start-up
+  (`first_start_diagnosis` in `RC8_GATE.json`): not network, not workspace
+  setup. After a container restart MoneySweep took 15.4 s once and 0.73 s
+  after, with loading pyarrow and numpy's native libraries taking about 5 s of
+  it. That diagnosis also ruled out bytecode, but its conditions ran one after
+  another on a warming cache. `bytecode_correction` repeated the test with the
+  cache dropped before every start: compiling the environment's site-packages
+  first took the median first start from 3085 to 1209 ms for MoneySweep and
+  from 2553 to 1629 ms for AguaYLuz. Two costs add up, a cold disk and an
+  environment installed without bytecode; neither is the applications, which
+  install with pip or ship compiled. Those two first-start budget results stay
+  `UNRESOLVED` until measured on real hardware. Report a cold first start apart from warm ones. The two start-up
   changes considered (MoneySweep loading pandas on first use, AguaYLuz moving
   its import-time data load) are `DEFERRED` until a real-machine backend start
   exceeds the budget, timed from pressing Launch, since the backend loads only
@@ -379,8 +386,10 @@ written down here rather than claimed.
   reviewed all six items (`independent_review_20261201.json`). Items 4 and 5 were accepted.
   Items 1-3 were accepted with changes, and item 6 was rejected over a tab bar defect
   still on thehub-pr `main`. `independent_review` is therefore OPEN.
-  A fix for item 6 is in draft thehub-pr#495, with the author's own check in
-  `rc4/thehub_tabs_fix.json`. Item 6 stays FAIL until it is merged and re-reviewed.
+  The fix for item 6 (thehub-pr#495, author's check in `rc4/thehub_tabs_fix.json`)
+  merged and was re-reviewed on 2026-12-09 (`independent_review_20261209_item6.json`):
+  accepted with changes, so item 6 is OPEN. The changes and the author's check of them
+  (`rc4/thehub_tabs_followup.json`) await the reviewer's re-check.
 - The `manual/` scripts are for VoiceOver, NVDA, Voice Control, TalkBack and
   touch devices. `screen_reader` and `touch_devices` stay `BLOCKED` until
   results come back, and are then recorded per configuration.
@@ -462,6 +471,19 @@ python federation-audit/experience-program/scripts/rc4_pilot_compare.py \
   --before <out-<repository>.json before> --after <out-<repository>.json after> \
   --before-commit <sha> --after-commit <sha> \
   --out federation-audit/experience-program/rc4/<repository>_pilot.json
+```
+
+`coldstart` runs under the interpreter that runs it, so prepare that
+environment with compiled bytecode first. `uv pip install` does not compile
+unless told to, and an uncompiled environment adds its compile time to the
+first start, a cost that a pip install or a packaged application does not pay.
+`coldstart` warns, and records `uncompiled_site_modules_before_run_0`, when
+site-packages still holds uncompiled modules.
+
+```bash
+UV_COMPILE_BYTECODE=1 uv pip install <the application's requirements>
+# or, for an environment that already exists:
+python -m compileall -q "$(python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
 ```
 
 ```bash

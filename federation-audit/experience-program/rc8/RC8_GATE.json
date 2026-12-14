@@ -15,7 +15,7 @@
  "observations": {
   "claim_class": "COMPUTED from rc8/performance_baselines.json, at 1280 CSS pixels unless stated",
   "items": [
-   "First start of a never-run tree: aguayluz-pr 9383.2 ms and moneysweep-pr 9506.3 ms; every other application under 1600 ms. One observation each, not a distribution. first_start_diagnosis attributes it to reading libraries from this container's cold disk, not to the applications.",
+   "First start of a never-run tree: aguayluz-pr 9383.2 ms and moneysweep-pr 9506.3 ms; every other application under 1600 ms. One observation each, not a distribution. first_start_diagnosis attributes it to reading libraries from this container's cold disk, and bytecode_correction adds compiling the uncompiled site-packages of the environment the audit ran in; neither is the applications.",
    "Later starts on an empty workspace: every application between about 350 ms and 1060 ms at the median. aguayluz-pr is the slowest (about 1060 ms).",
    "JavaScript loaded up front (gzip): skywatcher-pr 582240 bytes and ovnis-pr 500160 bytes, each a single file holding the whole application; moneysweep-pr 259059 bytes. The other five are between about 90,000 and 136,000 bytes and load the rest later.",
    "aguayluz-pr transfers a median of about 10 MB per route and 29 MB on /map. Its built JavaScript is 0.8 MB gzip in total, so most of that is data fetched by the pages, not the build. Which requests carry it was not broken down.",
@@ -106,8 +106,8 @@
   }
  },
  "artifacts_sha256": {
-  "rc8/performance_baselines.json": "75db218d7b722a2d97f6e08e7d92432711879037e4c2e631ea407e6b0a76355d",
-  "scripts/rc8_baseline.py": "e85e65eae822dfe2ddd13ecfae967eea01656331cbe14eaff6984ace900329b9",
+  "rc8/performance_baselines.json": "50dfcd345098ae4e921ec66777eae7ae9b66c65c6af47eefeccfda98c13d4a2e",
+  "scripts/rc8_baseline.py": "56f2935d350bbb6dfeb14b126c72a90e6ce7c81dcc6ba1f7d35ce69d05c95b31",
   "scripts/runtime/startup_profile.py": "2782596bc71a70ab9d91e6c11cf726fcf3d4851f4913f9f8801352dc89c76335",
   "scripts/runtime/netlog/sitecustomize.py": "74d4ca9a466b84156d4961e7dac5000980ea5bb7bc73bf12df65a94b257d7f84"
  },
@@ -200,7 +200,8 @@
    },
    {
     "claim_class": "COMPUTED",
-    "finding": "moneysweep-pr, fresh export: 8660, 1429, 753 ms. With bytecode writing disabled: 874, 746, 822 ms. Precompiled: 693, 682, 704 ms. Compiling bytecode is not the cost (compiling the whole tree takes about 1.1 s)."
+    "finding": "moneysweep-pr, fresh export: 8660, 1429, 753 ms. With bytecode writing disabled: 874, 746, 822 ms. Precompiled: 693, 682, 704 ms. Compiling bytecode is not the cost (compiling the whole tree takes about 1.1 s).",
+    "corrected_by": "bytecode_correction"
    },
    {
     "claim_class": "COMPUTED",
@@ -224,7 +225,8 @@
    },
    {
     "claim_class": "INFERENCE",
-    "finding": "The first-start cost is reading libraries and files from a cold disk. It is paid once per machine start or long idle, not per checkout. On this container's virtual disk it is far larger than on a local SSD, where 221 MB reads in well under a second."
+    "finding": "The first-start cost is reading libraries and files from a cold disk. It is paid once per machine start or long idle, not per checkout. On this container's virtual disk it is far larger than on a local SSD, where 221 MB reads in well under a second.",
+    "corrected_by": "bytecode_correction"
    }
   ],
   "consequence": "The baseline's two first-start figures describe this container's cold disk, not the applications. Their first_start_ms comparison is UNRESOLVED until measured on real hardware.",
@@ -283,5 +285,36 @@
    "aguayluz-pr: routes over the CLS budget 2 -> 3 of 20.",
    "The observation that median layout shift was 0 for every application was an artifact of the rounding and is corrected."
   ]
+ },
+ "bytecode_correction": {
+  "claim_class": "COMPUTED",
+  "found_by": "cold-start profiling of aguayluz-pr and moneysweep-pr, 2026-12-09",
+  "what": "first_start_diagnosis said compiling bytecode was not the cost. Its evidence ran the conditions one after another on the same export (fresh 8660, 1429, 753 ms; bytecode writing disabled 874, 746, 822 ms; precompiled 693, 682, 704 ms), so each later condition started with the files the earlier ones had already read in memory. That comparison cannot separate compiling from reading a cold disk.",
+  "method": "scripts/rc8_baseline.py coldstart, one run per start, with the container's file cache dropped before every start and the two conditions alternated, five starts each, on fresh exports with built frontends. Uncompiled: site-packages as `uv pip install` leaves it, with no bytecode. Compiled: the same environment after `python -m compileall` on site-packages. The application trees were not compiled in either condition.",
+  "findings": [
+   {
+    "claim_class": "COMPUTED",
+    "finding": "moneysweep-pr: uncompiled 7549, 2943, 3801, 3009, 3085 ms (median 3085); compiled 1401, 1007, 1209, 1068, 1438 ms (median 1209). Compiling site-packages removed 1876 ms, 61% of the median first start."
+   },
+   {
+    "claim_class": "COMPUTED",
+    "finding": "aguayluz-pr: uncompiled 2231, 2153, 2594, 2683, 2553 ms (median 2553); compiled 1574, 1629, 1855, 1768, 1615 ms (median 1629). Compiling site-packages removed 924 ms, 36% of the median first start."
+   },
+   {
+    "claim_class": "COMPUTED",
+    "finding": "Before compiling, site-packages held 4384 (moneysweep-pr) and 1125 (aguayluz-pr) modules without bytecode; afterwards 0. An earlier profile of one cold start counted 699 and 287 bytecode files written into the environment."
+   },
+   {
+    "claim_class": "INFERENCE",
+    "finding": "Two costs add up in the audit's first starts: reading libraries from a cold disk (first_start_diagnosis) and compiling site-packages that were installed without bytecode. The second comes from how the audit's environment was installed, not from the applications: desktop/setup.py installs with pip, which compiles, and a packaged application ships compiled bytecode."
+   }
+  ],
+  "effect": [
+   "first_start_diagnosis keeps its findings as recorded; its 'not the cost' finding and its closing inference are marked corrected_by bytecode_correction.",
+   "scripts/rc8_baseline.py coldstart now counts site-packages modules without bytecode before it times anything, warns when there are any, and records the count as uncompiled_site_modules_before_run_0.",
+   "README.md says to prepare the environment with UV_COMPILE_BYTECODE=1, or compileall, before measuring.",
+   "The two first-start budget results stay UNRESOLVED: a cold disk still contributes, and real hardware was not measured."
+  ],
+  "not_tested": "Real hardware, macOS, a cold disk below the host's own cache, and a packaged application."
  }
 }

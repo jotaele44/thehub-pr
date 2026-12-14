@@ -10,6 +10,7 @@ import IdCode from "@/components/shared/IdCode";
 import { Radio } from "lucide-react";
 import { MODULES, REGIONS } from "@/lib/federation";
 import { GENERIC_STATUS, CONFIDENCE } from "@/lib/chips";
+import { useT } from "@/i18n/useT";
 
 const MODULE = MODULES.find((m) => m.name === "Centinelas-PR");
 const MATTER_STATUSES = ["New", "Reviewing", "Routed", "Officialized", "Dismissed"];
@@ -17,6 +18,7 @@ const ROUTE_TARGETS = ["MoneySweep-PR", "Spiderweb-PR", "AguaYLuz-PR", "Ovnis-PR
 const CENTINELAS_TABS = ["matters", "map", "sources"];
 
 export default function Centinelas() {
+  const { t } = useT();
   // The tab is URL state, so /centinelas?tab=sources deep-links the Monitor tab.
   const [params, setParams] = useSearchParams();
   const tab = CENTINELAS_TABS.includes(params.get("tab")) ? params.get("tab") : "matters";
@@ -26,24 +28,24 @@ export default function Centinelas() {
     setParams(next);
   };
   const matterFields = [
-    { key: "matter_id", label: "Matter ID", required: true },
-    { key: "title", label: "Title", required: true, full: true },
-    { key: "entity_type", label: "Type" },
-    { key: "municipality", label: "Municipality" },
-    { key: "region", label: "Region", type: "select", options: REGIONS },
-    { key: "routed_to", label: "Routed To", type: "select", options: ROUTE_TARGETS },
-    { key: "source_id", label: "Source ID" },
-    { key: "confidence", label: "Confidence", type: "select", options: ["Low", "Medium", "High"], required: true },
-    { key: "status", label: "Status", type: "select", options: MATTER_STATUSES, required: true },
-    { key: "summary", label: "Summary", type: "textarea" },
+    { key: "matter_id", label: t("workspace.centinelas.label.matter_id"), required: true },
+    { key: "title", label: t("field.title"), required: true, full: true },
+    { key: "entity_type", label: t("field.type") },
+    { key: "municipality", label: t("field.municipality") },
+    { key: "region", label: t("field.region"), type: "select", options: REGIONS },
+    { key: "routed_to", label: t("workspace.centinelas.label.routed_to"), type: "select", options: ROUTE_TARGETS },
+    { key: "source_id", label: t("field.source_id") },
+    { key: "confidence", label: t("field.confidence"), type: "select", options: ["Low", "Medium", "High"], required: true },
+    { key: "status", label: t("field.status"), type: "select", options: MATTER_STATUSES, required: true },
+    { key: "summary", label: t("field.summary"), type: "textarea" },
   ];
   const matterColumns = [
-    { key: "matter_id", label: "ID", render: (r) => <IdCode>{r.matter_id}</IdCode> },
-    { key: "title", label: "Title", render: (r) => <span className="font-medium">{r.title}</span> },
-    { key: "municipality", label: "Municipality" },
-    { key: "routed_to", label: "Routed To", render: (r) => <span className="text-muted-foreground">{r.routed_to}</span> },
-    { key: "confidence", label: "Confidence", render: (r) => <StatusChip map={CONFIDENCE} value={r.confidence} /> },
-    { key: "status", label: "Status", render: (r) => <StatusChip map={GENERIC_STATUS} value={r.status} /> },
+    { key: "matter_id", label: t("field.id"), render: (r) => <IdCode>{r.matter_id}</IdCode> },
+    { key: "title", label: t("field.title"), render: (r) => <span className="font-medium">{r.title}</span> },
+    { key: "municipality", label: t("field.municipality") },
+    { key: "routed_to", label: t("workspace.centinelas.label.routed_to"), render: (r) => <span className="text-muted-foreground">{r.routed_to}</span> },
+    { key: "confidence", label: t("field.confidence"), render: (r) => <StatusChip map={CONFIDENCE} value={r.confidence} /> },
+    { key: "status", label: t("field.status"), render: (r) => <StatusChip map={GENERIC_STATUS} value={r.status} /> },
   ];
 
   return (
@@ -51,17 +53,17 @@ export default function Centinelas() {
       <ModulePageHeader module={MODULE} icon={Radio} />
       <Tabs value={tab} onValueChange={selectTab}>
         <TabsList className="mb-4">
-          <TabsTrigger value="matters">Public Matters</TabsTrigger>
-          <TabsTrigger value="map">Map View</TabsTrigger>
-          <TabsTrigger value="sources">Monitor</TabsTrigger>
+          <TabsTrigger value="matters">{t("workspace.centinelas.tab.public_matters")}</TabsTrigger>
+          <TabsTrigger value="map">{t("workspace.tab.map")}</TabsTrigger>
+          <TabsTrigger value="sources">{t("workspace.tab.monitor")}</TabsTrigger>
         </TabsList>
         <TabsContent value="matters">
           <EntityLedger entityName="PublicMatters" fields={matterFields} columns={matterColumns}
             searchKeys={["title", "matter_id", "municipality"]}
-            filterDefs={[{ key: "status", label: "Status", options: MATTER_STATUSES }, { key: "confidence", label: "Confidence", options: ["Low", "Medium", "High"] }]}
-            addLabel="New Matter" emptyTitle="No public matters"
-            emptyDescription="Centinelas-PR public matters populate here after `hub ingest` loads its canonical export."
-            searchPlaceholder="Search matters…" />
+            filterDefs={[{ key: "status", label: t("field.status"), options: MATTER_STATUSES }, { key: "confidence", label: t("field.confidence"), options: ["Low", "Medium", "High"] }]}
+            addLabel={t("workspace.centinelas.new.matter")} editLabel={t("workspace.centinelas.edit.matter")} emptyTitle={t("workspace.centinelas.empty.public_matters")}
+            emptyDescription={t("workspace.centinelas.empty.public_matters_description")}
+            searchPlaceholder={t("workspace.centinelas.search.matters")} />
         </TabsContent>
         <TabsContent value="map">
           <ModuleMapTab

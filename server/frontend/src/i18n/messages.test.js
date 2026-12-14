@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { missingFederationMessages } from '@pr-federation/react';
-import { englishT, messages, navLabel } from '@/i18n';
+import { englishT, enumLabel, messages, navLabel } from '@/i18n';
 
 // Every source file except the catalogues and tests, as text.
 const sources = Object.entries(import.meta.glob('/src/**/*.{js,jsx}', { query: '?raw', import: 'default', eager: true }))
@@ -33,7 +33,10 @@ describe('Hub messages', () => {
   });
 
   it('has no key the application never looks up', () => {
-    const unused = keys.filter((key) => !sources.includes(`'${key}'`) && !sources.includes(`"${key}"`));
+    // A `value.<stored value>` key is reached through enumLabel, by the stored
+    // value; it is used when that value is written somewhere in the source.
+    const literal = (text) => sources.includes(`'${text}'`) || sources.includes(`"${text}"`);
+    const unused = keys.filter((key) => !literal(key.startsWith('value.') ? key.slice('value.'.length) : key));
     expect(unused).toEqual([]);
   });
 
@@ -41,6 +44,28 @@ describe('Hub messages', () => {
     const used = new Set([...sources.matchAll(/\b(?:t|navLabel)\(\s*['"]([\w.]+)['"]/g)].map((match) => match[1]));
     expect(used.size).toBeGreaterThan(40);
     expect([...used].filter((key) => !keys.includes(key))).toEqual([]);
+  });
+
+  it('shows a stored value in the language on screen and leaves unknown values as recorded', () => {
+    const spanish = (key) => messages['es-PR'][key];
+    expect(enumLabel(englishT, 'NotConnected')).toBe('NotConnected');
+    expect(enumLabel(spanish, 'NotConnected')).toBe('Sin conectar');
+    expect(enumLabel(spanish, 'Passed')).toBe('Aprobada');
+    // Ids, tiers and a producer's own terms have no entry and are not touched.
+    for (const value of ['T1', 'prog-001', 'ControlPlane', 'CANDIDATE', '', 0, false]) {
+      expect(enumLabel(spanish, value)).toBe(String(value));
+    }
+    expect(enumLabel(spanish, null)).toBe('');
+    expect(enumLabel(spanish, undefined)).toBe('');
+    // Object.prototype members are not vocabulary.
+    expect(enumLabel(spanish, 'toString')).toBe('toString');
+    expect(enumLabel(spanish, 'constructor')).toBe('constructor');
+  });
+
+  it('keeps the English of every stored value identical to the stored value', () => {
+    for (const key of keys.filter((k) => k.startsWith('value.'))) {
+      expect(messages.en[key], key).toBe(key.slice('value.'.length));
+    }
   });
 
   it('keeps proper names out of the Spanish translations of proper names', () => {

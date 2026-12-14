@@ -5,12 +5,14 @@ import {
 import { overlayGeometry } from '@/sky/exclusion/exclusionView';
 import { BLIND_SPOTS, PRINCIPLE, receiptFileName, receiptJson } from '@/sky/exclusion/reconstruction';
 import { runExclusion } from '@/sky/exclusion/runExclusion';
+import { createScrubber, offsetText } from '@/sky/exclusion/scrub';
 import { MAX_FILE_CHARACTERS } from '@/sky/exclusion/aircraftTracks';
 import { ALTITUDE_RINGS, CARDINALS, CHART_RADIUS } from '@/sky/skyChart';
 import AlignmentResult from './AlignmentResult';
 import { Field, Input, Mono, Select } from './fields';
 import { button, degrees, field, isoOf } from './format';
 import OtherSources, { sourceFieldId } from './OtherSources';
+import ScrubPanel from './ScrubPanel';
 
 // "Rule out the ordinary" (Phase 6, P6-C; TWIN-118, FDX-032..040): a reported sight line, checked against the Sun, Moon,
 // planets, bright stars, the three satellites the Sky workspace tracks, and aircraft tracks the person supplies, with the
@@ -41,13 +43,18 @@ function readFileText(file) {
   });
 }
 
-function Overlay({ geometry, observation, candidates }) {
+function Overlay({
+  geometry, observation, candidates, shownMs,
+}) {
   const { sightline, objects, below, unavailable, horizon } = geometry;
-  const label = `Sky at the reported instant, ${isoOf(observation.time)} UTC: north at the top, east at the left, zenith at the centre, horizon at the rim. `
-    + `The reported sight line is at azimuth ${degrees(sightline.centre.azimuth)}, elevation ${degrees(sightline.centre.elevation)}${sightline.belowHorizon ? ', which is below the horizon' : ''}. `
+  // At the reported instant this reads as it always did; at another instant of the window (the scrubber) it says which.
+  const shifted = shownMs !== observation.time.getTime();
+  const when = shifted ? `the instant shown, ${isoOf(new Date(shownMs))} UTC, ${offsetText(shownMs, observation)}` : `the reported instant, ${isoOf(observation.time)} UTC`;
+  const label = `Sky at ${when}: north at the top, east at the left, zenith at the centre, horizon at the rim. `
+    + `${shifted ? 'The sight line points' : 'The reported sight line is'} at azimuth ${degrees(sightline.centre.azimuth)}, elevation ${degrees(sightline.centre.elevation)}${sightline.belowHorizon ? ', which is below the horizon' : ''}. `
     + `${objects.length} objects are above the horizon; ${candidates.length === 0 ? 'none is a candidate for the sight line' : (candidates.length === 1 ? 'one is a candidate for the sight line' : `${candidates.length} are candidates for the sight line`)}.`;
   return (
-    <div data-exclusion-chart>
+    <div data-exclusion-chart data-exclusion-shown={new Date(shownMs).toISOString()}>
       <svg viewBox="-125 -125 250 250" role="img" aria-label={label} className="mx-auto h-auto w-full max-w-[26rem] text-foreground">
         <circle r={CHART_RADIUS} fill="none" stroke="currentColor" strokeWidth="1.5" />
         {ALTITUDE_RINGS.map((ring) => <circle key={ring.altitude} r={ring.radius} fill="none" stroke="currentColor" strokeWidth="0.5" strokeDasharray="2 3" opacity="0.6" />)}
@@ -78,7 +85,9 @@ function Overlay({ geometry, observation, candidates }) {
       <p className="mt-2 text-xs text-muted-foreground" data-exclusion-chart-key>
         Four ticks mark the centre of the reported sight line, and the dashed outline is its {sightline.kind === 'frustum' ? 'field of view' : 'tolerance'} (too small to see for a narrow one){sightline.trackD ? '; the dotted line is where it moved' : ''}. A ring marks a candidate; only candidates and the nearest Sun, Moon, planets, satellites and aircraft are named.
         {horizon ? ` Shaded band: ground that rises above the horizontal (bare earth; ${horizon.peak && horizon.peak.elevation > 0 ? `the highest is ${degrees(horizon.peak.elevation)} at azimuth ${degrees(horizon.peak.azimuth)}` : 'there is none here: the terrain horizon is at or below the horizontal in every direction that has data'}).${horizon.noDataRays ? ` Dotted arc outside the rim: ${horizon.noDataRays} of ${horizon.rays} directions where the terrain has no data, which is unknown, not clear.` : ''}` : ''}
-        Dot: Sun, Moon, planet or star. Square: satellite. Triangle: aircraft. Positions are at the reported instant{observation.motion ? ' (the start of the movement)' : ''}.
+        {' '}Dot: Sun, Moon, planet or star. Square: satellite. Triangle: aircraft. {shifted
+          ? `Positions are at the instant shown (${offsetText(shownMs, observation)}); the outline is where the sight line points at that instant.`
+          : `Positions are at the reported instant${observation.motion ? ' (the start of the movement)' : ''}.`}
       </p>
       <p data-exclusion-below className="mt-1 text-xs text-muted-foreground">
         Below the horizon, not drawn: {below.length ? `${below.length} objects (${below.slice(0, 8).map((b) => b.name).join(', ')}${below.length > 8 ? ', …' : ''})` : 'none'}.
@@ -88,7 +97,7 @@ function Overlay({ geometry, observation, candidates }) {
   );
 }
 
-function Candidates({ receipt }) {
+function Candidates({ receipt, onShow = null, shownMs = null }) {
   if (!receipt.candidates.length) return <p data-testid="no-candidates">No candidate was found among the sets that were checked.</p>;
   return (
     <div className="overflow-x-auto">
@@ -109,7 +118,17 @@ function Candidates({ receipt }) {
             <tr key={`${c.category}-${c.id ?? c.name}`} data-candidate={c.name} className="border-b border-border align-top">
               <th scope="row" className="py-1 pr-2 text-left font-semibold">{c.name}<br /><span className="font-normal text-muted-foreground">{c.kind}</span></th>
               <td className="py-1 pr-2" data-testid="candidate-basis">{c.basis}</td>
-              <td className="py-1 pr-2">{c.minSeparationDegrees.toFixed(3)}° at {String(c.closestAt).slice(11, 19)} UTC</td>
+              <td className="py-1 pr-2">
+                {c.minSeparationDegrees.toFixed(3)}° at {String(c.closestAt).slice(11, 19)} UTC
+                {onShow ? (
+                  <>
+                    <br />
+                    <button type="button" className={`${button} mt-1`} aria-pressed={shownMs === Math.round(Date.parse(c.closestAt))} onClick={() => onShow(Date.parse(c.closestAt))}>
+                      Show at closest approach<span className="sr-only">: {c.name}</span>
+                    </button>
+                  </>
+                ) : null}
+              </td>
               <td className="py-1 pr-2">{c.firstInside ? <>{String(c.firstInside).slice(11, 23)} to {String(c.lastInside).slice(11, 23)} UTC</> : '—'}</td>
               <td className="py-1 pr-2">{c.terrain}</td>
               <td className="py-1">{c.note}{c.category === 'satellite' ? <> {c.visibleCandidate ? 'Lit by the Sun and the sky is dark: a visible-pass candidate (geometry only).' : 'Not a visible-pass candidate (not lit, or the sky is not dark).'}</> : null}</td>
@@ -155,7 +174,16 @@ function Tracks({ aircraft }) {
 }
 
 function Result({ run, onDownload }) {
-  const { receipt, observation, reconstruction } = run;
+  const { receipt, observation, reconstruction: reported } = run;
+  // The scrubber moves the chart through the observation window and nothing else: the receipt and its candidates are of the whole window.
+  const scrubber = useMemo(
+    () => createScrubber(observation, run.skyInputs ?? {}, { extraInstants: receipt.candidates.map((c) => Date.parse(c.closestAt)) }),
+    [observation, run.skyInputs, receipt],
+  );
+  const [index, setIndex] = useState(scrubber.reportedIndex);
+  const [playing, setPlaying] = useState(false);
+  const shownMs = scrubber.instants[index];
+  const reconstruction = index === scrubber.reportedIndex ? reported : scrubber.at(shownMs);
   const geometry = useMemo(() => overlayGeometry(observation, reconstruction, receipt.candidates, run.horizon), [observation, reconstruction, receipt, run.horizon]);
   const { conclusion } = receipt;
   return (
@@ -169,7 +197,7 @@ function Result({ run, onDownload }) {
           {receipt.certification.meaning}
         </p>
       </div>
-      <Candidates receipt={receipt} />
+      <Candidates receipt={receipt} shownMs={shownMs} onShow={(ms) => { setPlaying(false); setIndex(scrubber.nearestIndex(ms)); }} />
       {receipt.possibleWithinUncertainty.length ? (
         <div data-exclusion-possible className="rounded-md border border-border p-2 text-xs">
           <p className="font-semibold">Outside the sight line, but could be inside it given the position uncertainty declared (not counted as candidates)</p>
@@ -178,7 +206,8 @@ function Result({ run, onDownload }) {
       ) : null}
       <Tracks aircraft={run.aircraft} />
       {run.alignment ? <AlignmentResult alignment={run.alignment} coverage={run.alignmentCoverage} window={observation.window} /> : null}
-      <Overlay geometry={geometry} observation={observation} candidates={receipt.candidates} />
+      <ScrubPanel scrubber={scrubber} observation={observation} reconstruction={reconstruction} index={index} onIndex={setIndex} playing={playing} onPlaying={setPlaying} />
+      <Overlay geometry={geometry} observation={observation} candidates={receipt.candidates} shownMs={shownMs} />
       <div data-exclusion-not-checked className="space-y-1 text-sm">
         <h5 className="font-semibold">Not checked, or only partly</h5>
         {receipt.notChecked.length ? (
@@ -214,7 +243,11 @@ export default function ExclusionPanel({ observer, instant, satelliteData }) {
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState(null);
   const [run, setRun] = useState(null);
+  const [runKey, setRunKey] = useState(0); // a new result starts its scrubber again at the reported time
   const formRef = useRef(null);
+  // A run can finish after the form was cleared or another run was started (the terrain read is a network call). Each run takes a number;
+  // clearing or starting another run moves the counter on, and a run whose number is no longer current is dropped.
+  const runId = useRef(0);
 
   const set = (key) => (event) => setDraft((previous) => ({ ...previous, [key]: event.target.type === 'checkbox' ? event.target.checked : event.target.value }));
   const setDecl = (key) => (event) => setDeclaration((previous) => ({ ...previous, [key]: event.target.value }));
@@ -237,6 +270,7 @@ export default function ExclusionPanel({ observer, instant, satelliteData }) {
 
   const onRun = async (event) => {
     event.preventDefault();
+    const mine = ++runId.current;
     setStatus('running');
     setError(null);
     try {
@@ -247,6 +281,7 @@ export default function ExclusionPanel({ observer, instant, satelliteData }) {
         terrain,
         sourceDrafts: sources,
       });
+      if (mine !== runId.current) return;
       if (!result.ok) {
         setError({ field: result.field, message: result.message });
         setRun(null);
@@ -256,8 +291,10 @@ export default function ExclusionPanel({ observer, instant, satelliteData }) {
         return;
       }
       setRun(result);
+      setRunKey((k) => k + 1);
       setStatus('done');
     } catch (e) {
+      if (mine !== runId.current) return;
       setError({ field: null, message: `The check could not be completed: ${e.message}` });
       setRun(null);
       setStatus('idle');
@@ -277,6 +314,7 @@ export default function ExclusionPanel({ observer, instant, satelliteData }) {
   };
 
   const clear = () => {
+    runId.current += 1;
     setDraft(EMPTY_OBSERVATION_DRAFT);
     setDeclaration(EMPTY_DECLARATION_DRAFT);
     setTerrain({ enabled: false, draft: DEFAULT_TERRAIN_DRAFT });
@@ -396,7 +434,7 @@ export default function ExclusionPanel({ observer, instant, satelliteData }) {
           <button type="button" className={button} onClick={clear}>Clear everything</button>
         </div>
       </form>
-      {run ? <Result run={run} onDownload={download} /> : null}
+      {run ? <Result key={runKey} run={run} onDownload={download} /> : null}
     </section>
   );
 }

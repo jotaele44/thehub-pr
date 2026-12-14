@@ -10,33 +10,35 @@ import IdCode from "@/components/shared/IdCode";
 import { Button } from "@/components/ui/button";
 import { FolderKanban, Plus } from "lucide-react";
 import { PROGRAM_STATUS, GITHUB_STATUS, FEDERATION_STATUS, SENSITIVITY } from "@/lib/chips";
+import { useT } from "@/i18n/useT";
 
 const DOMAINS = ["ControlPlane", "NetworkGraph", "UAP", "Infrastructure", "Contracts", "Airspace"];
 const STATUSES = ["Planned", "Active", "Paused", "Archived"];
-
-const FIELDS = [
-  { key: "program_id", label: "Program ID", required: true, placeholder: "prog-001" },
-  { key: "name", label: "Name", required: true },
-  { key: "old_name", label: "Legacy Name" },
-  { key: "repo_name", label: "Repo Name" },
-  { key: "domain", label: "Domain", type: "select", options: DOMAINS, required: true },
-  { key: "status", label: "Status", type: "select", options: STATUSES, required: true },
-  { key: "owner", label: "Owner" },
-  { key: "lead_vector", label: "Lead Vector" },
-  { key: "github_sync_status", label: "GitHub Sync", type: "select", options: ["NotConnected", "Blocked", "Ready", "Connected"], required: true },
-  { key: "federation_status", label: "Federation Status", type: "select", options: ["Draft", "Reviewing", "Stable", "NeedsRevision"], required: true },
-  { key: "sensitivity_default", label: "Default Sensitivity", type: "select", options: ["Public", "Internal", "Restricted"], required: true },
-  { key: "description", label: "Description", type: "textarea" },
-];
 
 export default function Programs() {
   const { rows, create, update, saving } = useEntityData("Programs", "program_id");
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
+  const { t } = useT();
+
+  const FIELDS = [
+    { key: "program_id", label: t("programs.field.program_id"), required: true, placeholder: "prog-001" },
+    { key: "name", label: t("field.name"), required: true },
+    { key: "old_name", label: t("programs.field.old_name") },
+    { key: "repo_name", label: t("programs.field.repo_name") },
+    { key: "domain", label: t("field.domain"), type: "select", options: DOMAINS, required: true },
+    { key: "status", label: t("field.status"), type: "select", options: STATUSES, required: true },
+    { key: "owner", label: t("field.owner") },
+    { key: "lead_vector", label: t("programs.field.lead_vector") },
+    { key: "github_sync_status", label: t("programs.field.github_sync"), type: "select", options: ["NotConnected", "Blocked", "Ready", "Connected"], required: true },
+    { key: "federation_status", label: t("programs.field.federation_status"), type: "select", options: ["Draft", "Reviewing", "Stable", "NeedsRevision"], required: true },
+    { key: "sensitivity_default", label: t("programs.field.sensitivity_default"), type: "select", options: ["Public", "Internal", "Restricted"], required: true },
+    { key: "description", label: t("field.description"), type: "textarea" },
+  ];
 
   const { filtered, filterBarProps } = useTableFilter(rows, ["name", "program_id", "owner", "old_name"], [
-    { key: "domain", label: "Domain", options: DOMAINS },
-    { key: "status", label: "Status", options: STATUSES },
+    { key: "domain", label: t("field.domain"), options: DOMAINS },
+    { key: "status", label: t("field.status"), options: STATUSES },
   ]);
 
   const openNew = () => { setEditing(null); setOpen(true); };
@@ -48,26 +50,26 @@ export default function Programs() {
   };
 
   const columns = [
-    { key: "program_id", label: "ID", render: (r) => <IdCode>{r.program_id}</IdCode> },
-    { key: "name", label: "Name", render: (r) => <span className="font-medium">{r.name}</span> },
-    { key: "domain", label: "Domain", render: (r) => <span className="text-muted-foreground">{r.domain}</span> },
-    { key: "status", label: "Status", render: (r) => <StatusChip map={PROGRAM_STATUS} value={r.status} /> },
-    { key: "federation_status", label: "Federation", render: (r) => <StatusChip map={FEDERATION_STATUS} value={r.federation_status} /> },
-    { key: "github_sync_status", label: "GitHub", render: (r) => <StatusChip map={GITHUB_STATUS} value={r.github_sync_status} /> },
-    { key: "sensitivity_default", label: "Sensitivity", render: (r) => <StatusChip map={SENSITIVITY} value={r.sensitivity_default} /> },
+    { key: "program_id", label: t("field.id"), render: (r) => <IdCode>{r.program_id}</IdCode> },
+    { key: "name", label: t("field.name"), render: (r) => <span className="font-medium">{r.name}</span> },
+    { key: "domain", label: t("field.domain"), render: (r) => <span className="text-muted-foreground">{r.domain}</span> },
+    { key: "status", label: t("field.status"), render: (r) => <StatusChip map={PROGRAM_STATUS} value={r.status} /> },
+    { key: "federation_status", label: t("programs.column.federation"), render: (r) => <StatusChip map={FEDERATION_STATUS} value={r.federation_status} /> },
+    { key: "github_sync_status", label: t("programs.column.github"), render: (r) => <StatusChip map={GITHUB_STATUS} value={r.github_sync_status} /> },
+    { key: "sensitivity_default", label: t("field.sensitivity"), render: (r) => <StatusChip map={SENSITIVITY} value={r.sensitivity_default} /> },
   ];
 
   return (
     <div>
       <PageHeader
         icon={FolderKanban}
-        title="Programs"
-        description="Federation program registry — each module and shared service tracked with standardized identity, status, and gated sync state."
-        actions={<Button onClick={openNew}><Plus className="h-4 w-4 mr-2" />New Program</Button>}
+        title={t("programs.title")}
+        description={t("programs.description")}
+        actions={<Button onClick={openNew}><Plus className="h-4 w-4 mr-2" />{t("programs.new")}</Button>}
       />
-      <FilterBar {...filterBarProps} searchPlaceholder="Search programs…" />
-      <SearchableTable columns={columns} rows={filtered} onRowClick={openEdit} emptyTitle="No programs" emptyDescription="Create your first federation program to begin." initialSort={{ key: "program_id", dir: "asc" }} />
-      <RecordSheet open={open} onOpenChange={setOpen} title={editing ? "Edit Program" : "New Program"} fields={FIELDS} initial={editing} onSave={handleSave} saving={saving} />
+      <FilterBar {...filterBarProps} searchPlaceholder={t("programs.search")} />
+      <SearchableTable columns={columns} rows={filtered} onRowClick={openEdit} emptyTitle={t("programs.empty_title")} emptyDescription={t("programs.empty_description")} initialSort={{ key: "program_id", dir: "asc" }} />
+      <RecordSheet open={open} onOpenChange={setOpen} title={editing ? t("programs.edit") : t("programs.new")} fields={FIELDS} initial={editing} onSave={handleSave} saving={saving} />
     </div>
   );
 }

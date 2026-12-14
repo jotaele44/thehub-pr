@@ -56,7 +56,9 @@ removed or changed. Tokens stay at 2.0.0. One behaviour is corrected:
   touch-target minimum by the shell stylesheet.
 
 - Language (`docs/FEDERATION_GUI_STANDARD.md` §14), exported as unfrozen:
-  `FederationLocaleProvider`, `useFederationLocale`, `useFederationShellLabels`
+  `FederationLocaleProvider`, `useFederationLocale`,
+  `useFederationLocaleOptional` (null outside a provider, for leaf components),
+  `useFederationShellLabels`
   and `FederationLocaleToggle`, with `resolveFederationLocale`,
   `createFederationTranslator`, `missingFederationMessages` and the constants
   `FEDERATION_LOCALES`, `FEDERATION_DEFAULT_LOCALES`,

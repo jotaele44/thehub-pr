@@ -101,7 +101,7 @@
   "cross-engine/engine_matrix.json": "e143f994b264e9067b19a71a1f841a6e9a9989d1039fa5642c4d7bf568b39ec6",
   "cross-engine/commits.json": "5641ee58a720b7eacc3024b9eae0adc6e5135a4f240269589d23631b59f5b0f2",
   "cross-engine/routes.json": "0ebb124808e053c987aa990c5f88038d17f74d1cb46d7f82da3e87de8a166d32",
-  "qa/INDEPENDENT_REVIEW_PACKET.md": "1b867ac084cbc81dc181ea9ea8c25190d8e83ddd090ddd0cf380b51b0ae75f25",
+  "qa/INDEPENDENT_REVIEW_PACKET.md": "62d49844b600551cfd490c0dad0bfdb4b678adef11d164e7e009163b750e8cfa",
   "qa/macos_observations.json": "e5c05bb3abdab31641f9dea9eca17fccae0ad478697806e91c79120a0aea009b",
   "qa/MACOS_CHECKLIST.md": "752b218c589e18a870c5f6c8b78ca9132d7faf9086d0fd34993bcba262a2a9fb",
   "qa/manual/README.md": "6480eddd38e3dd0d63bfa2363c89bc6088638c20bd35086969d697edd34c223f",
@@ -117,10 +117,12 @@
   "cross-engine/recheck_20261124.json": "9b60da17eab48e8d76c34031c492ca8a4435b85c234358646d72049d9c002367",
   "cross-engine/recheck_20261124_commits.json": "cf33972f9639d64f0d7d0603722343952ab2bb4b32ae0413fb824de56afdb45d",
   "qa/independent_review_20261201.json": "2cfb99b9ae73224363b7ae96e28fa0f770d7dfd77f9f7ec5b07202491a5faabe",
-  "rc4/thehub_tabs_fix.json": "c9cf4f52f0beb14b2f19ec5b47ef94b07f96c1fdf5b6ca395c1260b7ae56c328"
+  "rc4/thehub_tabs_fix.json": "c9cf4f52f0beb14b2f19ec5b47ef94b07f96c1fdf5b6ca395c1260b7ae56c328",
+  "qa/independent_review_20261209_item6.json": "7ee0528fe700a1755b37f45e5bd0a7b272ef3f0ce8af55743564c1e1040f53b8",
+  "rc4/thehub_tabs_followup.json": "14429970a32035026e5da625bf49f8aaee701dd32b961d3798970eefa6b6706d"
  },
  "certification": "WITHHELD",
- "why_not_pass": "All eight applications are scanned in Chromium by the author and seven of them fixed. Pages and views were loaded or opened, not operated; no keyboard walk-through, screen reader or touch device was used; Firefox and WebKit were run against all eight applications; the engine-specific failures found in two were fixed and re-checked (cross_engine); surfaces that depend on live external data were seen only when that data happened to load; skywatcher-pr#375, aguayluz-pr#420, moneysweep-pr#719, ovnis-pr#204 and spiderweb-pr#473 are merged; centinelas-pr#198 and this pull request are not; the designated review (qa/independent_review_20261201.json) accepted two applications, accepted two with changes and rejected the Hub frontend over a tab bar defect, for which a fix is in draft thehub-pr#495, not yet merged or re-reviewed.",
+ "why_not_pass": "All eight applications are scanned in Chromium by the author and seven of them fixed. Pages and views were loaded or opened, not operated; no keyboard walk-through, screen reader or touch device was used; Firefox and WebKit were run against all eight applications; the engine-specific failures found in two were fixed and re-checked (cross_engine); surfaces that depend on live external data were seen only when that data happened to load; skywatcher-pr#375, aguayluz-pr#420, moneysweep-pr#719, ovnis-pr#204 and spiderweb-pr#473 are merged; centinelas-pr#198 and this pull request are not; the designated review (qa/independent_review_20261201.json) accepted two applications, accepted two with changes and rejected the Hub frontend over a tab bar defect; the fix (thehub-pr#495) was re-reviewed on 2026-12-09 and accepted with changes, which are made but not yet re-checked.",
  "pilot": {
   "repository": "skywatcher-pr",
   "pull_request": "https://github.com/jotaele44/skywatcher-pr/pull/375",
@@ -521,12 +523,32 @@
      "scope": "centinelas-pr#198"
     },
     "6": {
-     "state": "FAIL",
-     "verdict": "REJECT",
-     "scope": "thehub-pr#435 server/frontend/ (RC4)",
+     "state": "OPEN",
+     "verdict": "ACCEPT WITH CHANGES",
+     "scope": "thehub-pr server/frontend/ tab bar (RC4)",
+     "history": [
+      {
+       "date": "2026-12-01",
+       "verdict": "REJECT",
+       "head": "thehub-pr@6f1c7ee",
+       "evidence": "qa/independent_review_20261201.json"
+      },
+      {
+       "date": "2026-12-09",
+       "verdict": "ACCEPT WITH CHANGES",
+       "head": "thehub-pr@57f5429 (merge of thehub-pr#495)",
+       "evidence": "qa/independent_review_20261209_item6.json"
+      }
+     ],
+     "rereview": {
+      "claim_class": "FACT",
+      "evidence": "qa/independent_review_20261209_item6.json",
+      "reviewer": "Claude review agent (one fresh agent with no prior session context); designated by the repository owner on 2026-12-01; not a human review",
+      "result": "Both required_before_pass entries met, measured by the reviewer in Chromium 157, WebKit 26.6 and Firefox 155. One major finding introduced by the fix: after a resize or a label change, the focused tab's re-scroll also scrolled the page back to the bar. One minor: full-width wrapping bars lost their centring."
+     },
      "fix": {
       "claim_class": "FACT",
-      "pull_request": "thehub-pr#495 (draft, not merged)",
+      "pull_request": "thehub-pr#495 (merged as 57f5429)",
       "commit": "c0aa8cbfda62c544be3d9454d338380365ffd7b8",
       "what": "TabsList starts its tabs at the left edge (justify-start), uses min-h-9 instead of h-9, fades an edge that hides tabs, and keeps the focused tab in view, including after a late layout change in WebKit. Answers both entries of required_before_pass for item 6."
      },
@@ -536,10 +558,22 @@
       "by": "the author, not the reviewer",
       "result": "150 tab bars on the ten pages that use TabsList, in Chromium 157, Firefox 155 and WebKit 26.6 at 320-1280 px, 29 of them overflowing. main 9092f70: 29 with problems, 27 with the first tab out of reach. c0aa8cb: 0. No tab text under a visible scrollbar in WebKit or Chromium; no critical or serious axe rule on /crossover and /ovnis."
      },
-     "next_step": "Merge thehub-pr#495 (the owner's decision), then have the reviewer re-check item 6 at the merged head. The state stays FAIL until that re-check."
+     "followup": {
+      "claim_class": "FACT",
+      "commit": "41300b3 (this pull request, not merged)",
+      "what": "The tab bar's re-scroll changes only the list's own scrollLeft (revealInList), never the page; Spiderweb, Skywatcher, AguaYLuz and MoneySweep pass justify-center again; tests cover the page-scroll side effect."
+     },
+     "followup_verification": {
+      "claim_class": "COMPUTED",
+      "evidence": "rc4/thehub_tabs_followup.json",
+      "by": "the author, not the reviewer",
+      "result": "Page no longer moves to the bar on a resize or label change in 3 engines at 375 and 1280 px; the four wrapping bars are centred at their pre-#495 offsets; the reviewer's own harness, rerun unchanged, finds 0 problems in 30 runs."
+     },
+     "next_step": "Merge this pull request (the owner's decision), then have the reviewer re-check the two findings at the merged head. Item 6 stays OPEN until then."
     }
    },
-   "next_step": "Items 1, 2, 3: make the changes listed under required_before_pass and have the reviewer re-check. Item 6: a fix is in thehub-pr#495 (draft); once merged, re-review. A human review is still recommended."
+   "next_step": "Items 1, 2, 3: make the changes listed under required_before_pass and have the reviewer re-check. Item 6: accepted with changes on 2026-12-09; the changes are in this pull request; once merged, the reviewer re-checks them. A human review is still recommended.",
+   "evidence_rereview": "qa/independent_review_20261209_item6.json"
   },
   "screen_reader": {
    "state": "BLOCKED",

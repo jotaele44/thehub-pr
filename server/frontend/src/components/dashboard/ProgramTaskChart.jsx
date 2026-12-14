@@ -3,12 +3,14 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, Cart
 import { useEntityData } from "@/hooks/useEntityData";
 import { TASK_PROGRAM_ORDER, normalizeTaskStatus } from "@/lib/task-utils";
 import { BarChart3 } from "lucide-react";
+import { useT } from "@/i18n/useT";
 
+// `label` is a message key.
 // Per-program task completion breakdown: Active (Backlog/Ready/Blocked), In Progress (InProgress/Review), Done.
 const SERIES = [
-  { key: "active", label: "Active", color: "var(--chart-1)" },
-  { key: "inProgress", label: "In Progress", color: "var(--chart-3)" },
-  { key: "done", label: "Completed", color: "var(--chart-2)" },
+  { key: "active", label: "dashboard.tasks_chart.active", color: "var(--chart-1)" },
+  { key: "inProgress", label: "dashboard.tasks_chart.in_progress", color: "var(--chart-3)" },
+  { key: "done", label: "dashboard.tasks_chart.completed", color: "var(--chart-2)" },
 ];
 
 function bucketOf(status) {
@@ -20,6 +22,7 @@ function bucketOf(status) {
 }
 
 export default function ProgramTaskChart() {
+  const { t } = useT();
   const { rows: tasks, isLoading } = useEntityData("FederationTasks");
 
   const data = useMemo(() => {
@@ -41,17 +44,17 @@ export default function ProgramTaskChart() {
     <div className="rounded-xl border border-border bg-card p-5">
       <div className="flex items-center gap-2 mb-1">
         <BarChart3 className="h-4 w-4 text-status-info-fg" />
-        <h3 className="text-sm font-semibold">Task Completion by Module</h3>
+        <h3 className="text-sm font-semibold">{t("dashboard.tasks_chart.title")}</h3>
       </div>
       <p className="text-xs text-muted-foreground mb-4">
-        Active, in-progress, and completed task counts per research program. Completion % shown on hover.
+        {t("dashboard.tasks_chart.description")}
       </p>
 
       {isLoading ? (
-        <div className="h-64 flex items-center justify-center text-xs text-muted-foreground">Loading…</div>
+        <div className="h-64 flex items-center justify-center text-xs text-muted-foreground">{t("shared.loading")}</div>
       ) : !hasData ? (
         <div className="h-64 flex items-center justify-center text-xs text-muted-foreground">
-          No tasks assigned to programs yet.
+          {t("dashboard.tasks_chart.empty")}
         </div>
       ) : (
         <ResponsiveContainer width="100%" height={280}>
@@ -64,13 +67,13 @@ export default function ProgramTaskChart() {
               contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }}
               labelStyle={{ color: "var(--foreground)" }}
               formatter={(value, name, item) => {
-                if (name === "Completed") return [`${value} (${item.payload.pct}%)`, name];
+                if (item.dataKey === "done") return [`${value} (${item.payload.pct}%)`, name];
                 return [value, name];
               }}
             />
             <Legend wrapperStyle={{ fontSize: 11 }} />
             {SERIES.map((s) => (
-              <Bar key={s.key} dataKey={s.key} name={s.label} stackId="a" fill={s.color} radius={s.key === "done" ? [4, 4, 0, 0] : 0} />
+              <Bar key={s.key} dataKey={s.key} name={t(s.label)} stackId="a" fill={s.color} radius={s.key === "done" ? [4, 4, 0, 0] : 0} />
             ))}
           </BarChart>
         </ResponsiveContainer>
