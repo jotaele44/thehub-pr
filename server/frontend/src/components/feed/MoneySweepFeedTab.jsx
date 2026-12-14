@@ -15,8 +15,9 @@ import { RefreshCw, FileStack, DollarSign, UserPlus, AlertTriangle, ExternalLink
 import { promoteFeedItem } from "@/lib/promote-feed";
 import { requireReviewerEmail } from "@/lib/reviewerIdentity";
 import { toast } from "@/components/ui/use-toast";
+import { useT } from "@/i18n/useT";
+import { formatCurrency, formatDateTime } from "@/lib/format";
 
-const fmtMoney = (n) => (n || n === 0) ? `$${Number(n).toLocaleString()}` : "—";
 const SYNC = {
   New: "bg-status-info/15 text-status-info-fg border-status-info/30",
   Verified: "bg-status-success/15 text-status-success-fg border-status-success/30",
@@ -27,6 +28,8 @@ const SYNC = {
 
 export default function MoneySweepFeedTab() {
   const { isLoading, items, sources, staging, lastRefresh, isFetching, isError, dataUpdatedAt, intervalMs, staleAfterMs, sourceFreshness, updateItem, saving } = useLiveFeed("MoneySweep-PR");
+  const { t, locale } = useT();
+  const fmtMoney = (n) => formatCurrency(n, locale, "USD", { minimumFractionDigits: 0, maximumFractionDigits: 2 }) || "—";
   const [refetching, setRefetching] = useState(false);
   const qc = useQueryClient();
 
@@ -40,13 +43,13 @@ export default function MoneySweepFeedTab() {
     try {
       const res = await federation.functions.invoke("refetchUSASpending", { source_id: "usaspending-pr", limit: 25 });
       const d = res.data || {};
-      if (d.error) toast({ title: `Refetch failed: ${d.error}`, variant: "destructive" });
-      else toast({ title: `Fetched ${d.items_fetched} · ${d.items_new} new` });
+      if (d.error) toast({ title: t("feed.ms.toast.refetch_failed", { error: d.error }), variant: "destructive" });
+      else toast({ title: t("feed.ms.toast.fetched", { fetched: d.items_fetched, fresh: d.items_new }) });
       qc.invalidateQueries({ queryKey: ["entity", "LiveFeedItems"] });
       qc.invalidateQueries({ queryKey: ["entity", "LiveFeedSources"] });
       qc.invalidateQueries({ queryKey: ["entity", "LiveFeedRuns"] });
     } catch (e) {
-      toast({ title: `Refetch error: ${e.message}`, variant: "destructive" });
+      toast({ title: t("feed.ms.toast.refetch_error", { error: e.message }), variant: "destructive" });
     }
     setRefetching(false);
   };
@@ -56,22 +59,22 @@ export default function MoneySweepFeedTab() {
       if (sync_status === "Promoted") {
         const recordId = await promoteFeedItem(item);
         await updateItem({ id: item.id, data: { sync_status, promoted_record_id: recordId } });
-        toast({ title: `Promoted to Contract ${recordId}` });
+        toast({ title: t("feed.ms.toast.promoted", { id: recordId }) });
         qc.invalidateQueries({ queryKey: ["entity", "Contracts"] });
         qc.invalidateQueries({ queryKey: ["entity", "Vendors"] });
       } else if (sync_status === "Verified") {
         const reviewer = await requireReviewerEmail();
         await updateItem({ id: item.id, data: { sync_status, verified_by: reviewer, verified_at: new Date().toISOString() } });
-        toast({ title: "Verified — ready to promote" });
+        toast({ title: t("feed.toast.verified") });
       } else {
         await updateItem({ id: item.id, data: { sync_status } });
       }
     } catch (e) {
       const promotion = sync_status === "Promoted";
       toast({
-        title: promotion ? "Promotion could not be completed" : "Status update failed",
+        title: promotion ? t("feed.toast.promotion_failed") : t("feed.toast.status_failed"),
         description: promotion
-          ? `${e.message}. Retrying is safe; an existing matching contract will be reused.`
+          ? t("feed.ms.toast.retry", { message: e.message })
           : e.message,
         variant: "destructive",
       });
@@ -84,43 +87,43 @@ export default function MoneySweepFeedTab() {
         <div className="flex items-center gap-4 flex-wrap">
           <LiveIndicator dataUpdatedAt={dataUpdatedAt} isFetching={isFetching} isError={isError} intervalMs={intervalMs} staleAfterMs={staleAfterMs} />
           <span className="text-xs text-muted-foreground">
-            {lastRefresh ? `Last fetch run: ${new Date(lastRefresh).toLocaleString()}` : "No refresh runs yet"}
+            {lastRefresh ? t("feed.ms.last_run", { when: formatDateTime(lastRefresh, locale) }) : t("feed.ms.no_runs")}
           </span>
         </div>
         <Button size="sm" onClick={refetch} disabled={refetching}>
-          <RefreshCw className={`h-4 w-4 mr-2 ${refetching ? "animate-spin" : ""}`} /> Refetch USAspending
+          <RefreshCw className={`h-4 w-4 mr-2 ${refetching ? "animate-spin" : ""}`} /> {t("feed.ms.refetch")}
         </Button>
       </div>
 
       <FeedKpiCards cards={[
-        { label: "New Awards", value: newCount, icon: FileStack },
-        { label: "Total Value", value: fmtMoney(totalValue), icon: DollarSign, accent: "text-status-success-fg" },
-        { label: "Vendors", value: vendors, icon: UserPlus },
-        { label: "Needs Review", value: needsReview, icon: AlertTriangle, alert: needsReview > 0 },
+        { label: t("feed.ms.kpi.new_awards"), value: newCount, icon: FileStack },
+        { label: t("feed.ms.kpi.total_value"), value: fmtMoney(totalValue), icon: DollarSign, accent: "text-status-success-fg" },
+        { label: t("feed.ms.kpi.vendors"), value: vendors, icon: UserPlus },
+        { label: t("feed.kpi.needs_review"), value: needsReview, icon: AlertTriangle, alert: needsReview > 0 },
       ]} />
 
       <Tabs defaultValue="feed">
         <TabsList className="mb-4">
-          <TabsTrigger value="feed">Live Feed</TabsTrigger>
-          <TabsTrigger value="staging">Staging Queue ({staging.length})</TabsTrigger>
-          <TabsTrigger value="sources">Sources</TabsTrigger>
+          <TabsTrigger value="feed">{t("feed.ms.tab.feed")}</TabsTrigger>
+          <TabsTrigger value="staging">{t("feed.tab.staging", { n: staging.length })}</TabsTrigger>
+          <TabsTrigger value="sources">{t("feed.tab.sources")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="feed">
           {isLoading ? (
-            <p className="text-sm text-muted-foreground p-6 text-center">Loading feed…</p>
+            <p className="text-sm text-muted-foreground p-6 text-center">{t("feed.loading")}</p>
           ) : !items.length ? (
-            <p className="text-sm text-muted-foreground p-6 text-center">No fetched records yet. Click “Refetch USAspending”.</p>
+            <p className="text-sm text-muted-foreground p-6 text-center">{t("feed.ms.empty")}</p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Vendor</TableHead>
-                  <TableHead>Agency</TableHead>
-                  <TableHead>Amount</TableHead>
-                  <TableHead>Stream</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Award</TableHead>
+                  <TableHead>{t("feed.ms.col.vendor")}</TableHead>
+                  <TableHead>{t("workspace.moneysweep.label.agency")}</TableHead>
+                  <TableHead>{t("workspace.moneysweep.label.amount")}</TableHead>
+                  <TableHead>{t("feed.ms.col.stream")}</TableHead>
+                  <TableHead>{t("field.status")}</TableHead>
+                  <TableHead>{t("feed.ms.col.award")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

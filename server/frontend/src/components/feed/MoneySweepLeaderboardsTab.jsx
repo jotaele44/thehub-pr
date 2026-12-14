@@ -1,11 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { FederationScrollRegion } from "@pr-federation/react";
-
-const money = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 2,
-});
+import { useT } from "@/i18n/useT";
+import { formatCurrency } from "@/lib/format";
 
 function State({ value }) {
   return <span className="rounded border px-2 py-0.5 text-xs font-medium">{value || "UNKNOWN"}</span>;
@@ -13,26 +9,27 @@ function State({ value }) {
 
 const PLANES = {
   debt: {
-    label: "Debt issuance",
+    labelKey: "feed.lb.debt.label",
     statusUrl: "/api/moneysweep/leaderboards/status",
     topUrl: "/api/moneysweep/leaderboards/top?category=debt_issuance&limit=25",
-    title: "Certified Public Debt Issuance",
+    titleKey: "feed.lb.debt.title",
     measure: "DEBT_ISSUED_PAR",
-    amountLabel: "Par amount",
-    boundary: "Public debt issued at par only; not outstanding debt, debt service, expenditure, or cash received.",
+    amountKey: "feed.lb.debt.amount",
+    boundaryKey: "feed.lb.debt.boundary",
   },
   asg: {
-    label: "ASG emergency purchases",
+    labelKey: "feed.lb.asg.label",
     statusUrl: "/api/moneysweep/asg-leaderboards/status",
     topUrl: "/api/moneysweep/asg-leaderboards/top?limit=25",
-    title: "ASG Emergency Purchases — Source-Native IDs",
+    titleKey: "feed.lb.asg.title",
     measure: "ASG_EMERGENCY_PURCHASE_COST",
-    amountLabel: "Purchase cost",
-    boundary: "Ranks only purchases carrying an explicit ASG Licitador ID. Name-only and missing-vendor rows remain outside this identity-bounded ranking; this is not total ASG emergency spending by identified vendor.",
+    amountKey: "feed.lb.asg.amount",
+    boundaryKey: "feed.lb.asg.boundary",
   },
 };
 
 export default function MoneySweepLeaderboardsTab() {
+  const { t, locale } = useT();
   const [plane, setPlane] = useState("debt");
   const [states, setStates] = useState({});
   const [rankings, setRankings] = useState({});
@@ -67,7 +64,7 @@ export default function MoneySweepLeaderboardsTab() {
 
   return (
     <div className="space-y-4" data-moneysweep-leaderboards>
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="MoneySweep certified leaderboard plane">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label={t("feed.lb.planes")}>
         {Object.entries(PLANES).map(([key, value]) => (
           <button
             key={key}
@@ -77,7 +74,7 @@ export default function MoneySweepLeaderboardsTab() {
             onClick={() => setPlane(key)}
             className={`min-h-11 rounded border px-3 py-1.5 text-sm ${plane === key ? "bg-primary text-primary-foreground" : "bg-card"}`}
           >
-            {value.label}
+            {t(value.labelKey)}
           </button>
         ))}
       </div>
@@ -89,17 +86,17 @@ export default function MoneySweepLeaderboardsTab() {
       )}
 
       {!error && !status && (
-        <div className="p-4 text-sm text-muted-foreground">Checking certified MoneySweep leaderboard package…</div>
+        <div className="p-4 text-sm text-muted-foreground">{t("feed.lb.checking")}</div>
       )}
 
       {!error && status && status.state !== "PASS" && (
         <div className="space-y-3 rounded-lg border border-border bg-card p-4">
           <div className="flex items-center gap-2">
-            <h3 className="font-semibold">{spec.title}</h3>
+            <h3 className="font-semibold">{t(spec.titleKey)}</h3>
             <State value={status.state} />
           </div>
           <p className="text-sm text-muted-foreground">
-            This plane is fail-closed until TheHub trusts the exact MoneySweep receipt, release, scope, and package SHA-256 values.
+            {t("feed.lb.fail_closed")}
           </p>
           {status.reason && <p className="text-xs text-muted-foreground">{status.reason}</p>}
         </div>
@@ -109,15 +106,15 @@ export default function MoneySweepLeaderboardsTab() {
         <>
           <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 flex-1">
-              <h3 className="font-semibold">{spec.title}</h3>
+              <h3 className="font-semibold">{t(spec.titleKey)}</h3>
               <p className="text-xs text-muted-foreground">
-                {spec.measure}. TheHub displays MoneySweep-certified rows without recomputing totals, rank, identity, or geometry.
+                {spec.measure}. {t("feed.lb.as_certified")}
               </p>
-              <p className="max-w-3xl text-xs text-muted-foreground">{ranking?.scopeBoundary || spec.boundary}</p>
-              <p className="text-xs text-muted-foreground">Scope: {status.scopeId || "unresolved"}</p>
+              <p className="max-w-3xl text-xs text-muted-foreground">{ranking?.scopeBoundary || t(spec.boundaryKey)}</p>
+              <p className="text-xs text-muted-foreground">{t("feed.lb.scope", { scope: status.scopeId || t("feed.lb.unresolved") })}</p>
               {plane === "asg" && (
                 <p className="text-xs text-muted-foreground">
-                  Full source accounting: {status.inputRecords ?? "?"} records = {status.outOfScopeRecords ?? "?"} explicit identity exclusions + {status.retainedRecords ?? "?"} retained source-native rows.
+                  {t("feed.lb.accounting", { input: status.inputRecords ?? "?", excluded: status.outOfScopeRecords ?? "?", retained: status.retainedRecords ?? "?" })}
                 </p>
               )}
               {status.consumerPackageSha256 && (
@@ -125,21 +122,21 @@ export default function MoneySweepLeaderboardsTab() {
                   className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[11px] text-muted-foreground"
                   title={status.consumerPackageSha256}
                 >
-                  Package SHA-256: {status.consumerPackageSha256}
+                  {t("feed.lb.package", { sha: status.consumerPackageSha256 })}
                 </p>
               )}
             </div>
             <span className="shrink-0"><State value="PASS" /></span>
           </div>
 
-          <FederationScrollRegion label="Ranking table" axis="x" role="group" className="rounded-lg border border-border bg-card">
+          <FederationScrollRegion label={t("feed.lb.table")} axis="x" role="group" className="rounded-lg border border-border bg-card">
             <table className="w-full text-left text-sm">
               <thead className="bg-muted/50 text-muted-foreground">
                 <tr>
-                  <th className="p-2">Rank</th>
-                  <th className="p-2">{plane === "asg" ? "ASG supplier" : "Issuer"}</th>
-                  <th className="p-2 text-right">{spec.amountLabel}</th>
-                  <th className="p-2">Identity</th>
+                  <th className="p-2">{t("feed.lb.col.rank")}</th>
+                  <th className="p-2">{plane === "asg" ? t("feed.lb.col.supplier") : t("feed.lb.col.issuer")}</th>
+                  <th className="p-2 text-right">{t(spec.amountKey)}</th>
+                  <th className="p-2">{t("feed.lb.col.identity")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -150,11 +147,11 @@ export default function MoneySweepLeaderboardsTab() {
                       <div className="font-medium">{row.entityDisplayName}</div>
                       <div className="font-mono text-xs text-muted-foreground">{row.entityId}</div>
                       {plane === "asg" && row.recordCount != null && (
-                        <div className="text-xs text-muted-foreground">{row.recordCount} retained purchase{row.recordCount === 1 ? "" : "s"}</div>
+                        <div className="text-xs text-muted-foreground">{row.recordCount === 1 ? t("feed.lb.purchases.one", { n: row.recordCount }) : t("feed.lb.purchases.other", { n: row.recordCount })}</div>
                       )}
                     </td>
                     <td className="p-2 text-right tabular-nums">
-                      {row.currency === "USD" ? money.format(row.metricValue) : `${row.metricValue} ${row.currency}`}
+                      {row.currency === "USD" ? formatCurrency(row.metricValue, locale, "USD", { maximumFractionDigits: 2 }) : `${row.metricValue} ${row.currency}`}
                     </td>
                     <td className="p-2"><State value={row.entityResolutionState} /></td>
                   </tr>
@@ -162,7 +159,7 @@ export default function MoneySweepLeaderboardsTab() {
               </tbody>
             </table>
             {!ranking?.rows?.length && (
-              <div className="p-4 text-sm text-muted-foreground">No certified rows are present in the promoted package.</div>
+              <div className="p-4 text-sm text-muted-foreground">{t("feed.lb.empty")}</div>
             )}
           </FederationScrollRegion>
         </>
