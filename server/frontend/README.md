@@ -114,14 +114,24 @@ stages, and this section says what is true now.
   `src/lib/nav.js`. Dates and numbers go through `src/lib/format.js`.
 - **Extracted so far:** the chrome (navigation, header, theme toggle,
   notification center, command palette, the not-found page); the shared record
-  components (`FilterBar`, `RecordSheet`, `StatusChip`, `EmptyState`); the
-  Hub, Sources, Programs, Gates and Search pages; Recent Activity; and the
-  Command Dashboard with the nine panels in `src/components/dashboard/`.
+  components (`FilterBar`, `RecordSheet`, `StatusChip`, `EmptyState`,
+  `EntityLedger`, `ModulePageHeader`); the Hub, Sources, Programs, Gates and
+  Search pages; Recent Activity; the Command Dashboard with the nine panels in
+  `src/components/dashboard/`; and the six producer workspace pages
+  (MoneySweep, Centinelas, AguaYLuz, Ovnis, Skywatcher, Spiderweb): their tab
+  names, ledger columns, forms, notices and stored vocabulary.
   Every other page is still English only.
-- Inside an extracted page, three things are still English because they belong
-  to a later group: the headings and filters drawn by `ProgramTimeline` (its
-  items are translated), the task-group names from `src/lib/task-utils.js`,
-  and a module's description on its own page header.
+- Inside an extracted page, these are still English because they belong to a
+  later group: the headings and filters drawn by `ProgramTimeline` (its items
+  are translated); the task-group names from `src/lib/task-utils.js`; and, in
+  the producer workspaces, what each tab loads from another component: the
+  feed and leaderboard tabs (`src/components/feed/`), the Monitor tab
+  (`SourceMonitorLedger`), the Workspace tab (`IntelligenceWorkspace`), the
+  map tab (`ModuleMapTab`), the Ovnis Reports and Show Log tabs, and the Sky
+  tab.
+- `EntityLedger` takes its words from the page: `addLabel` for the button and
+  the new-record sheet, `editLabel` for the edit sheet. A page that passes
+  neither gets "New Record" and "Edit Record" in the language on screen.
 - Because of that, the language switch is **not shown**. It appears only in a
   build made with `VITE_LOCALE_SWITCH=1`, for review and tests. The default
   language is English (`HUB_DEFAULT_LOCALE` in `src/i18n/index.js`).
@@ -130,7 +140,9 @@ stages, and this section says what is true now.
   type, a sensitivity) is shown through `enumLabel(t, value)`, which reads the
   `value.<stored value>` key: the text follows the language, the stored value
   does not change. English shows exactly the stored value. A value with no
-  entry (an id, a tier, a domain) is shown as recorded.
+  entry (an id, a tier, a domain) is shown as recorded. So is a producer's own
+  code: AguaYLuz's outdoor-condition states and alert modules (`NOT_COVERED`,
+  `HYDRO_OPS`) read the same in both languages.
 - Not yet covered: the offline status line written by
   `offline/offline-client.js`, which is outside React.
 
