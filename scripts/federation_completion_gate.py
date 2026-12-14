@@ -193,7 +193,7 @@ def main_overlap(owner: str, repo: str, base_ref: str, head_sha: str, number: in
     return sorted(changed_paths(owner, repo, number, token) & main_paths)
 
 
-def head_contains_main(owner: str, repo: str, main_sha: str, head_sha: str, token: str) -> bool:
+def _head_contains_main(owner: str, repo: str, main_sha: str, head_sha: str, token: str) -> bool:
     """True only when the head already includes the observed main tip.
 
     ``compare/{main}...{head}`` reports ``behind_by`` = commits on main missing from the
@@ -309,7 +309,7 @@ def classify(repo_full: str, pr: dict[str, Any], observed_main_sha: str, token: 
             mergeable_state == "clean"
             and head_total > 0
             and not head_bad
-            and head_contains_main(owner, repo, observed_main_sha, head_sha, token)
+            and _head_contains_main(owner, repo, observed_main_sha, head_sha, token)
         ):
             # No checks on the merge commit (Actions reports pull_request runs on the
             # head). The head already contains current main, so its green checks ran on
