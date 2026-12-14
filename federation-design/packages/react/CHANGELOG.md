@@ -13,6 +13,12 @@ removed or changed. Tokens stay at 2.0.0. One behaviour is corrected:
 
 ### Added
 
+- Tokens for the spatial-first layout profile (ADR 0020, GUI standard §4.1):
+  `layout.overlayGap`, `layout.overlayPanel`, `layout.overlayRail`,
+  `layering.mapControl` (10) and `layering.overlay` (30), with their
+  `--fd-layout-overlay-*` and `--fd-layer-*` custom properties in
+  `styles/shell.css`. Additive; no component uses them yet.
+
 - Navigation registry: `defineFederationNav`, `flattenFederationNav` and
   `matchFederationNavItem`, also importable without React from
   `@pr-federation/react/nav`.
