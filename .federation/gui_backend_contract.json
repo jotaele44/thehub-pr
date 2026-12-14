@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/thehub-pr",
-  "source_commit": "f65b9e35d2dbf1f536e0b4b78eddf687b7f90143",
+  "source_commit": "498c49631b36edda644c4788bb490ca8b2a3b8b9",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
