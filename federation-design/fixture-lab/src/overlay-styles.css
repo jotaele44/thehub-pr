@@ -1,0 +1,16 @@
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;overflow:hidden;font-family:var(--fd-font-sans);background:var(--fd-bg);color:var(--fd-text)}
+.lab-map{position:fixed;inset:0;z-index:var(--fd-layer-base);background:repeating-linear-gradient(0deg,transparent 0 47px,color-mix(in srgb,var(--fd-border) 60%,transparent) 47px 48px),repeating-linear-gradient(90deg,transparent 0 47px,color-mix(in srgb,var(--fd-border) 60%,transparent) 47px 48px),var(--fd-surface-2)}
+/* Top centre: between the two side panels on a wide screen, above the bottom sheet on a narrow one. */
+.lab-map__target{position:absolute;left:50%;top:calc(var(--fd-layout-header) + var(--fd-layout-overlay-gap));transform:translateX(-50%);min-height:var(--fd-touch-min);padding:0 .75rem;border:1px solid var(--fd-border);border-radius:var(--fd-radius-md);background:var(--fd-surface);color:var(--fd-text);font:inherit}
+.lab-map__offset{position:absolute;left:.5rem;bottom:.25rem;font-size:.75rem;color:var(--fd-text)}
+.lab-bar{position:fixed;inset:0 0 auto 0;z-index:var(--fd-layer-sticky);display:flex;align-items:center;gap:.5rem;height:var(--fd-layout-header);padding:0 var(--fd-layout-overlay-gap);background:var(--fd-surface);border-bottom:1px solid var(--fd-border)}
+.lab-bar__title{flex:1 1 auto;min-width:0;margin:0;overflow:hidden;font-size:1rem;text-overflow:ellipsis;white-space:nowrap}
+.lab-frame{position:fixed;inset:var(--fd-layout-header) 0 0 0}
+.lab-panel-body{display:grid;gap:.5rem;padding:.75rem .875rem}
+.lab-panel-body ul{margin:0;padding-left:1.25rem}
+.lab-panel-body input[type=text]{min-height:var(--fd-touch-min);width:100%;padding:0 .5rem;border:1px solid var(--fd-border);border-radius:var(--fd-radius-md);background:var(--fd-surface);color:var(--fd-text);font:inherit}
+.lab-overlay{position:fixed;inset:0}
+/* On a narrow screen a panel is a sheet across the bottom, at most half the height, so the map above it stays in reach. */
+@media (max-width:767.98px){.lab-frame>.fd-overlay-panel{top:auto;right:var(--fd-layout-overlay-gap);bottom:var(--fd-layout-overlay-gap);left:var(--fd-layout-overlay-gap);width:auto;max-height:50%}}

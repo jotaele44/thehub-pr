@@ -41,9 +41,9 @@ const launchOptions = (engineName) => ({
   ...(engineName === 'chromium' && process.env.GUI_CHROMIUM_EXECUTABLE ? { executablePath: process.env.GUI_CHROMIUM_EXECUTABLE } : {}),
 })
 // GUI_SUITES narrows a local run to some suites (baseline, shell, controls,
-// reduced-motion). CI runs all of them; the expected cell counts in the
+// overlay, reduced-motion). CI runs all of them; the expected cell counts in the
 // summary assume that.
-const suites = new Set((process.env.GUI_SUITES || 'baseline,shell,controls,reduced-motion').split(',').map((name) => name.trim()))
+const suites = new Set((process.env.GUI_SUITES || 'baseline,shell,controls,overlay,reduced-motion').split(',').map((name) => name.trim()))
 const results = []
 let failed = false
 
@@ -391,6 +391,121 @@ async function driveControls(page, width, engineName, repo, theme, checks, notes
   return { checks, notes }
 }
 
+// The overlay fixture (overlay.html) at one width: a full-window backdrop
+// with two floating panels. The checks are the spatial-first rules
+// (docs/FEDERATION_GUI_STANDARD.md section 4.1) and the contracts in
+// packages/react/tests/overlay-contracts.test.mjs, exercised in a real browser.
+const overlayState = (page, id) => page.evaluate((panelId) => {
+  const panel = document.getElementById(`overlay-panel-${panelId}`)
+  const toggle = document.getElementById(`overlay-toggle-${panelId}`)
+  const box = panel.getBoundingClientRect()
+  return {
+    shown: !panel.hidden && panel.getClientRects().length > 0,
+    hidden: panel.hidden,
+    inert: panel.inert === true,
+    pressed: toggle.getAttribute('aria-pressed'),
+    controls: toggle.getAttribute('aria-controls'),
+    inside: box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight,
+  }
+}, id)
+const backdropFillsWindow = (page) => page.locator('#map').evaluate((node) => {
+  const box = node.getBoundingClientRect()
+  return box.x === 0 && box.y === 0 && box.width === window.innerWidth && box.height === window.innerHeight
+})
+
+async function runOverlayChecks(page, width, engineName) {
+  const checks = {}
+  const notes = {}
+  try {
+    return await driveOverlay(page, width, engineName, checks, notes)
+  } catch (error) {
+    error.message = `${error.message} (after check: ${Object.keys(checks).at(-1) || 'none'})`
+    throw error
+  }
+}
+
+async function driveOverlay(page, width, engineName, checks, notes) {
+  const narrow = width < 768
+  await page.goto(`${BASE_URL}/overlay.html`, { waitUntil: 'domcontentloaded', timeout: 30000 })
+  await page.locator('[data-fixture-id="OVERLAY"]').waitFor({ timeout: 30000 })
+  const cases = page.locator('#overlay-toggle-cases')
+  const layers = page.locator('#overlay-toggle-layers')
+
+  // A view opens on the map: nothing is open until a person opens it.
+  let state = { cases: await overlayState(page, 'cases'), layers: await overlayState(page, 'layers') }
+  checks.backdrop_fills_window = verdict(await backdropFillsWindow(page))
+  checks.starts_on_the_map = verdict(!state.cases.shown && !state.layers.shown)
+  checks.closed_panel_hidden_and_inert = verdict(state.cases.hidden && state.cases.inert && state.layers.hidden && state.layers.inert)
+  checks.toggle_names_its_panel = verdict(state.cases.controls === 'overlay-panel-cases' && state.cases.pressed === 'false')
+  // Tab through the page: focus must never land inside a closed panel.
+  const landed = []
+  for (let step = 0; step < 8; step += 1) {
+    await page.keyboard.press('Tab')
+    landed.push(await page.evaluate(() => Boolean(document.activeElement?.closest('.fd-overlay-panel'))))
+  }
+  checks.closed_panel_not_in_tab_order = verdict(!landed.includes(true))
+
+  // Open from the keyboard. The panel is not a dialog: focus stays put.
+  await cases.focus()
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(() => !document.getElementById('overlay-panel-cases').hidden, null, { timeout: 5000 })
+  state.cases = await overlayState(page, 'cases')
+  checks.panel_opens_and_toggle_is_pressed = verdict(state.cases.shown && !state.cases.inert && state.cases.pressed === 'true')
+  checks.opening_keeps_focus_on_toggle = verdict(await focusIs(page, '#overlay-toggle-cases'))
+  checks.panel_stays_inside_window = verdict(state.cases.inside)
+  checks.backdrop_unchanged_with_panel = verdict(await backdropFillsWindow(page))
+  checks.no_horizontal_overflow_with_panel = verdict(await noOverflow(page))
+  await page.screenshot({ path: path.join(OUT, `${engineName}-${width}-OVERLAY.png`) })
+
+  // The map beside the panel is still usable, and using it closes nothing.
+  await page.locator('#map-target').click()
+  checks.map_usable_beside_open_panel = verdict(await page.locator('#map-clicks').innerText() === '1')
+  checks.map_click_does_not_close_panel = verdict((await overlayState(page, 'cases')).shown)
+  // What the panel covers reaches the camera as an offset, not as a resize.
+  notes.camera_offset = await page.locator('#camera-offset').innerText()
+  checks.inset_reported_to_camera = verdict(notes.camera_offset === (narrow ? '0,0' : '-166,0'))
+
+  await page.locator('#case-note').fill('ponce')
+
+  // A second panel: beside the first where two fit, instead of it where one does.
+  await layers.click()
+  await page.waitForFunction(() => !document.getElementById('overlay-panel-layers').hidden, null, { timeout: 5000 })
+  state = { cases: await overlayState(page, 'cases'), layers: await overlayState(page, 'layers') }
+  checks.second_panel_matches_viewport = verdict(state.layers.shown && state.cases.shown === !narrow && state.cases.pressed === String(!narrow))
+  checks.backdrop_unchanged_with_two_panels = verdict(await backdropFillsWindow(page))
+  // Icon-only on a narrow screen, and still named.
+  checks.compact_toggle_keeps_its_name = verdict(await page.getByRole('button', { name: 'Layers', exact: true }).count() === 1)
+  const labelWidth = await layers.locator('.fd-overlay-toggle__label').evaluate((node) => node.getBoundingClientRect().width)
+  checks.compact_label_hidden_matches_viewport = verdict(narrow ? labelWidth <= 1 : labelWidth > 1)
+
+  // Close with the panel's own button: focus goes back to its toggle.
+  await page.locator('#overlay-panel-layers .fd-overlay-panel__close').click()
+  await page.waitForFunction(() => document.getElementById('overlay-panel-layers').hidden, null, { timeout: 5000 })
+  state.layers = await overlayState(page, 'layers')
+  checks.close_button_closes = verdict(!state.layers.shown && state.layers.inert && state.layers.pressed === 'false')
+  checks.close_returns_focus_to_toggle = verdict(await focusIs(page, '#overlay-toggle-layers'))
+
+  // A closed panel keeps what was typed into it.
+  if ((await overlayState(page, 'cases')).shown) {
+    await page.locator('#overlay-panel-cases .fd-overlay-panel__close').click()
+    await page.waitForFunction(() => document.getElementById('overlay-panel-cases').hidden, null, { timeout: 5000 })
+  }
+  await cases.click()
+  await page.waitForFunction(() => !document.getElementById('overlay-panel-cases').hidden, null, { timeout: 5000 })
+  checks.closed_panel_keeps_its_state = verdict(await page.locator('#case-note').inputValue() === 'ponce')
+
+  checks.blocking_axe = verdict((notes.axe = await blockingAxe(page)).length === 0)
+
+  // The layout is remembered across a reload.
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.locator('[data-fixture-id="OVERLAY"]').waitFor({ timeout: 30000 })
+  state = { cases: await overlayState(page, 'cases'), layers: await overlayState(page, 'layers') }
+  checks.layout_is_remembered = verdict(state.cases.shown && !state.layers.shown)
+  checks.backdrop_fills_window_after_use = verdict(await backdropFillsWindow(page))
+  checks.no_horizontal_overflow_after_use = verdict(await noOverflow(page))
+  return { checks, notes }
+}
+
 for (const [engineName, engine] of Object.entries(engines)) {
   const browser = await engine.launch(launchOptions(engineName))
   try {
@@ -529,6 +644,55 @@ for (const [engineName, engine] of Object.entries(engines)) {
       }
     }
 
+    for (const width of suites.has('overlay') ? viewports : []) {
+      const context = await browser.newContext({ viewport: { width, height: width < 768 ? 844 : 900 } })
+      const page = await context.newPage()
+      const pageErrors = []
+      page.on('pageerror', (err) => pageErrors.push(String(err)))
+      try {
+        const { checks, notes } = await runOverlayChecks(page, width, engineName)
+        const failures = Object.entries(checks).filter(([, value]) => value === 'FAIL').map(([name]) => name)
+        push({
+          engine: engineName,
+          viewport: width,
+          fixture: 'OVERLAY',
+          suite: 'overlay',
+          status: pageErrors.length === 0 && failures.length === 0 ? 'PASS' : 'FAIL',
+          page_errors: pageErrors,
+          failed_checks: failures,
+          notes,
+          ...checks,
+        })
+      } catch (error) {
+        push({ engine: engineName, viewport: width, fixture: 'OVERLAY', suite: 'overlay', status: 'FAIL', error: String(error), page_errors: pageErrors })
+      } finally {
+        await context.close()
+      }
+    }
+
+    // Every repository accent in both themes, with both panels open.
+    for (const repo of suites.has('overlay') ? controlRepos : []) {
+      for (const theme of ['light', 'dark']) {
+        const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+        const page = await context.newPage()
+        try {
+          await page.goto(`${BASE_URL}/overlay.html?repo=${repo}&theme=${theme}`, { waitUntil: 'domcontentloaded', timeout: 30000 })
+          await page.locator('[data-fixture-id="OVERLAY"]').waitFor({ timeout: 30000 })
+          const findings = { rest: await blockingAxe(page) }
+          await page.locator('#overlay-toggle-layers').click()
+          await page.locator('#overlay-toggle-cases').click()
+          await page.waitForFunction(() => !document.getElementById('overlay-panel-cases').hidden && !document.getElementById('overlay-panel-layers').hidden, null, { timeout: 5000 })
+          findings.panels_open = await blockingAxe(page)
+          const total = Object.values(findings).flat().length
+          push({ engine: engineName, viewport: 1280, fixture: 'OVERLAY', suite: 'overlay-axe', repo, theme, status: total === 0 ? 'PASS' : 'FAIL', findings })
+        } catch (error) {
+          push({ engine: engineName, viewport: 1280, fixture: 'OVERLAY', suite: 'overlay-axe', repo, theme, status: 'FAIL', error: String(error) })
+        } finally {
+          await context.close()
+        }
+      }
+    }
+
     for (const fixture of suites.has('reduced-motion') ? [...fixtures, ...shellFixtures.map((entry) => entry.id)] : []) {
       const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' })
       const page = await context.newPage()
@@ -552,6 +716,8 @@ const shell = results.filter((r) => r.suite === 'shell')
 const reduced = results.filter((r) => r.mode === 'reduced-motion')
 const controls = results.filter((r) => r.suite === 'controls')
 const controlsAxe = results.filter((r) => r.suite === 'controls-axe')
+const overlay = results.filter((r) => r.suite === 'overlay')
+const overlayAxe = results.filter((r) => r.suite === 'overlay-axe')
 const summary = {
   schema_version: '1.0',
   fixtures: fixtures.length,
@@ -571,6 +737,12 @@ const summary = {
   expected_controls_axe_cells: Object.keys(engines).length * controlAxeWidths.length * controlRepos.length * 2,
   observed_controls_axe_cells: controlsAxe.length,
   controls_axe_cells_passed: controlsAxe.filter((r) => r.status === 'PASS').length,
+  expected_overlay_cells: Object.keys(engines).length * viewports.length,
+  observed_overlay_cells: overlay.length,
+  overlay_cells_passed: overlay.filter((r) => r.status === 'PASS').length,
+  expected_overlay_axe_cells: Object.keys(engines).length * controlRepos.length * 2,
+  observed_overlay_axe_cells: overlayAxe.length,
+  overlay_axe_cells_passed: overlayAxe.filter((r) => r.status === 'PASS').length,
   expected_reduced_motion_cells: (fixtures.length + shellFixtures.length) * Object.keys(engines).length,
   observed_reduced_motion_cells: reduced.length,
   keyboard_cells_passed: baseline.filter((r) => r.keyboard_only === 'PASS').length,
@@ -590,6 +762,10 @@ console.log(JSON.stringify({
   controls_cells_passed: summary.controls_cells_passed,
   expected_controls_axe_cells: summary.expected_controls_axe_cells,
   controls_axe_cells_passed: summary.controls_axe_cells_passed,
+  expected_overlay_cells: summary.expected_overlay_cells,
+  overlay_cells_passed: summary.overlay_cells_passed,
+  expected_overlay_axe_cells: summary.expected_overlay_axe_cells,
+  overlay_axe_cells_passed: summary.overlay_axe_cells_passed,
   expected_reduced_motion_cells: summary.expected_reduced_motion_cells,
   observed_reduced_motion_cells: summary.observed_reduced_motion_cells,
   keyboard_cells_passed: summary.keyboard_cells_passed,

@@ -32,6 +32,8 @@ The standard has no rule that reserves map space, and no component in `@pr-feder
 5. **Promotion to the package comes after proof.** Once the overlay primitive and layout hook have been proven in `spiderweb-pr` and one more repository, they are proposed for `@pr-federation/react` under the governance in `FEDERATION_DESIGN_SYSTEM_V1.md`. This ADR does not add components to the package.
 6. **The glass sidebar gets a written rule.** §4.2 of the standard records it, and for a spatial-first view it overlays and never pushes.
 
+**Update, 2026-12-14 (decision 5).** The overlay panel, its toggle, the layout hook and the inset helpers were added to `@pr-federation/react` as unfrozen exports, at the federation owner's direction. At that date `ovnis-pr` had merged its local build, and the `spiderweb-pr` and `skywatcher-pr` builds were in open pull requests, so the condition in decision 5 ("proven in `spiderweb-pr` and one more repository") was met by three implementations of the same contract but not by a completed review of the reference one. The exports therefore stay unfrozen until the first repository consumes them from a release. No repository's code changed with the addition; decision 3 still describes what each repository runs. The migration steps are in §4.1 of the standard.
+
 ## Alternatives considered
 
 - **Build the spatial shell into `@pr-federation/react` first.** Rejected for now: it requires a package release, a React 19 upgrade in `skywatcher-pr`, and a package dependency in `spiderweb-pr` that ADR 0014 deliberately excluded, all before any map has moved. The rules are stack-independent and can be met locally.

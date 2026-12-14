@@ -7,13 +7,14 @@ const exactAlias = (find, relative) => ({ find, replacement: fileURLToPath(new U
 
 export default defineConfig({
   plugins: [react()],
-  // Three pages: the component fixtures, the shell fixtures and the control fixtures.
+  // Four pages: the component, shell, control and overlay fixtures.
   build: {
     rollupOptions: {
       input: {
         main: fileURLToPath(new URL('./index.html', here)),
         shell: fileURLToPath(new URL('./shell.html', here)),
         controls: fileURLToPath(new URL('./controls.html', here)),
+        overlay: fileURLToPath(new URL('./overlay.html', here)),
       },
     },
   },

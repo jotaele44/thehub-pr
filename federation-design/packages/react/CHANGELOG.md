@@ -25,6 +25,20 @@ always-visible column. Tokens stay at 2.0.0; the token file gains `glass`,
   `--fd-sidebar-opacity`, `--fd-motion-sidebar`, `--fd-motion-slow`,
   `--fd-shadow-3`, `--fd-layout-sidebar-panel`; classes `.fd-pill`,
   `.fd-sidebar-toggle`, `.fd-nav__link--primary`, `.fd-shell__nav-dock`.
+- Overlay components for the spatial-first profile (ADR 0020, GUI standard
+  §4.1), all unfrozen: `FederationOverlayPanel`, `FederationOverlayToggle`,
+  `useFederationOverlayLayout`, `federationOverlayPanelId`,
+  `federationOverlayToggleId`, `FEDERATION_NO_INSETS`,
+  `federationInsetPadding` and `federationInsetOffset`. They are the shared
+  form of what `spiderweb-pr`, `skywatcher-pr` and `ovnis-pr` each built
+  locally; no application consumes them yet. Additive: nothing existing
+  changes.
+- `styles/overlay.css`, included in `styles.css` after `shell.css`: classes
+  `.fd-overlay-frame`, `.fd-overlay-panel` and `.fd-overlay-toggle`. Every
+  rule is scoped to those classes; it declares no custom property and reads
+  an optional `--fd-overlay-opacity` (default: `--fd-sidebar-opacity`).
+- Fixture lab page `overlay.html` and an `overlay` suite in the runtime
+  matrix.
 
 ### Changed
 

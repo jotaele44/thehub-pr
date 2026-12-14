@@ -82,11 +82,13 @@
       "doc": "docs/FEDERATION_GUI_STANDARD.md",
       "covers": [
         "federation-design/packages/react/src/shell/**",
+        "federation-design/packages/react/src/overlay/**",
         "federation-design/styles/shell.css",
+        "federation-design/styles/overlay.css",
         "federation-design/styles/shadcn-bridge.css"
       ],
       "on": ["add", "delete", "rename"],
-      "why": "Section 4 specifies the shell these files implement and section 12 tells adopters to import the bridge."
+      "why": "Section 4 specifies the shell and the overlays these files implement and section 12 tells adopters to import the bridge."
     },
     {
       "doc": "federation-design/packages/react/CHANGELOG.md",
