@@ -1388,6 +1388,140 @@ test.describe('sky workspace', () => {
     expect(requests.filter((r) => /Roof(%20|\+| )camera|recording(%20|\+| )paused|tracks\.csv/.test(r.url))).toEqual([]);
   });
 
+  // The rule-out result for the reference scenario in which aircraft A passes through the sight line, reported three seconds AFTER the moment the
+  // sight line is aimed at it: so A's closest approach (12:02:04) is inside the ±10 s window but is not the reported time (12:02:07).
+  async function openScrubResult(page, { reducedMotion = false } = {}) {
+    const requests = [];
+    page.on('request', (request) => requests.push({ url: request.url(), method: request.method() }));
+    // the repo's config asks for reduced motion in every test, so each case says which it wants: the one with Play needs it off
+    await page.emulateMedia({ reducedMotion: reducedMotion ? 'reduce' : 'no-preference' });
+    await page.clock.install({ time: new Date('2026-11-04T09:00:00Z') });
+    await mockApi(page);
+    await mockSwpc(page);
+    await mockCelesTrak(page);
+    await page.goto('/skywatcher?view=sky&t=2026-11-04T09:30:42Z', { waitUntil: 'networkidle' });
+    const panel = page.locator('[data-sky-exclusion]');
+    await expect(panel).toBeVisible();
+    const pass = AIRCRAFT_REFERENCE.scenarios.find((scenario) => scenario.name === 'A pass through the sight line');
+    const reported = new Date(Date.parse(pass.time) + 3000).toISOString();
+    await panel.getByLabel('Reported at (UTC)').fill(reported);
+    await panel.getByLabel(/Uncertainty in that time/).fill('10');
+    await panel.getByLabel(/Observer latitude/).fill(String(AIRCRAFT_REFERENCE.observer.lat));
+    await panel.getByLabel(/Observer longitude/).fill(String(AIRCRAFT_REFERENCE.observer.lon));
+    await panel.getByLabel(/Height above the WGS84 ellipsoid/).fill(String(AIRCRAFT_REFERENCE.observer.height));
+    await panel.getByLabel('Sight line azimuth (°)').fill(String(pass.azimuth));
+    await panel.getByLabel('Sight line elevation (°)').fill(String(pass.elevation));
+    await panel.getByLabel('Azimuth reference').selectOption('TRUE');
+    await panel.getByLabel(/Tolerance/).fill(String(pass.tolerance_deg));
+    const csv = ['time,lat,lon,altitude,id', ...Object.values(AIRCRAFT_REFERENCE.tracks).flatMap((track) => track.rows.map((r) => `${r.time},${r.lat},${r.lon},${r.altitude_m},${track.id}`))].join('\n');
+    await panel.getByLabel('Tracks file').setInputFiles({ name: 'tracks.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await expect(panel.locator('[data-exclusion-file]')).toContainText('tracks.csv');
+    await panel.getByLabel('Where the tracks came from').fill('synthetic tracks of the reference fixture');
+    await panel.getByLabel('Altitude reference').selectOption('ELLIPSOID');
+    await panel.getByLabel('Altitude unit').selectOption('m');
+    await panel.getByRole('button', { name: 'Check against ordinary explanations' }).click();
+    await expect(panel.locator('[data-testid="conclusion-headline"]')).toBeVisible();
+    return { panel, requests, reported };
+  }
+
+  test('moves through the observation window: a slider that answers its keys, step and Play, a candidate at its closest approach, a chart that follows, and a result that does not change', async ({ page }) => {
+    test.setTimeout(120000);
+    const { panel, requests, reported } = await openScrubResult(page);
+    const scrub = panel.locator('[data-exclusion-scrub]');
+    await expect(scrub.locator('[data-scrub-banner]')).toContainText('A view, not a result.');
+    const slider = scrub.getByRole('slider', { name: 'Time within the window' });
+    const chart = panel.locator('[data-exclusion-chart]');
+    const aircraft = panel.locator('[data-exclusion-object="A"]');
+    await expect(slider).toHaveAttribute('aria-valuetext', '12:02:07 UTC, the reported time');
+    await expect(chart).toHaveAttribute('data-exclusion-shown', reported);
+
+    // What the result says before anything is moved.
+    const settled = async () => ({
+      digest: await panel.locator('[data-testid="digest"]').textContent(),
+      headline: await panel.locator('[data-testid="conclusion-headline"]').textContent(),
+      text: await panel.locator('[data-testid="conclusion-text"]').textContent(),
+      candidates: await panel.locator('[data-testid="candidates"]').textContent(),
+      notChecked: await panel.locator('[data-exclusion-not-checked]').textContent(),
+    });
+    const before = await settled();
+    const atReported = await aircraft.getAttribute('transform');
+    const chartAtReported = await chart.innerHTML();
+
+    // The keys of a slider, in a real browser: Home and End are the ends of the window, the arrows a step, the Page keys more than a step.
+    await slider.focus();
+    await page.keyboard.press('Home');
+    await expect(slider).toHaveAttribute('aria-valuetext', '12:01:57 UTC, -10 s from the reported time');
+    await expect(chart).toHaveAttribute('data-exclusion-shown', '2026-11-04T12:01:57.000Z');
+    await page.keyboard.press('ArrowRight');
+    await expect(slider).toHaveAttribute('aria-valuetext', '12:01:58 UTC, -9 s from the reported time');
+    await page.keyboard.press('End');
+    await expect(slider).toHaveAttribute('aria-valuetext', '12:02:17 UTC, +10 s from the reported time');
+    await expect(chart).toHaveAttribute('data-exclusion-shown', '2026-11-04T12:02:17.000Z');
+    await expect(chart.locator('svg')).toHaveAttribute('aria-label', /^Sky at the instant shown, 2026-11-04T12:02:17Z UTC, \+10 s from the reported time: /);
+    // the aircraft is somewhere else at the end of the window, and the chart's key says which instant it is drawn at
+    expect(await aircraft.getAttribute('transform')).not.toBe(atReported);
+    await expect(panel.locator('[data-exclusion-chart-key]')).toContainText('Positions are at the instant shown (+10 s from the reported time)');
+    const atEnd = Number(await slider.inputValue());
+    await page.keyboard.press('PageDown');
+    expect(Number(await slider.inputValue())).toBeLessThan(atEnd - 1);
+    await page.keyboard.press('PageUp');
+    expect(Number(await slider.inputValue())).toBe(atEnd);
+
+    // The step buttons and the way back.
+    await scrub.getByRole('button', { name: 'Step earlier' }).click();
+    expect(Number(await slider.inputValue())).toBe(atEnd - 1);
+    await scrub.getByRole('button', { name: 'Back to the reported time' }).click();
+    await expect(slider).toHaveAttribute('aria-valuetext', '12:02:07 UTC, the reported time');
+    expect(await chart.innerHTML()).toBe(chartAtReported);
+    await expect(scrub.getByRole('button', { name: 'Back to the reported time' })).toBeDisabled();
+
+    // A candidate at its closest approach: not the reported time, so the button moves the chart, and says what is inside the sight line then.
+    const showA = panel.locator('[data-candidate="A"]').getByRole('button', { name: /Show at closest approach/ });
+    await expect(showA).toHaveAttribute('aria-pressed', 'false');
+    await showA.click();
+    await expect(showA).toHaveAttribute('aria-pressed', 'true');
+    await expect(slider).toHaveAttribute('aria-valuetext', '12:02:04 UTC, -3 s from the reported time');
+    await expect(scrub.locator('[data-scrub-readout]')).toContainText(/Inside the sight line now: .*A \((OBSERVED|INTERPOLATED)\)/);
+
+    // Play never starts by itself; played from the start it reaches the end of the window and stops there.
+    await slider.focus();
+    await page.keyboard.press('Home');
+    await page.clock.runFor(5000);
+    await expect(slider).toHaveAttribute('aria-valuetext', '12:01:57 UTC, -10 s from the reported time');
+    await scrub.getByRole('button', { name: 'Play' }).click();
+    await expect(scrub.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await page.clock.runFor(26000);
+    await expect(slider).toHaveAttribute('aria-valuetext', '12:02:17 UTC, +10 s from the reported time');
+    await expect(scrub.getByRole('button', { name: 'Play' })).toBeVisible();
+
+    // None of it touched the result: the receipt's digest, the conclusion, the candidates and what was not checked are as they were.
+    expect(await settled()).toEqual(before);
+    expect(before.digest).toMatch(/^[0-9a-f]{64}$/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+
+    // Nothing left the browser while it moved.
+    const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
+    const READ_HOSTS = new Set(['services.swpc.noaa.gov', 'celestrak.org']);
+    const hostOf = (url) => new URL(url).hostname;
+    const outside = requests.filter((r) => !LOCAL_HOSTS.has(hostOf(r.url)));
+    expect(outside.filter((r) => r.method !== 'GET' || !READ_HOSTS.has(hostOf(r.url)))).toEqual([]);
+    expect(requests.filter((r) => r.method !== 'GET' && !new URL(r.url).pathname.startsWith('/api/'))).toEqual([]);
+    expect(requests.filter((r) => /tracks\.csv|12:0[12]:/.test(decodeURIComponent(r.url)))).toEqual([]);
+  });
+
+  test('offers no Play to someone whose device asks for less motion, and the slider still moves the chart', async ({ page }) => {
+    test.setTimeout(120000);
+    const { panel } = await openScrubResult(page, { reducedMotion: true });
+    const scrub = panel.locator('[data-exclusion-scrub]');
+    await expect(scrub.getByRole('button', { name: 'Play' })).toBeDisabled();
+    await expect(scrub.locator('[data-scrub-reduced]')).toContainText('Play is off because your device asks for less motion');
+    const slider = scrub.getByRole('slider', { name: 'Time within the window' });
+    await slider.focus();
+    await page.keyboard.press('End');
+    await expect(slider).toHaveAttribute('aria-valuetext', '12:02:17 UTC, +10 s from the reported time');
+    await expect(panel.locator('[data-exclusion-chart]')).toHaveAttribute('data-exclusion-shown', '2026-11-04T12:02:17.000Z');
+  });
+
   test('refuses an observer it cannot compute for, in words, with no readout', async ({ page }) => {
     await mockApi(page);
     await mockSwpc(page);
