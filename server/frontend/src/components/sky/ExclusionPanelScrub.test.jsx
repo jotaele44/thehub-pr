@@ -408,7 +408,9 @@ describe('what a screen reader is told', () => {
     expect(live()).toBe(first);
     expect(slider().getAttribute('aria-valuetext')).not.toBe(first.split('. ')[0]);
     act(() => { vi.advanceTimersByTime(ANNOUNCE_EVERY_MS); });
-    expect(live()).toMatch(new RegExp(`^${slider().getAttribute('aria-valuetext').replace(/[+.]/g, '\\$&')}\\. `));
+    // the last position is announced: what the slider says it is at, then the sentence (compared as text, not built into a pattern)
+    const spoken = `${slider().getAttribute('aria-valuetext')}. `;
+    expect(live().slice(0, spoken.length)).toBe(spoken);
     expect(live()).not.toBe(first);
   });
 });
