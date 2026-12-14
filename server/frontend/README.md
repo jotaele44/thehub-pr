@@ -127,16 +127,24 @@ stages, and this section says what is true now.
   names; the map tab of a producer workspace (`ModuleMapTab`); and the GIS
   Workspace page with its view switch and workbench; and two more of that
   page's views, AOI comparison and Subsurface & interpretive
-  (`AoiComparison`, `InterpretiveLayers`), with the label of the Digital
-  Twin's perspective panel.
+  (`AoiComparison`, `InterpretiveLayers`); and the last two, the Property Map
+  and the Digital Twin (`PropertyMap`, `PropertyMapCanvas`, `DigitalTwin`,
+  `DigitalTwinPerspective`), so every view of the GIS Workspace is extracted.
   Every other page is still English only.
 - Inside an extracted page, these are still English because they belong to a
   later group: the task-group names from `src/lib/task-utils.js`; in the
   producer workspaces, what each tab loads from another component: the
   Workspace tab (`IntelligenceWorkspace`), the Ovnis Reports and Show Log
-  tabs, and the Sky tab; and, on the GIS Workspace page, the Property Map and
-  the Digital Twin (`PropertyMap`, `PropertyMapCanvas`, `DigitalTwin` in
-  `src/components/gis/`).
+  tabs, and the Sky tab.
+- In the Property Map and the Digital Twin, a declared precision is named and
+  explained in the language on screen; its code (`OBSERVED_POINT`) is never
+  changed. Text that `src/gis/` formats or holds as a fact about a source is
+  still English: an area (`formatArea`), a height with its datum
+  (`formatElevation`, `formatHeight`), the bounding-box errors, a basemap's
+  note, the CUDEM height caveats, the GEOID18 caveats and the reason a geoid
+  or terrain is not bound. Location Intel's distance basis is the Hub's own
+  sentence. The GeoJSON and USD exports are the same files in both
+  languages.
 - In the AOI comparison and Subsurface & interpretive views, sentences that
   are built in `src/gis/` rather than in the component are still English: the
   store-basis sentence (`describeStore`), the multiplicity note and the AOI

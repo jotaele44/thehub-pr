@@ -1808,21 +1808,21 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/components/gis/DigitalTwin\\.jsx:[0-9]+:.*Maximize.*",
+      "pattern": "server/frontend/src/components/gis/DigitalTwin\\.jsx:[0-9]+:.*(?:Maximize|gis\\.twin\\.maximize).*",
       "classification": "CLIENT_STATE",
       "rationale": "The maximize control updates the tested panel query state and does not represent a backend operation.",
       "evidence": [
-        "server/frontend/src/components/gis/DigitalTwin.jsx:58",
+        "server/frontend/src/components/gis/DigitalTwin.jsx:60",
         "server/frontend/src/components/gis/DigitalTwin.test.jsx:155"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/gis/DigitalTwin\\.jsx:[0-9]+:Fullscreen",
+      "pattern": "server/frontend/src/components/gis/DigitalTwin\\.jsx:64:unlabeled-control",
       "classification": "BROWSER_ACTION",
-      "rationale": "The control calls the browser Fullscreen API on the current panel and has no server-side target.",
+      "rationale": "The control calls the browser Fullscreen API on the current panel and has no server-side target. Its visible name now comes from the language catalogue, so the audit reports it as an unlabeled control at this line.",
       "evidence": [
         "server/frontend/src/components/gis/DigitalTwin.jsx:48",
-        "server/frontend/src/components/gis/DigitalTwin.jsx:62"
+        "server/frontend/src/components/gis/DigitalTwin.jsx:64"
       ]
     },
     {
