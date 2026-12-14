@@ -1293,7 +1293,8 @@
           "server/frontend/src/components/layout/AppLayout.test.jsx",
           "server/frontend/src/components/command/CommandPalette.test.jsx",
           "server/frontend/src/pages/language.dashboard.test.jsx",
-          "server/frontend/src/pages/language.records.test.jsx"
+          "server/frontend/src/pages/language.records.test.jsx",
+          "server/frontend/src/pages/language.workspaces.test.jsx"
         ]
       }
     }
