@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { createFederationTranslator } from '@pr-federation/react';
+import { messages } from '@/i18n';
 import { bboxAreaM2, polygonAreaM2 } from './propertyMap';
 import {
   MIN_COMBINED_RECORDS, NOT_A_FINDING, aoiFromBbox, aoiFromMunicipio, aoisOverlap, binomialPValue, clopperPearson, compareAois,
@@ -107,6 +109,34 @@ describe('comparison against negative controls', () => {
     expect(compareAois({ features: [], study, controls: [control, twin] }).errors[0]).toMatch(/Controls "Control" and "Twin" overlap/);
     const flat = { ...study, id: 'f', label: 'Flat', areaM2: 0 };
     expect(compareAois({ features: [], study: flat, controls: [control] }).errors[0]).toMatch(/Flat has no area/);
+  });
+
+  // Each sentence also comes as a catalogue key with what it names, and the
+  // English catalogue gives back the receipt's own words.
+  it('gives every refusal and the multiplicity note as a key that reads the same in English', () => {
+    const english = createFederationTranslator(messages, 'en');
+    const say = ({ key, aois }) => english(key, Object.fromEntries(Object.entries(aois).map(([name, item]) => [name, item.label])));
+    const overlapping = box('o', 'Overlap', -0.5, 0.5, 0.5, 1.5);
+    const twin = box('t', 'Twin', 1.5, 0, 2.5, 1);
+    const flat = { ...study, id: 'f', label: 'Flat', areaM2: 0 };
+    for (const controls of [[], [overlapping], [control, twin]]) {
+      const refused = compareAois({ features: [], study, controls });
+      expect(refused.errorMessages.map(say)).toEqual(refused.errors);
+    }
+    const noArea = compareAois({ features: [], study: flat, controls: [control] });
+    expect(noArea.errorMessages.map(say)).toEqual(noArea.errors);
+    expect(noArea.errorMessages[0]).toEqual({ key: 'gis.aoi.error.no_area', aois: { label: flat } });
+
+    const none = compareAois({ features: [], study, controls: [control] });
+    expect(none.multiplicityMessage).toEqual({ key: 'gis.aoi.multiplicity.none', values: { min: MIN_COMBINED_RECORDS } });
+    expect(english(none.multiplicityMessage.key, none.multiplicityMessage.values)).toBe(none.multiplicity);
+
+    for (const attempt of [() => aoiFromBbox('x', 'X', 'nowhere'), () => aoiFromMunicipio('x', 'Ponce', null),
+      () => aoiFromMunicipio('x', 'Ponce', { features: [] })]) {
+      let caught;
+      try { attempt(); } catch (error) { caught = error; }
+      expect(english(caught.i18n.key, caught.i18n.values)).toBe(caught.message);
+    }
   });
 
   it('counts only points whose declared precision places them, and keeps stand-ins separate', () => {

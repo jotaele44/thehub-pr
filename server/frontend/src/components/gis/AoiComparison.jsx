@@ -7,7 +7,7 @@ import {
 } from '@/gis/aoiComparison';
 import { PROPERTY_MAP_BASEMAPS } from '@/gis/basemaps';
 import { MUNICIPIO_BOUNDARY_SOURCE_ID, boundaryName, categoryColors, featureCollection, featurePaint } from '@/gis/propertyMap';
-import { describeStore } from '@/gis/storeBasis';
+import { storeBasisText } from '@/gis/storeBasis';
 import { useT } from '@/i18n/useT';
 import { downloadText } from '@/lib/download';
 
@@ -147,9 +147,9 @@ function Results({ comparison, store, onDownload }) {
           </tbody>
         </table>
       </div>
-      <p className="text-xs" data-multiplicity>{result.multiplicity}</p>
+      <p className="text-xs" data-multiplicity>{t(result.multiplicityMessage.key, result.multiplicityMessage.values)}</p>
       <p className="text-xs" data-outside>{t(outside === 1 ? 'gis.aoi.outside.one' : 'gis.aoi.outside.other', { n: outside })}</p>
-      <p className="text-xs text-muted-foreground" data-results-store>{describeStore(store).text}</p>
+      <p className="text-xs text-muted-foreground" data-results-store>{storeBasisText(t, store)}</p>
       <button type="button" className={button} onClick={onDownload}>{t('gis.aoi.download')}</button>
     </section>
   );
@@ -189,7 +189,7 @@ export default function AoiComparison() {
           ? aoiFromMunicipio(row.id, row.name, boundaries)
           : aoiFromBbox(row.id, receiptLabel(row, controlsOnly), row.text));
       } catch (error) {
-        problems.push(`${title}: ${error.message}`);
+        problems.push(`${title}: ${error.i18n ? t(error.i18n.key, error.i18n.values) : error.message}`);
       }
     });
     if (problems.length) {
@@ -199,7 +199,9 @@ export default function AoiComparison() {
     }
     const result = compareAois({ features: data.features, study: built[0], controls: built.slice(1) });
     if (result.errors) {
-      setErrors(result.errors);
+      // The AOIs an error names are shown as the results table would name them.
+      setErrors(result.errorMessages.map(({ key, aois }) => t(key, Object.fromEntries(
+        Object.entries(aois).map(([name, item]) => [name, shownLabel(item, built.indexOf(item), t)])))));
       setComparison(null);
       return;
     }
@@ -224,7 +226,7 @@ export default function AoiComparison() {
       ) : null}
       {data ? (
         <>
-          <p role="note" data-store-basis className="rounded-md border border-amber-500/60 bg-amber-500/10 p-2 text-sm">{describeStore(data.store).text}</p>
+          <p role="note" data-store-basis className="rounded-md border border-amber-500/60 bg-amber-500/10 p-2 text-sm">{storeBasisText(t, data.store)}</p>
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,32rem)]">
             <div className="h-[380px] overflow-hidden rounded-xl border border-border">
               <Suspense fallback={<div className="flex h-full items-center justify-center text-sm text-muted-foreground">{t('gis.map.loading')}</div>}>

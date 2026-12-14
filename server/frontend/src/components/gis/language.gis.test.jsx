@@ -16,8 +16,10 @@ import InterpretiveLayers from './InterpretiveLayers';
 // languages. Headings, labels, table columns, buttons, counts and the fixed
 // banners follow the language. What a producer or a source recorded (category,
 // stream, municipio and layer names, certification codes) is left alone, and so
-// are the sentences built in src/gis/ (the store basis, the multiplicity note,
-// validation errors) and everything written into the downloaded receipt.
+// is everything written into the downloaded receipt. The sentences built in
+// src/gis/ (the store basis, the multiplicity note, refusals) come with a
+// catalogue key, so the screen shows them in its language while the receipt
+// keeps the English.
 
 vi.mock('@/api/federationClient', () => ({ federation: { spatial: { features: vi.fn() } } }));
 vi.mock('@/gis/acquisitionFacade', () => ({ acquireOnlineSource: vi.fn() }));
@@ -129,9 +131,24 @@ describe('AOI comparison in Spanish and English', () => {
     expect(row.querySelector('[data-study-stand-ins]')).toHaveTextContent('1 punto representativo, pertenencia no determinada');
     expect(row.querySelector('[data-ratio]')).toHaveTextContent(/^\d+\.\d+ \(IC 95% \d+\.\d+–\d+\.\d+\)$/);
     expect(container.querySelector('[data-outside]')).toHaveTextContent('1 registro está fuera de todas las áreas y no se cuenta.');
-    // Built in src/gis/, and written into the receipt: not translated in this series.
-    expect(container.querySelector('[data-multiplicity]')).toHaveTextContent('1 comparison was tested');
-    expect(container.querySelector('[data-results-store]')).toHaveTextContent('The Hub store is a bounded sample');
+    // Built in src/gis/ and written into the receipt in English; on screen they follow the language.
+    expect(container.querySelector('[data-multiplicity]')).toHaveTextContent('Se probó 1 comparación; los valores p no se ajustan por comparaciones múltiples.');
+    expect(container.querySelector('[data-results-store]')).toHaveTextContent('El almacén del Hub es una muestra acotada');
+    expect(container.querySelector('[data-store-basis]')).toHaveTextContent('El almacén del Hub es una muestra acotada');
+  });
+
+  it('refuses an overlapping control and an unreadable box in Spanish, naming the areas as the table does', async () => {
+    mount(<AoiComparison />, AOI_FEATURES);
+    await screen.findByTestId('canvas');
+    fireEvent.change(screen.getByLabelText('Recuadro de Área de estudio'), { target: { value: '-1,0,0,1' } });
+    fireEvent.change(screen.getByLabelText('Recuadro de Control 1'), { target: { value: '-0.5,0,0.5,1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Comparar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'El control «Control 1 (recuadro)» se solapa con el área de estudio «Estudio (recuadro)»; los controles deben estar separados de ella.');
+    fireEvent.change(screen.getByLabelText('Recuadro de Control 1'), { target: { value: 'a la vuelta' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Comparar' }));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(
+      'Control 1: El área debe ser minLon,minLat,maxLon,maxLat dentro de los límites de WGS84.'));
   });
 
   it('writes the same receipt whatever the language on screen', async () => {

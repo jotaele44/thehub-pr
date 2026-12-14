@@ -145,10 +145,12 @@ stages, and this section says what is true now.
   or terrain is not bound. Location Intel's distance basis is the Hub's own
   sentence. The GeoJSON and USD exports are the same files in both
   languages.
-- In the AOI comparison and Subsurface & interpretive views, sentences that
-  are built in `src/gis/` rather than in the component are still English: the
-  store-basis sentence (`describeStore`), the multiplicity note and the AOI
-  validation errors (`aoiComparison.js`). The downloaded receipt and the
+- In the AOI comparison and Subsurface & interpretive views, the sentences
+  built in `src/gis/` follow the language on screen: the store-basis sentence
+  (`storeBasisText` in `storeBasis.js`), the multiplicity note and the AOI
+  refusals (`aoiComparison.js` returns each as English text plus a catalogue
+  key and its values: `multiplicityMessage`, `errorMessages`, `error.i18n`).
+  The English text is what the receipt carries. The downloaded receipt and the
   profile CSV are the same bytes in both languages: the on-screen banner is
   translated, the `NOT_A_FINDING` constant and the name a typed box carries
   (`Study (bbox)`) are not. A category, stream, municipio, layer or provider
