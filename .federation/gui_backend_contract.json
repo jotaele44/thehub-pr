@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/thehub-pr",
-  "source_commit": "498c49631b36edda644c4788bb490ca8b2a3b8b9",
+  "source_commit": "ca13d7e23569b9db827f53c9f1f6eb37e94ca91a",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -1808,21 +1808,21 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/components/gis/DigitalTwin\\.jsx:[0-9]+:.*Maximize.*",
+      "pattern": "server/frontend/src/components/gis/DigitalTwin\\.jsx:[0-9]+:.*(?:Maximize|gis\\.twin\\.maximize).*",
       "classification": "CLIENT_STATE",
       "rationale": "The maximize control updates the tested panel query state and does not represent a backend operation.",
       "evidence": [
-        "server/frontend/src/components/gis/DigitalTwin.jsx:58",
+        "server/frontend/src/components/gis/DigitalTwin.jsx:60",
         "server/frontend/src/components/gis/DigitalTwin.test.jsx:155"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/gis/DigitalTwin\\.jsx:[0-9]+:Fullscreen",
+      "pattern": "server/frontend/src/components/gis/DigitalTwin\\.jsx:64:unlabeled-control",
       "classification": "BROWSER_ACTION",
-      "rationale": "The control calls the browser Fullscreen API on the current panel and has no server-side target.",
+      "rationale": "The control calls the browser Fullscreen API on the current panel and has no server-side target. Its visible name now comes from the language catalogue, so the audit reports it as an unlabeled control at this line.",
       "evidence": [
         "server/frontend/src/components/gis/DigitalTwin.jsx:48",
-        "server/frontend/src/components/gis/DigitalTwin.jsx:62"
+        "server/frontend/src/components/gis/DigitalTwin.jsx:64"
       ]
     },
     {
@@ -1954,27 +1954,27 @@
       "rationale": "This control serializes the already-computed AOI comparison receipt in the browser and passes it to downloadText; it performs no Hub backend mutation and requires no separate backend endpoint. Its visible name now comes from the language catalogue, so the audit reports it as an unlabeled control at this line.",
       "evidence": [
         "server/frontend/src/components/gis/AoiComparison.jsx:153",
-        "server/frontend/src/components/gis/AoiComparison.jsx:264-270",
+        "server/frontend/src/components/gis/AoiComparison.jsx:266-272",
         "server/frontend/src/lib/download.js"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/gis/AoiComparison\\.jsx:253:unlabeled-control",
+      "pattern": "server/frontend/src/components/gis/AoiComparison\\.jsx:255:unlabeled-control",
       "classification": "BROWSER_ACTION",
       "rationale": "This dynamically labeled control invokes loadBoundary, which acquires the declared TIGERweb municipio boundary source directly through the browser-side acquisition facade and stores the result in local component state; it is not a Hub backend mutation.",
       "evidence": [
         "server/frontend/src/components/gis/AoiComparison.jsx:172-179",
-        "server/frontend/src/components/gis/AoiComparison.jsx:253-255",
+        "server/frontend/src/components/gis/AoiComparison.jsx:255-257",
         "server/frontend/src/gis/acquisitionFacade.js"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/gis/AoiComparison\\.jsx:256:unlabeled-control",
+      "pattern": "server/frontend/src/components/gis/AoiComparison\\.jsx:258:unlabeled-control",
       "classification": "CLIENT_STATE",
       "rationale": "This control runs compareAois deterministically over the spatial records already loaded into the page and updates local comparison/error state; it does not call or mutate a backend route. Its visible name now comes from the language catalogue, so the audit reports it as an unlabeled control at this line.",
       "evidence": [
-        "server/frontend/src/components/gis/AoiComparison.jsx:181-208",
-        "server/frontend/src/components/gis/AoiComparison.jsx:256"
+        "server/frontend/src/components/gis/AoiComparison.jsx:181-210",
+        "server/frontend/src/components/gis/AoiComparison.jsx:258"
       ]
     },
     {
@@ -2175,6 +2175,25 @@
         "server/frontend/src/pages/BuildObservatory.jsx",
         "server/frontend/src/features/observatory/status.js",
         "server/frontend/src/features/observatory/status.test.js"
+      ]
+    },
+    {
+      "pattern": "federation-design/packages/react/src/shell/Sidebar\\.jsx:[0-9]+:unlabeled-control",
+      "classification": "CLIENT_STATE",
+      "rationale": "The sidebar toggle and the opacity Reset button change the shell's open state and panel opacity, which live in the browser (component state and localStorage under fd-sidebar:<repo>); the design-system component makes no backend request. Exercised by the fixture matrix (sidebar toggle hides and restores, opacity variable applied).",
+      "evidence": [
+        "federation-design/packages/react/src/shell/Sidebar.jsx",
+        "federation-design/packages/react/tests/shell-contracts.test.mjs",
+        "federation-design/fixture-lab/tests/runtime-matrix.mjs"
+      ]
+    },
+    {
+      "pattern": "server/frontend/src/components/layout/AppLayout\\.jsx:[0-9]+:Open command palette",
+      "classification": "CLIENT_STATE",
+      "rationale": "The sidebar's search pill opens the in-page command palette, which only navigates to routes already in the navigation registry; it sends nothing to the Hub backend, so it has no server-side target.",
+      "evidence": [
+        "server/frontend/src/components/layout/AppLayout.jsx",
+        "server/frontend/src/components/command/CommandPalette.jsx"
       ]
     }
   ],

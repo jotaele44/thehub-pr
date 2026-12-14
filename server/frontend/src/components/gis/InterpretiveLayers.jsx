@@ -10,7 +10,7 @@ import {
 } from '@/gis/interpretive';
 import { boundaryProvenance, categoryColors, featureCollection } from '@/gis/propertyMap';
 import { getOnlineSourceDefinition, getProvider } from '@/gis/sourceRegistry';
-import { describeStore } from '@/gis/storeBasis';
+import { storeBasisText } from '@/gis/storeBasis';
 import { useT } from '@/i18n/useT';
 import { parseCoordinateQuery } from '@/lib/deepLinks';
 import { downloadText } from '@/lib/download';
@@ -287,7 +287,7 @@ export default function InterpretiveLayers() {
                   />
                 ))}
               </ul>
-              <p className="text-xs text-muted-foreground" data-store-basis>{describeStore(data.store).text}</p>
+              <p className="text-xs text-muted-foreground" data-store-basis>{storeBasisText(t, data.store)}</p>
               <p className="text-xs" data-hub-documented>
                 {split.documented.length
                   ? t(split.documented.length === 1 ? 'gis.interp.hub_documented.one' : 'gis.interp.hub_documented.other', { n: split.documented.length })

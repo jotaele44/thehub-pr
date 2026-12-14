@@ -213,7 +213,8 @@ database, and is never assumed.
 | `unreadable` | The file could not be read; the counts are not known to be totals |
 
 `server/frontend/src/gis/storeBasis.js` (`describeStore`) turns it into the sentence above, and the
-comparison receipt carries it. The committed store is built by `scripts/build_hub_fixture.py`: 400
+comparison receipt carries it in English; on screen the same sentence follows the chosen language
+(`storeBasisText`). The committed store is built by `scripts/build_hub_fixture.py`: 400
 records per stream, sampled round-robin by producer and record type. Streams (sampled of actual):
 alerts 400 of 4399, entities 825 of 48224 (425 re-admitted so that surviving relationships resolve),
 observations 400 of 572, relationships 400 of 66769, sources 400 of 43842.

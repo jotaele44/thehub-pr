@@ -19,3 +19,22 @@ export function describeStore(store) {
   if (!kind || kind === 'not_recorded' || kind === 'unreadable') return { kind: kind || 'not_recorded', sample: null, text: UNKNOWN };
   return { kind, sample: null, text: `The Hub store declares itself "${kind}"; these counts are not asserted to be totals.` };
 }
+
+// The same sentence in the language on screen. `t` is the catalogue lookup; the
+// stream names and the declared kind are the store's own words and are not
+// translated. `describeStore().text` stays English because the downloaded
+// receipt carries it.
+export function storeBasisText(t, store) {
+  const kind = store?.kind;
+  if (kind === 'bounded-sample') {
+    const cap = store.cap_per_stream || null;
+    const streams = Object.entries(store.streams || {})
+      .map(([name, counts]) => t('gis.store.stream', { name, sampled: counts.sampled, actual: counts.actual })).join(', ');
+    if (cap && streams) return t('gis.store.sample_cap_streams', { cap, streams });
+    if (cap) return t('gis.store.sample_cap', { cap });
+    if (streams) return t('gis.store.sample_streams', { streams });
+    return t('gis.store.sample');
+  }
+  if (!kind || kind === 'not_recorded' || kind === 'unreadable') return t('gis.store.unknown');
+  return t('gis.store.declared', { kind });
+}
