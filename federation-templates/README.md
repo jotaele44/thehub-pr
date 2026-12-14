@@ -330,7 +330,9 @@ neither until two duplicate keys on its `main` are fixed (`targets.yaml` names t
 
 A workflow that pushes with the built-in token starts no workflow run, so it records the
 verdict itself as a `merge-integrity` commit status, next to the `docs-sync` one:
-`federation-ingest.yml` in the hub, and `scripts/push_to_main.sh` in producers that have one.
+`federation-ingest.yml` in the hub, and centinelas-pr's push script for its scheduled data
+commits. aguayluz-pr's scheduled jobs push with a deploy key its ruleset lets bypass required
+checks, so they need no status.
 Like docs-sync, the gate blocks a merge only once `merge-integrity` is a required status check
 in the repository's ruleset, which a repository administrator sets.
 
