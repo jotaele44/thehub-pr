@@ -323,16 +323,16 @@ skipped, since such a merge only adds lines; the hub keeps a zero-byte capture w
 pinned as evidence. `baseline/merge-integrity.yml` runs it on every branch push as well as on
 pull requests, so the damage shows on the branch that made it.
 
-The checker goes to every repository whose `main` passes it: aguayluz-pr, centinelas-pr,
-ovnis-pr, skywatcher-pr, spiderweb-pr and thehub-pr. aguayluz-pr keeps its own
-`merge-integrity.yml`, which adds a `javascript` job over its dashboard. moneysweep-pr gets
-neither until two duplicate keys on its `main` are fixed (`targets.yaml` names them).
+The checker goes to every repository: aguayluz-pr, centinelas-pr, moneysweep-pr, ovnis-pr,
+skywatcher-pr, spiderweb-pr and thehub-pr, and each `main` passes it. aguayluz-pr keeps its
+own `merge-integrity.yml`, which adds a `javascript` job over its dashboard.
 
 A workflow that pushes with the built-in token starts no workflow run, so it records the
 verdict itself as a `merge-integrity` commit status, next to the `docs-sync` one:
 `federation-ingest.yml` in the hub, and centinelas-pr's push script for its scheduled data
 commits. aguayluz-pr's scheduled jobs push with a deploy key its ruleset lets bypass required
-checks, so they need no status.
+checks, so they need no status. moneysweep-pr's jobs write only to their own branches,
+never to `main`, so they need none either.
 Like docs-sync, the gate blocks a merge only once `merge-integrity` is a required status check
 in the repository's ruleset, which a repository administrator sets.
 

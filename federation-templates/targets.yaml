@@ -86,16 +86,12 @@ _gui_rules: &gui_rules
 _gui_code: &gui_code
   [moneysweep-pr]
 # Merge integrity (baseline/check_merge_integrity.py). The checker goes to every
-# repository whose main passes it today. aguayluz-pr gets the checker but keeps
-# its own merge-integrity.yml, which also runs a `javascript` job over its
-# dashboard. moneysweep-pr is left out of both until two duplicate keys on its
-# main are fixed (schemas/case_manager_v1/openapi.phase1.json repeats
-# `components`; data/manifests/sam_exclusions/20260619T165621Z.json repeats
-# `empty_or_header_only`): rendering the gate there would turn main red.
+# repository; each main passes it. aguayluz-pr gets the checker but keeps its own
+# merge-integrity.yml, which also runs a `javascript` job over its dashboard.
 _merge_integrity_checker: &merge_integrity_checker
-  [aguayluz-pr, centinelas-pr, ovnis-pr, skywatcher-pr, spiderweb-pr, thehub-pr]
+  [aguayluz-pr, centinelas-pr, moneysweep-pr, ovnis-pr, skywatcher-pr, spiderweb-pr, thehub-pr]
 _merge_integrity_workflow: &merge_integrity_workflow
-  [centinelas-pr, ovnis-pr, skywatcher-pr, spiderweb-pr, thehub-pr]
+  [centinelas-pr, moneysweep-pr, ovnis-pr, skywatcher-pr, spiderweb-pr, thehub-pr]
 
 targets:
   - template: Fix-Gatekeeper.command
