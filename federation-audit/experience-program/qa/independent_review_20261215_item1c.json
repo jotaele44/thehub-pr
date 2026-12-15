@@ -1,0 +1,88 @@
+{
+ "schema": "federation.experience-program.independent-review/1",
+ "packet": "qa/INDEPENDENT_REVIEW_PACKET.md",
+ "reviewer": {
+  "name": "Claude review agent (one fresh agent with no prior session context)",
+  "designated_by": "repository owner (jotaele44), 2026-12-01; the same designation as qa/independent_review_20261201.json",
+  "relationship_to_work": "Not the author of the fix; same model family as the authoring session. Given the code, the earlier record (qa/independent_review_20261215_item1b.json) and the author's evidence (rc3/design_menu_pointer_fix.json) as claims to test, not the author's conclusions. Not a human review.",
+  "date": "2026-12-15",
+  "method": "Detached worktree at thehub-pr f490fae; npm ci in fixture-lab with the global Playwright 1.63 linked in; vite dev server on 127.0.0.1:5173, stopped by process group; worktree removed. packages/react npm test and npm run verify. Runtime matrix GUI_SUITES=controls and GUI_SUITES=shell in Chromium, Firefox and WebKit. The pointer guard reverted alone, and each earlier fix reverted alone (Chromium controls suite). Own probes in real Firefox 155 with accessibility.mouse_focuses_formcontrol=0 and in stock Chromium, Firefox and WebKit, with held real mouse presses, locator.click(), drag-off releases and synthetic pointerdown/pointercancel."
+ },
+ "items": {
+  "1": {
+   "scope": "thehub-pr federation-design/ (packages/react src/controls and src/shell, fixture-lab), re-review of the 2026-12-15 ACCEPT WITH CHANGES (qa/independent_review_20261215_item1b.json) after the pointer-press guard (4af0018, thehub-pr#547) and the viewport placement change (thehub-pr#546, 1f9cdbb)",
+   "head": "thehub-pr@f490fae (main, merge of thehub-pr#547)",
+   "engines": {
+    "playwright": "1.63.0",
+    "chromium": "157.0.8103.78",
+    "firefox": "155.0",
+    "webkit": "26.6 (Linux build, not Safari)"
+   },
+   "verdict": "ACCEPT",
+   "previous_findings": {
+    "major (focusout close broke mouse use where presses do not focus buttons)": "FIXED. Menu.jsx sets a flag on pointerdown inside the menu root, cleared by a document capture listener on pointerup or pointercancel; onFocusOut returns early while it is set; the outside-pointerdown close is unchanged; a caller's onPointerDown and onBlur are still called. Real Firefox 155 with mouse_focuses_formcontrol=0: first press opens, second closes, third reopens, Unpin logs 'unpin:case-1' and focus moves to the next row's link. With the guard reverted: second press leaves the menu open, Unpin logs 'none', focus on body.",
+    "nit (visibility:hidden control counted as a tab stop)": "NOT FIXED; not required before pass.",
+    "minor (open minors from 2026-12-01)": "Unchanged except that thehub-pr#546 resolves 'the menu follows its trigger off screen'."
+   },
+   "required_before_pass_met": {
+    "1": "Met. menu_works_when_press_does_not_focus passes 12/12 desktop cells in 3 engines and fails 12/12 with only the guard reverted; the contract test also fails (132/133) without it. The author's evidence matches what the reviewer reproduced."
+   },
+   "original_required_status": {
+    "Focus rescue after a self-removing item action": "MET. Passes in 3 engines; with rescueFocus removed, fails 4/4 desktop and 2/2 mobile cells (Chromium). A pointer Unpin moves focus to the next row's link in all 4 configurations.",
+    "ScrollRegion mutation handling": "MET. Unchanged since 7a9caaa; fails 6/6 with observe() disabled.",
+    "Menu closes when focus leaves by keyboard or script": "MET, with the exception in the first minor finding.",
+    "Dialog unmount focus": "MET. Unchanged since 7a9caaa; fails 6/6 with the unmount refocus disabled."
+   },
+   "findings": [
+    {
+     "severity": "minor",
+     "where": "federation-design/packages/react/src/controls/Menu.jsx onFocusOut / onPress",
+     "what": "Where presses do not focus buttons, a press on a menu item that ends without a click (drag off, release) leaves the menu open with focus outside it: the focusout was ignored during the press and none follows. Tab, script focus moves and Escape no longer close it; a pointerdown outside does. Before the guard this path closed the menu. Suggested: after the press is released, defer one task and close the menu if focus is outside the root; add a drag-off case to the runtime check.",
+     "evidence": "Firefox 155, pref off, 1280 px: mouse down on the first item, move to (700,450), mouse up: open_after_drag_release true, focus body, log 'none'; still open after a script focus move and after Tab. Guard reverted: closed. Stock engines: focus stays on the item and Tab closes it."
+    },
+    {
+     "severity": "nit",
+     "where": "Menu.jsx onPress",
+     "what": "A pointerdown whose pointerup never arrives (native context menu, release outside the window) keeps focusout ignored until the next pointerup anywhere; the next pointerdown outside still closes the menu and keyboard Tab inside the menu still closes it. Scoping the flag to one press (pointerId or a timeout) would remove this.",
+     "evidence": "Synthetic pointerdown without pointerup in 4 configurations: a script focus move leaves the menu open; a later pointerdown outside closes it. Playwright's Firefox delivered no pointerup for a release at (-50,450); may be a driver limitation."
+    },
+    {
+     "severity": "nit",
+     "where": "fixture-lab/tests/runtime-matrix.mjs",
+     "what": "menu_works_when_press_does_not_focus runs only at desktop widths (not the 320/375 px sheet menus) and does not assert where focus lands after the pointer Unpin (the probe found the correct next-row link).",
+     "evidence": "summary.json: the check is null at 320 and 375 px."
+    },
+    {
+     "severity": "nit",
+     "where": "federation-design/packages/react/src/controls/util.js",
+     "what": "'const TAB_STOP =' lost the space before its string in the #546 edit; no behavioural effect.",
+     "evidence": "git diff 7a9caaa HEAD -- util.js"
+    },
+    {
+     "severity": "minor",
+     "where": "ScrollRegion.jsx, util.js canTakeFocus, shell/ModuleNav.jsx, Dialog.jsx, styles/gis.css",
+     "what": "Earlier minors and nits not required before pass remain: visibility:hidden counted as a tab stop; ScrollRegion defaults to role='region'; ModuleNav 'More' disclosure; Dialog spreads {...props} after its handlers; dead .fd-gis-export__menu CSS.",
+     "evidence": "Those files unchanged since 7a9caaa."
+    }
+   ],
+   "required_before_pass": [],
+   "tests": "packages/react npm test 133/133; npm run verify '45 exports; ... contracts valid'. Runtime matrix in 3 engines: controls 18/18, controls-axe 84/84, shell 108/108, 0 failures; menu_stays_inside_viewport and menu_inside_viewport_when_button_scrolled_away pass 18/18. Revert checks as listed above.",
+   "not_checked": [
+    "real Safari or Firefox on macOS (click-focus behaviour emulated with a Firefox preference and the matrix's mousedown shim)",
+    "a real release outside the window (only shown with synthetic events)",
+    "native context-menu interaction during a press",
+    "touch and pen input, including pointercancel from scrolling",
+    "screen-reader output",
+    "overlay, baseline and reduced-motion suites (controls and shell only)",
+    "applications that adopt the controls (none does yet)",
+    "a fixture-load timing effect: a press 0-100 ms after domcontentloaded did not open the menu; after networkidle + 500 ms it did; treated as fixture startup, not investigated"
+   ],
+   "console": "Not reported as a finding by the reviewer."
+  }
+ },
+ "summary": {
+  "ACCEPT": [
+   "1"
+  ]
+ }
+}

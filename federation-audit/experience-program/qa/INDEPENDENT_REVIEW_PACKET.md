@@ -46,6 +46,11 @@ a box that stops scrolling while focused keeps its role, name and tab stop after
 skywatcher-pr#445; the `Layout.jsx` toggle is tracked in skywatcher-pr#444. Item 3: review-bot findings on
 #520 are addressed in aguayluz-pr#521; re-check item 3 once it merges.
 
+**Item 1 accepted (2026-12-15):** thehub-pr#547 merged. At `main` `f490fae` the reviewer accepted item 1
+(`independent_review_20261215_item1c.json`); RC3 `independent_review` is PASS. Optional follow-ups: a press
+that ends without a click, where presses do not focus buttons, leaves the menu open with focus outside it;
+the press flag is not scoped to one pointer; the runtime check does not cover the phone sheet.
+
 Review each pull request at the head named below; if a
 head has moved, review the new head and say which one you reviewed.
 

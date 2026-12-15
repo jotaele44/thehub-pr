@@ -632,7 +632,7 @@
      }
     }
    },
-   "next_step": "Item 1 (RC3): re-reviewed on 2026-12-15 (qa/independent_review_20261215_item1b.json) and accepted with changes; the Menu pointer change is in this pull request. Item 2: re-reviewed on 2026-12-15 (qa/independent_review_20261215_item2b.json) and accepted with changes; the blur change is in skywatcher-pr#445. Item 3: #520 merged; review-bot findings on it are addressed in aguayluz-pr#521, then the reviewer re-checks. Item 6: re-reviewed on 2026-12-15 at main 3222359 and accepted with changes (qa/independent_review_20261215_item6b.json); two minor changes remain before the reviewer re-checks. A human review is still recommended.",
+   "next_step": "Item 1 (RC3): accepted on 2026-12-15 at main f490fae (qa/independent_review_20261215_item1c.json). Item 2: re-reviewed on 2026-12-15 (qa/independent_review_20261215_item2b.json) and accepted with changes; the blur change is in skywatcher-pr#445. Item 3: #520 merged; review-bot findings on it are addressed in aguayluz-pr#521, then the reviewer re-checks. Item 6: re-reviewed on 2026-12-15 at main 3222359 and accepted with changes (qa/independent_review_20261215_item6b.json); two minor changes remain before the reviewer re-checks. A human review is still recommended.",
    "evidence_rereview": "qa/independent_review_20261209_item6.json"
   },
   "screen_reader": {
