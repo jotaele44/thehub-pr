@@ -735,19 +735,19 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/pages/Cases.jsx:73:} > PDF",
+      "pattern": "server/frontend/src/pages/Cases.jsx:80:} > PDF",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/pages/Cases.jsx:73"
+        "server/frontend/src/pages/Cases.jsx:80"
       ]
     },
     {
-      "pattern": "server/frontend/src/pages/Cases.jsx:90:New Case",
+      "pattern": "server/frontend/src/pages/Cases.jsx:92:New Case",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/pages/Cases.jsx:90"
+        "server/frontend/src/pages/Cases.jsx:92"
       ]
     },
     {
@@ -1890,11 +1890,11 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/pages/CaseReconstruction\\.jsx:[0-9]+:(?:Source provenance|Provenance|Case composition)",
+      "pattern": "server/frontend/src/pages/CaseReconstruction\\.jsx:[0-9]+:(?:Source provenance|Provenance|Case composition|unlabeled-control)",
       "classification": "INTERNAL_NAVIGATION",
       "rationale": "These links preserve API-supplied evidence and entity identifiers when navigating to canonical Hub routes.",
       "evidence": [
-        "server/frontend/src/pages/CaseReconstruction.jsx:118",
+        "server/frontend/src/pages/CaseReconstruction.jsx:121-125",
         "server/frontend/src/pages/CaseReconstruction.test.jsx:51"
       ]
     },
@@ -1903,17 +1903,17 @@
       "classification": "INTERNAL_NAVIGATION",
       "rationale": "Entity, relationship, and evidence links use API-supplied stable identifiers and tested canonical routes.",
       "evidence": [
-        "server/frontend/src/pages/EntityPage.jsx:71",
-        "server/frontend/src/pages/EntityPage.jsx:121",
+        "server/frontend/src/pages/EntityPage.jsx:74",
+        "server/frontend/src/pages/EntityPage.jsx:125",
         "server/frontend/src/pages/EntityPage.test.jsx:61"
       ]
     },
     {
-      "pattern": "server/frontend/src/pages/EvidenceInspector\\.jsx:[0-9]+:Entity composition",
+      "pattern": "server/frontend/src/pages/EvidenceInspector\\.jsx:[0-9]+:(?:Entity composition|unlabeled-control)",
       "classification": "INTERNAL_NAVIGATION",
       "rationale": "The evidence inspector links an entity-stream record to its canonical entity-composition route.",
       "evidence": [
-        "server/frontend/src/pages/EvidenceInspector.jsx:41",
+        "server/frontend/src/pages/EvidenceInspector.jsx:43",
         "server/frontend/tests/visual/gui-parity.spec.js:292"
       ]
     },

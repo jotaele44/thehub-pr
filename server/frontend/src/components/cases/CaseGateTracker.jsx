@@ -3,11 +3,23 @@ import { cn } from "@/lib/utils";
 import { CASE_STAGES } from "@/lib/case-gate-progress";
 import StatusChip from "@/components/shared/StatusChip";
 import { TIER } from "@/lib/chips";
+import { useT } from "@/i18n/useT";
+
+// Stage names on screen, by the stage's key.
+const STAGE_KEY = {
+  new: 'cases.stage.new',
+  sourced: 'cases.stage.sourced',
+  reviewing: 'cases.stage.reviewing',
+  verified: 'cases.stage.verified',
+  corroborated: 'cases.stage.corroborated',
+};
 
 // Visual progress tracker for a case's movement through validation stages.
 // `progress` is the object returned by getCaseGateProgress.
 export default function CaseGateTracker({ progress, compact = false }) {
+  const { t } = useT();
   const { stageIndex, percent, label, bestTier, verifiedCount, sourceCount, blocked } = progress;
+  const stageName = (stage) => (stage && STAGE_KEY[stage.key] ? t(STAGE_KEY[stage.key]) : stage?.label);
 
   const barColor = blocked
     ? "bg-status-warning"
@@ -28,12 +40,12 @@ export default function CaseGateTracker({ progress, compact = false }) {
       {/* Label row */}
       <div className="flex items-center gap-2 mt-1 text-xs">
         <span className={cn("font-medium", blocked ? "text-status-warning-fg" : "text-foreground/90")}>
-          {blocked ? "Contradicted — review" : label}
+          {blocked ? t('cases.gate.blocked') : stageName(CASE_STAGES[stageIndex]) || label}
         </span>
         <span className="text-muted-foreground font-mono-id">{percent}%</span>
         {bestTier && <StatusChip map={TIER} value={bestTier} />}
         <span className="text-muted-foreground ml-auto">
-          {verifiedCount}/{sourceCount} verified
+          {t('cases.gate.verified', { verified: verifiedCount, total: sourceCount })}
         </span>
       </div>
 
@@ -54,7 +66,7 @@ export default function CaseGateTracker({ progress, compact = false }) {
                   i <= stageIndex ? "text-foreground/80" : "text-muted-foreground"
                 )}
               >
-                {s.label}
+                {stageName(s)}
               </span>
             </div>
           ))}
