@@ -14,7 +14,7 @@ import ExclusionPanel from './ExclusionPanel';
 // loads nothing until it is opened, and once open it follows the scrubber. The drawing itself is replaced by a stub that shows what it was given.
 vi.mock('./SkyDome', () => ({
   default: ({ scene }) => (
-    <div data-testid="dome-stub" data-time={scene.time} data-aircraft={scene.aircraft.map((a) => `${a.id}${a.candidate ? '*' : ''}`).join(',')} data-azimuth={scene.sightline.azimuth} />
+    <div data-testid="dome-stub" data-time={scene.time} data-aircraft={scene.aircraft.map((a) => `${a.id}${a.candidate ? '*' : ''}`).join(',')} data-trail-pieces={scene.aircraft.map((a) => a.segments.length).join(',')} data-azimuth={scene.sightline.azimuth} />
   ),
 }));
 
@@ -90,6 +90,8 @@ describe('the 3D view in a result', () => {
     expect(stub).toHaveAttribute('data-time', PASS.time);
     // B has no report inside this 20 second window, so it is not in the scene (the page lists it as not drawn); A is the candidate
     expect(stub.getAttribute('data-aircraft')).toBe('A*');
+    // and A has its track: the loaded tracks reach the scene, not only the reconstruction
+    expect(stub.getAttribute('data-trail-pieces')).toBe('1');
     expect(Number(stub.getAttribute('data-azimuth'))).toBeCloseTo(PASS.azimuth, 6);
     expect(screen.queryByRole('button', { name: 'Open the 3D view' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Close the 3D view' })).toBeInTheDocument();
