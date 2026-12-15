@@ -251,6 +251,7 @@ export default function ExclusionPanel({ observer, instant, satelliteData }) {
   // The same for the tracks file: a read can finish after the form was cleared or another file was picked. Each pick takes a number
   // (an empty pick and a refused one as well), clearing moves it on, and a read whose number is no longer current is dropped.
   const fileId = useRef(0);
+  const fileInput = useRef(null); // the native input is uncontrolled: Clear has to empty it itself, or it goes on showing a file the form has dropped
 
   const set = (key) => (event) => setDraft((previous) => ({ ...previous, [key]: event.target.type === 'checkbox' ? event.target.checked : event.target.value }));
   const setDecl = (key) => (event) => setDeclaration((previous) => ({ ...previous, [key]: event.target.value }));
@@ -323,6 +324,7 @@ export default function ExclusionPanel({ observer, instant, satelliteData }) {
   const clear = () => {
     runId.current += 1;
     fileId.current += 1;
+    if (fileInput.current) fileInput.current.value = '';
     setDraft(EMPTY_OBSERVATION_DRAFT);
     setDeclaration(EMPTY_DECLARATION_DRAFT);
     setTerrain({ enabled: false, draft: DEFAULT_TERRAIN_DRAFT });
@@ -393,7 +395,7 @@ export default function ExclusionPanel({ observer, instant, satelliteData }) {
             A CSV with the columns time, lat, lon, altitude (and optionally id, callsign) or a GeoJSON file. It is read in this browser and never uploaded. Say where it came from and what its altitudes are:
             a height is not guessed, and a row without one is rejected. A callsign is a label, not an identity.
           </p>
-          <Field id="ex-file" label="Tracks file" error={fileError || errorFor('tracks')}><input id="ex-file" type="file" accept=".csv,.geojson,.json,text/csv,application/json,application/geo+json" className={field} onChange={onFile} aria-describedby={fileError ? 'ex-file-error' : undefined} /></Field>
+          <Field id="ex-file" label="Tracks file" error={fileError || errorFor('tracks')}><input id="ex-file" ref={fileInput} type="file" accept=".csv,.geojson,.json,text/csv,application/json,application/geo+json" className={field} onChange={onFile} aria-describedby={fileError ? 'ex-file-error' : undefined} /></Field>
           {file ? <p data-exclusion-file className="text-xs">Loaded <Mono>{file.name}</Mono>, {(file.size / 1024).toFixed(1)} KB, held in memory only.</p> : null}
           {file ? (
             <div className="grid gap-2 sm:grid-cols-2">

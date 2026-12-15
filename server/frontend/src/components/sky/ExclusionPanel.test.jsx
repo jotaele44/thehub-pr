@@ -530,6 +530,17 @@ describe('a file read that finishes after Clear or after another pick', () => {
     expect(loadedLine()).toBeNull();
   });
 
+  it('empties the file input itself on Clear, so the control does not go on showing a file the form has dropped', async () => {
+    renderPanel();
+    await uploadTracks();
+    const input = screen.getByLabelText('Tracks file');
+    const writes = [];
+    Object.defineProperty(input, 'value', { configurable: true, get: () => '', set: (v) => { writes.push(v); } });
+    fireEvent.click(screen.getByRole('button', { name: 'Clear everything' }));
+    expect(loadedLine()).toBeNull();
+    expect(writes).toEqual(['']);
+  });
+
   it('still shows a file whose read finished, and still says when a read failed (control)', async () => {
     const ok = deferred();
     renderPanel();
