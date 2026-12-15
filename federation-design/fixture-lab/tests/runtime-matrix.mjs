@@ -133,6 +133,7 @@ async function runShellChecks(page, fixture, width, engineName) {
       checks.no_horizontal_overflow_after_sheet = verdict(await noOverflow(page))
     }
   } else {
+    await sidebarSettled(page)
     checks.sidebar_touch_targets = verdict(await page.evaluate(() => [...document.querySelectorAll('.fd-shell__nav .fd-nav__link')].every((node) => node.getBoundingClientRect().height >= 44)))
     if (fixture.second) {
       await page.locator('.fd-shell__nav .fd-nav__link', { hasText: fixture.second }).first().click()
@@ -170,6 +171,12 @@ async function runShellChecks(page, fixture, width, engineName) {
 
 // Critical and serious axe findings on the page as it stands. Returned as
 // "rule: selector" strings so a failure names the element.
+// Sidebar rows fade in one after another when the panel opens (shell.css).
+// A scan or a measurement taken mid-fade reads half-transparent text, so wait
+// until every row has finished. Resolves at once when no sidebar row is shown.
+const sidebarSettled = (page) => page.waitForFunction(() => [...document.querySelectorAll('.fd-shell__nav .fd-nav__list > li')]
+  .every((node) => node.getAnimations().length === 0 && getComputedStyle(node).opacity === '1'), null, { timeout: 5000 })
+
 async function blockingAxe(page) {
   if (!(await page.evaluate(() => Boolean(window.axe)))) await page.addScriptTag({ content: axeSource })
   return page.evaluate(async () => {
@@ -387,6 +394,7 @@ async function driveControls(page, width, engineName, repo, theme, checks, notes
   checks.locale_switch_back = verdict(await lang() === 'en' && await page.locator('#locale-sample').innerText() === 'Hello, Ponce')
 
   checks.no_horizontal_overflow_after_use = verdict(await noOverflow(page))
+  await sidebarSettled(page)
   checks.blocking_axe = verdict((notes.axe = await blockingAxe(page)).length === 0)
   return { checks, notes }
 }
@@ -623,6 +631,7 @@ for (const [engineName, engine] of Object.entries(engines)) {
           try {
             await page.goto(`${BASE_URL}/controls.html?repo=${repo}&theme=${theme}`, { waitUntil: 'domcontentloaded', timeout: 30000 })
             await page.locator('[data-fixture-id="CONTROLS"]').waitFor({ timeout: 30000 })
+            await sidebarSettled(page)
             const findings = { rest: await blockingAxe(page) }
             await page.locator('#primary').focus()
             await page.locator('#menu .fd-menu__trigger').focus()
