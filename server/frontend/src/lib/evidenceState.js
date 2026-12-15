@@ -16,115 +16,117 @@ const TONE = {
   neutral: 'bg-status-neutral/15 text-status-neutral-fg border-status-neutral/40',
 };
 
-const v = (label, tone, description) => ({ label, tone, description });
+// `label` and `description` are English, for callers that have no language in
+// hand; `labelKey` and `noteKey` are the same words as catalogue keys.
+const v = (label, tone, description, labelKey, noteKey) => ({ label, tone, description, labelKey, noteKey });
 
 export const EVIDENCE_AXES = Object.freeze([
   {
     key: 'epistemic_class',
-    label: 'Class',
+    label: 'Class', labelKey: 'evidence.axis.epistemic_class',
     basisKey: 'epistemic_class_basis',
     sentinel: 'UNCLASSIFIED',
     values: {
-      MEASURED: v('Measured', TONE.measured, 'Observed by an instrument or provider measurement.'),
-      COMPUTED: v('Computed', TONE.computed, 'Derived by software from inputs; reproducible, not observed.'),
-      CURATED: v('Curated', TONE.curated, 'Documentary or human-curated record with sources.'),
-      INTERPRETIVE: v('Interpretive', TONE.interpretive, 'A model or interpretation; explicitly not a measurement.'),
-      UNCLASSIFIED: v('Unclassified', TONE.neutral, 'The producer has not declared how this was known; nothing is assumed.'),
+      MEASURED: v('Measured', TONE.measured, 'Observed by an instrument or provider measurement.', 'evidence.epistemic_class.MEASURED', 'evidence.epistemic_class.MEASURED.note'),
+      COMPUTED: v('Computed', TONE.computed, 'Derived by software from inputs; reproducible, not observed.', 'evidence.epistemic_class.COMPUTED', 'evidence.epistemic_class.COMPUTED.note'),
+      CURATED: v('Curated', TONE.curated, 'Documentary or human-curated record with sources.', 'evidence.epistemic_class.CURATED', 'evidence.epistemic_class.CURATED.note'),
+      INTERPRETIVE: v('Interpretive', TONE.interpretive, 'A model or interpretation; explicitly not a measurement.', 'evidence.epistemic_class.INTERPRETIVE', 'evidence.epistemic_class.INTERPRETIVE.note'),
+      UNCLASSIFIED: v('Unclassified', TONE.neutral, 'The producer has not declared how this was known; nothing is assumed.', 'evidence.epistemic_class.UNCLASSIFIED', 'evidence.epistemic_class.UNCLASSIFIED.note'),
     },
   },
   {
     key: 'data_stage',
-    label: 'Stage',
+    label: 'Stage', labelKey: 'evidence.axis.data_stage',
     sentinel: 'UNKNOWN',
     values: {
-      RAW: v('Raw', TONE.neutral), NORMALIZED: v('Normalized', TONE.neutral), CANONICAL: v('Canonical', TONE.neutral),
-      EVIDENCE_CLASSIFICATION: v('Evidence classification', TONE.neutral), FINDING: v('Finding', TONE.curated),
-      COMPUTATION: v('Computation', TONE.computed), INTERPRETATION: v('Interpretation', TONE.interpretive),
-      REPORT: v('Report', TONE.neutral), UNKNOWN: v('Unknown', TONE.neutral),
+      RAW: v('Raw', TONE.neutral, undefined, 'evidence.data_stage.RAW'), NORMALIZED: v('Normalized', TONE.neutral, undefined, 'evidence.data_stage.NORMALIZED'), CANONICAL: v('Canonical', TONE.neutral, undefined, 'evidence.data_stage.CANONICAL'),
+      EVIDENCE_CLASSIFICATION: v('Evidence classification', TONE.neutral, undefined, 'evidence.data_stage.EVIDENCE_CLASSIFICATION'), FINDING: v('Finding', TONE.curated, undefined, 'evidence.data_stage.FINDING'),
+      COMPUTATION: v('Computation', TONE.computed, undefined, 'evidence.data_stage.COMPUTATION'), INTERPRETATION: v('Interpretation', TONE.interpretive, undefined, 'evidence.data_stage.INTERPRETATION'),
+      REPORT: v('Report', TONE.neutral, undefined, 'evidence.data_stage.REPORT'), UNKNOWN: v('Unknown', TONE.neutral, undefined, 'evidence.data_stage.UNKNOWN'),
     },
   },
   {
     key: 'identity_state',
-    label: 'Identity',
+    label: 'Identity', labelKey: 'evidence.axis.identity_state',
     basisKey: 'identity_basis',
     sentinel: 'UNRESOLVED',
     values: {
-      BOUND: v('Bound', TONE.good, 'Identity bound by an adjudicated decision.'),
-      CANDIDATE: v('Candidate', TONE.caution, 'Candidate identity; not a decision.'),
-      UNRESOLVED: v('Unresolved', TONE.neutral, 'No identity adjudication.'),
-      CONFLICTING: v('Conflicting', TONE.danger, 'Contradicting identity assertions exist.'),
+      BOUND: v('Bound', TONE.good, 'Identity bound by an adjudicated decision.', 'evidence.identity_state.BOUND', 'evidence.identity_state.BOUND.note'),
+      CANDIDATE: v('Candidate', TONE.caution, 'Candidate identity; not a decision.', 'evidence.identity_state.CANDIDATE', 'evidence.identity_state.CANDIDATE.note'),
+      UNRESOLVED: v('Unresolved', TONE.neutral, 'No identity adjudication.', 'evidence.identity_state.UNRESOLVED', 'evidence.identity_state.UNRESOLVED.note'),
+      CONFLICTING: v('Conflicting', TONE.danger, 'Contradicting identity assertions exist.', 'evidence.identity_state.CONFLICTING', 'evidence.identity_state.CONFLICTING.note'),
     },
   },
   {
     key: 'source_state',
-    label: 'Source',
+    label: 'Source', labelKey: 'evidence.axis.source_state',
     basisKey: 'source_state_basis',
     sentinel: 'SOURCE_MISSING',
     values: {
-      SOURCE_BOUND: v('Bound', TONE.good, 'Source record resolves with a retrievable locator.'),
-      SOURCE_REPORTED: v('Reported', TONE.caution, 'A source is cited but the Hub cannot bind it.'),
-      SOURCE_MISSING: v('Missing', TONE.danger, 'No source reference.'),
-      SOURCE_BLOCKED: v('Blocked', TONE.danger, 'Source exists but is blocked or unavailable.'),
+      SOURCE_BOUND: v('Bound', TONE.good, 'Source record resolves with a retrievable locator.', 'evidence.source_state.SOURCE_BOUND', 'evidence.source_state.SOURCE_BOUND.note'),
+      SOURCE_REPORTED: v('Reported', TONE.caution, 'A source is cited but the Hub cannot bind it.', 'evidence.source_state.SOURCE_REPORTED', 'evidence.source_state.SOURCE_REPORTED.note'),
+      SOURCE_MISSING: v('Missing', TONE.danger, 'No source reference.', 'evidence.source_state.SOURCE_MISSING', 'evidence.source_state.SOURCE_MISSING.note'),
+      SOURCE_BLOCKED: v('Blocked', TONE.danger, 'Source exists but is blocked or unavailable.', 'evidence.source_state.SOURCE_BLOCKED', 'evidence.source_state.SOURCE_BLOCKED.note'),
     },
   },
   {
     key: 'temporal_state',
-    label: 'Time state',
+    label: 'Time state', labelKey: 'evidence.axis.temporal_state',
     basisKey: 'temporal_state_basis',
     sentinel: 'UNKNOWN',
     values: {
-      LIVE: v('Live', TONE.good), CURRENT: v('Current', TONE.good), STALE: v('Stale', TONE.danger),
-      HISTORICAL: v('Historical', TONE.neutral), UNKNOWN: v('Unknown', TONE.neutral),
+      LIVE: v('Live', TONE.good, undefined, 'evidence.temporal_state.LIVE'), CURRENT: v('Current', TONE.good, undefined, 'evidence.temporal_state.CURRENT'), STALE: v('Stale', TONE.danger, undefined, 'evidence.temporal_state.STALE'),
+      HISTORICAL: v('Historical', TONE.neutral, undefined, 'evidence.temporal_state.HISTORICAL'), UNKNOWN: v('Unknown', TONE.neutral, undefined, 'evidence.temporal_state.UNKNOWN'),
     },
   },
   {
     key: 'temporal_precision',
-    label: 'Time precision',
+    label: 'Time precision', labelKey: 'evidence.axis.temporal_precision',
     basisKey: 'temporal_basis',
     sentinel: 'UNKNOWN',
     values: {
-      EXACT_TIMESTAMP: v('Exact timestamp', TONE.good), BOUNDED_INTERVAL: v('Bounded interval', TONE.caution),
-      DATE_ONLY: v('Date only', TONE.neutral), MONTH_YEAR: v('Month/year', TONE.neutral),
-      YEAR_ONLY: v('Year only', TONE.neutral), APPROXIMATE: v('Approximate', TONE.caution), UNKNOWN: v('Unknown', TONE.neutral),
+      EXACT_TIMESTAMP: v('Exact timestamp', TONE.good, undefined, 'evidence.temporal_precision.EXACT_TIMESTAMP'), BOUNDED_INTERVAL: v('Bounded interval', TONE.caution, undefined, 'evidence.temporal_precision.BOUNDED_INTERVAL'),
+      DATE_ONLY: v('Date only', TONE.neutral, undefined, 'evidence.temporal_precision.DATE_ONLY'), MONTH_YEAR: v('Month/year', TONE.neutral, undefined, 'evidence.temporal_precision.MONTH_YEAR'),
+      YEAR_ONLY: v('Year only', TONE.neutral, undefined, 'evidence.temporal_precision.YEAR_ONLY'), APPROXIMATE: v('Approximate', TONE.caution, undefined, 'evidence.temporal_precision.APPROXIMATE'), UNKNOWN: v('Unknown', TONE.neutral, undefined, 'evidence.temporal_precision.UNKNOWN'),
     },
   },
   {
     key: 'observation_state',
-    label: 'Observation',
+    label: 'Observation', labelKey: 'evidence.axis.observation_state',
     basisKey: 'observation_state_basis',
     sentinel: 'UNKNOWN',
     values: {
-      OBSERVED_PRESENT: v('Observed present', TONE.good),
-      OBSERVED_ABSENT: v('Observed absent', TONE.caution, 'Absence declared with a coverage basis.'),
-      NOT_OBSERVED: v('Not observed', TONE.neutral, 'Not observed is not the same as observed absent.'),
-      UNKNOWN: v('Unknown', TONE.neutral),
+      OBSERVED_PRESENT: v('Observed present', TONE.good, undefined, 'evidence.observation_state.OBSERVED_PRESENT'),
+      OBSERVED_ABSENT: v('Observed absent', TONE.caution, 'Absence declared with a coverage basis.', 'evidence.observation_state.OBSERVED_ABSENT', 'evidence.observation_state.OBSERVED_ABSENT.note'),
+      NOT_OBSERVED: v('Not observed', TONE.neutral, 'Not observed is not the same as observed absent.', 'evidence.observation_state.NOT_OBSERVED', 'evidence.observation_state.NOT_OBSERVED.note'),
+      UNKNOWN: v('Unknown', TONE.neutral, undefined, 'evidence.observation_state.UNKNOWN'),
     },
   },
   {
     key: 'geometry_precision',
-    label: 'Geometry',
+    label: 'Geometry', labelKey: 'evidence.axis.geometry_precision',
     basisKey: 'geometry_basis',
     sentinel: 'UNKNOWN',
     values: {
-      OBSERVED_POINT: v('Observed point', TONE.good), INTERPRETED_POINT: v('Interpreted point', TONE.caution),
-      REPRESENTATIVE_POINT: v('Representative point', TONE.caution, 'A point standing in for an area; not an observed location.'),
-      AREA_REFERENCE: v('Area reference', TONE.neutral), UNKNOWN: v('Unknown', TONE.neutral),
+      OBSERVED_POINT: v('Observed point', TONE.good, undefined, 'evidence.geometry_precision.OBSERVED_POINT'), INTERPRETED_POINT: v('Interpreted point', TONE.caution, undefined, 'evidence.geometry_precision.INTERPRETED_POINT'),
+      REPRESENTATIVE_POINT: v('Representative point', TONE.caution, 'A point standing in for an area; not an observed location.', 'evidence.geometry_precision.REPRESENTATIVE_POINT', 'evidence.geometry_precision.REPRESENTATIVE_POINT.note'),
+      AREA_REFERENCE: v('Area reference', TONE.neutral, undefined, 'evidence.geometry_precision.AREA_REFERENCE'), UNKNOWN: v('Unknown', TONE.neutral, undefined, 'evidence.geometry_precision.UNKNOWN'),
     },
   },
 ]);
 
 export const EDGE_STATES = Object.freeze({
-  DOCUMENTED: v('Documented', TONE.good),
-  COMPUTED: v('Computed', TONE.computed),
-  CANDIDATE: v('Candidate', TONE.caution, 'A discovery signal, not a relationship claim.'),
-  CONFLICTING: v('Conflicting', TONE.danger),
-  REJECTED: v('Rejected', TONE.neutral),
-  UNKNOWN: v('Unknown', TONE.neutral),
+  DOCUMENTED: v('Documented', TONE.good, undefined, 'evidence.edge.DOCUMENTED'),
+  COMPUTED: v('Computed', TONE.computed, undefined, 'evidence.edge.COMPUTED'),
+  CANDIDATE: v('Candidate', TONE.caution, 'A discovery signal, not a relationship claim.', 'evidence.edge.CANDIDATE', 'evidence.edge.CANDIDATE.note'),
+  CONFLICTING: v('Conflicting', TONE.danger, undefined, 'evidence.edge.CONFLICTING'),
+  REJECTED: v('Rejected', TONE.neutral, undefined, 'evidence.edge.REJECTED'),
+  UNKNOWN: v('Unknown', TONE.neutral, undefined, 'evidence.edge.UNKNOWN'),
 });
 
 export const CONTRADICTION_STATES = Object.freeze({
-  OPEN: v('Open', TONE.danger), NARROWED: v('Narrowed', TONE.caution), RESOLVED: v('Resolved', TONE.good),
-  SUPERSEDED: v('Superseded', TONE.neutral), UNRESOLVABLE: v('Unresolvable', TONE.caution),
+  OPEN: v('Open', TONE.danger, undefined, 'evidence.contradiction.OPEN'), NARROWED: v('Narrowed', TONE.caution, undefined, 'evidence.contradiction.NARROWED'), RESOLVED: v('Resolved', TONE.good, undefined, 'evidence.contradiction.RESOLVED'),
+  SUPERSEDED: v('Superseded', TONE.neutral, undefined, 'evidence.contradiction.SUPERSEDED'), UNRESOLVABLE: v('Unresolvable', TONE.caution, undefined, 'evidence.contradiction.UNRESOLVABLE'),
 });
 
 export const SYNTHETIC_TONE = TONE.danger;
