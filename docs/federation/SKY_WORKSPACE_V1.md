@@ -33,6 +33,7 @@ line-of-sight tool, other sources on one timeline, and a time scrubber).
 | Line of sight tool (P6-D) | `server/frontend/src/sky/exclusion/lineOfSightForm.js`, `lineOfSightView.js`, `runLineOfSight.js`, `terrain.js` (`terrainForLine`); `server/frontend/src/components/sky/LineOfSightPanel.jsx` | The two places as data, the engine's profile as chart geometry, one run end to end (terrain, engine, the `sky-line-of-sight-record-v1` record) and the panel |
 | Other sources (P6-D) | `server/frontend/src/sky/exclusion/alignmentForm.js`, `alignmentView.js`; `server/frontend/src/components/sky/OtherSources.jsx`, `AlignmentResult.jsx` | The typed sources as data (checked before any network read), the timeline as chart geometry, and the form and the result inside the Rule-out panel |
 | The sky at another instant (P6-D) | `server/frontend/src/sky/exclusion/scrub.js`; `server/frontend/src/components/sky/ScrubPanel.jsx` | The instants a person can move between, `reconstructAt`, a small cache and the words for an instant; and the slider, the step buttons, the way back and Play that use them inside the Rule-out result |
+| The 3D view (TWIN-120) | `server/frontend/src/sky/exclusion/domeScene.js`, `domeView.js`, `domeRenderer.js`; `server/frontend/src/components/sky/SkyDome.jsx` | The check's sky as positions in space and the camera model with its controls (both pure), the Cesium drawing (the only one of these that imports Cesium) and the optional view in the Rule-out result; loaded only when the person opens it |
 | Shared form pieces | `server/frontend/src/components/sky/fields.jsx` | The labelled field, input, text area and select the Sky panels share |
 
 The workspace has no backend endpoint and writes nothing, so its capability `sky-workspace` is classified
@@ -368,6 +369,7 @@ null and says so.
 | Other sources on one timeline (`clockAlignment.js`, `alignmentForm.js`) | Skywatcher's `skywatcher-multisensor-replay-v1` (`build_replay_receipt`) run on 259 seeded scenarios and frozen with its answers, Skywatcher's commit (`82495f5`), the file's git blob and its SHA-256 | 257 agree (209 accepted and 48 refused alike, with the same union timeline and the same gaps, times to within half a millisecond); in 2 the Hub refuses what Skywatcher accepts, on purpose (a declared gap with no reason; a zone offset above 14 h 59 min). The script that ran Skywatcher is not kept in the repository: the fixture holds the cases and Skywatcher's answers |
 | The provider playback layout (`aircraftTracks.js`) | Skywatcher's own reader of that layout (`load_fr24_csv` in the `flight_corpus_correlation_v1` module of `skywatcher-pr`, at `b51c39c`) run on 28 SYNTHETIC CSVs (spacing in `Position`, `()` and `[]`, a byte-order mark, line endings, zone designators, forms of `Timestamp`, values out of range, missing altitudes) and frozen with its answers in `providerPlaybackReference.json` | 19 read the same reports (the same time, latitude, longitude and altitude); in 8 the Hub reads fewer, on purpose (a `UTC` with no zone designator; a `Timestamp` more than a second from `UTC`; an empty `UTC`; an altitude that is empty or not a number, which is not read as ground level; a position with three parts; two reports at one instant; an altitude of 2,000,000 ft); in 1 the Hub reads more (a header with spaces after its commas, which Skywatcher reads as no points). The script that ran Skywatcher is not kept in the repository: the fixture holds the CSVs and Skywatcher's answers |
 | Line of sight between two places (`lineOfSight.js`, `runLineOfSight.js`) | The closed forms and the horizon engine above, and real CUDEM in the live test | Looking back gives the same state; a height above the ground and the same height above the datum are one line; CLEAR means every sample had data and UNKNOWN that some had none; the distance is on a sphere of the local radius of curvature and differs from the WGS84 geodesic by at most 2.47 m over 20,000 pairs of places up to 100 km apart in Puerto Rico |
+| The 3D scene (`domeScene.js`) | Skyfield's looks at the reference aircraft (the frozen `aircraftReference.json`: reports and points between them) and Cesium's own WGS84 arithmetic, which reads each position of the scene back as a direction and range from the observer | Over 25 instants the direction agrees with Skyfield's, and with the chart's, to 8.6e-8 degrees (asserted to 1e-7) and the range to 2.1e-9 m (asserted to 1 mm); the observer to 5e-10 m; the cone's rim is the tolerance from the sight line to 9e-8 degrees; every object of the chart is drawn or listed exactly once |
 | The sky at another instant (`scrub.js`, `reconstruction.js`) | Skyfield (aircraft at reports and on the straight line between them; the ISS, Hubble and the Chinese space station), JPL Horizons (the Sun, Moon and planets) and the star catalogue itself, all at instants that are not the reported one; and the whole-window check's own candidates | Aircraft asserted to 1e-9 degrees; satellites to 0.1 degree in azimuth, 0.02 in elevation and 0.2 km (the references' own tolerances); bodies above 5 degrees within 0.348 arcmin, asserted to 0.5 (below the horizon the two refraction models differ by up to 33 arcmin, so only "not above the horizon" is asserted there); every candidate of the whole-window check (aircraft scenarios, a moving sight line, the ISS, bodies above 20 degrees) is reachable at its closest approach with the receipt's separation to 6.3e-7 degrees, asserted to 2e-6 |
 
 Every one of these was also checked the other way: a change that fills a gap, drops the interpolation, ignores the
@@ -375,7 +377,7 @@ curvature, treats missing data as clear, or lets a nearer ridge hide nothing mak
 the same way, one deliberately wrong change at a time (applying an offset twice, inferring one, judging an instant at the
 reported time, reading no data as clear, drawing a gap as a line at zero, and so on): every one made a test fail, and each
 one that first did not became a test (other sources: 87 changes; the scrubber's engine: 43 and its page: 36; the line-of-sight tool's as
-well; the provider layout's reader: 21 and the section that says how a file was read, on the page and in the receipt: 23).
+well; the provider layout's reader: 21 and the section that says how a file was read, on the page and in the receipt: 23; the 3D view's scene: 32 changes, its camera model: 31 and its page: 38).
 
 What the live CUDEM check showed, on 2026-11-04. At San Juan (18.4663, -66.1057) CUDEM puts the ground at 7.4 m
 (PRVD02). Due north is the open Atlantic, but the horizon there is +1.24 degrees, not near zero: the terrain within 100 m
@@ -399,6 +401,13 @@ option or the line-of-sight tool is used (a 4,839 B terrain chunk, 3,052 B befor
 The provider layout and the section that says how a file was read, measured with `vite build` of `main` at `7a9caaa` and of the same tree with the change: the exclusion
 panel's lazy chunk is 144,123 B against 140,349 B, and the main chunk (653,651 B), the Sky workspace chunk (132,200 B) and the line-of-sight chunk (24,476 B) are
 byte-for-byte the same size.
+
+The 3D view, measured with `vite build` of `main` at `68fd46a` and of the same tree with the change: the exclusion panel's lazy chunk grows from 140,154 B to
+146,607 B (the scene builder, the camera model and the section that offers the view); the view itself is three more lazy chunks that load only when it is
+opened (the page 11,791 B, the Cesium drawing 6,594 B, the terrain provider 2,538 B), on top of the Cesium engine chunk the Digital Twin already loads
+(4,108,684 B before, 4,108,721 B after). The main chunk grows by 50 B, 641,387 B to 641,437 B, and the Sky workspace chunk (132,200 B) and the line-of-sight
+chunk (24,476 B) do not change: the 50 B is one more entry in the main chunk's preload map, for a module (`advanced3dSourceRegistry`) that the Digital Twin
+and the 3D view now both import, which the build splits into a chunk of its own. No Sky or Cesium code is in the main chunk.
 
 ## Line of sight between two places (P6-D)
 
@@ -483,11 +492,66 @@ the Sun lights it and hollow when it is in the Earth's shadow, and a pass track 
 hollow dot at the rise and a filled one at the set; the symbol is not a brightness. Labels sit beside their glyphs (on the inner side when the outer side would run off the chart, as the Moon on the
 western rim did) and are nudged so that no label overlaps another label or another body's glyph, even when bodies crowd together (the Sun, Mercury and Venus a few
 degrees apart low in the west is the case that prompted it). Bodies and satellites below the horizon are not drawn and are named
-under the chart, so all seven bodies and every satellite with a position are always accounted for. The chart is a 2D view; there is no 3D dome.
+under the chart, so all seven bodies and every satellite with a position are always accounted for. The chart is a 2D view; the optional 3D view of a check is described next.
+
+## The 3D view (TWIN-120)
+
+The result of a Rule-out check offers a **3D view (optional)** (`[data-exclusion-3d]`) that draws the check's own sky in space, over the
+terrain around the observer, with Cesium. It is the same sky the chart shows, with real positions, at the instant the scrubber has
+moved to; it is a view, and changes neither the receipt nor the candidates.
+
+**What is drawn.** The observer at their height above the ellipsoid. The sight line as a ray, with its tolerance cone (a rim and four
+edges) or the camera's field of view; the ray is 1.2 times the range of the farthest candidate aircraft (of the farthest aircraft placed
+when there is no candidate), from 5 km to 200 km, and 20 km when there is no aircraft. Each aircraft at its reported position, or on the
+straight line between two reports, at its real height and distance, with its track: the line joins the reports inside the observation
+window and is cut wherever the engine's own gap rule says the track has a gap, so a gap is never joined. A track that has no position at
+the instant keeps its trail and gets no marker. A satellite along the direction the chart shows (its apparent direction, with standard
+refraction) at its modelled range, so it is where it would be seen. The Sun, Moon, planets and the stars inside the sight line as
+**directions only**: they have no range here, so they sit on one sphere about the observer at the length of the sight line, labelled "direction
+only", which is a direction and not a distance. An aircraft below the observer's horizontal plane is drawn (it is a real position in space,
+which the chart can only list).
+
+**What is not drawn, and is listed with the reason.** Anything below the horizon, anything with no range, a track with no report in the
+window or no position at the instant, and a star outside the sight line (counted; the list under the chart has them). Nothing is placed at
+zero, on the ground or at the observer for want of data. Beside the view a table lists every object with its azimuth, elevation, range, height
+and what the view does with it, so the view has a text alternative that says the same things, and so does the page when the browser has no
+WebGL or the engine fails to start.
+
+**Terrain and its datum.** The terrain is the Hub's uniform-datum NOAA CUDEM, bound only when the 3D source registry certifies it for runtime
+binding **and** the GEOID18 grid has been read, so that its orthometric heights (PRVD02) are put on the ellipsoid (h = H + N) where the aircraft's
+heights are. Without the geoid no terrain is drawn, and the page says why: terrain left in its own datum would sit about 43 m from the ground the
+aircraft are over. Where CUDEM has no data the ground is drawn flat at sea level, which is not a reading. The relief is lit from the camera, not by
+the Sun (the Sun is drawn as a direction), so it shows at any hour. Terrain hides what is behind it: the depth test runs against the terrain.
+
+**What opening it asks, and of whom.** Nothing is loaded or requested until the person opens the view, and what opening it asks is written
+above the button before they do: NOAA's public terrain tiles (`noaa-nos-coastal-lidar-pds.s3.amazonaws.com`) and the GEOID18 height grid (`cdn.proj.org`),
+for data around the observer's position, so those hosts can tell roughly where the observer is. Nothing else about the report, the tracks or the notes is
+sent, and **no map imagery is requested** (an imagery host would learn the place too). The engine's own files are served by the Hub.
+
+**The camera.** From the observer it starts looking along the sight line, with a field of view of 60 degrees; two more views frame the aircraft, or
+everything the scene draws (satellites too), from outside. Left, Right, Up, Down, Closer and Farther are buttons; the same are the arrow keys, `+` and `-`
+while the view has focus (a key chord is left alone, and so is a key the view does not use), and a drag turns the head from the eye or moves the camera
+round what is framed from outside. The page keeps the camera in a pure model (`domeView.js`) and the engine only applies it, so the controls are tested
+without WebGL and the engine's own input is off. Nothing animates (a view change is immediate), so a request for less motion is met.
+
+**How it is held to references.** The scene (`domeScene.js`) is held to Skyfield's looks at the reference aircraft (the frozen
+`aircraftReference.json`, reports and points between them) and to **Cesium's own WGS84 arithmetic** (`Cartesian3.fromDegrees`,
+`Transforms.eastNorthUpToFixedFrame`), which reads each position of the scene back as an azimuth, elevation and range from the observer. Over 25
+instants the worst difference from Skyfield, and from the chart's direction, is 8.6e-8 degrees (asserted to 1e-7) and 2.1e-9 m in range (asserted to 1 mm); the
+observer is where Cesium puts the same latitude, longitude and height (5e-10 m); every point of the cone's rim is the tolerance from the sight line as
+Cesium reads it (9e-8 degrees, 2e-9 m). Every object of the chart is drawn or listed exactly once. The page is tested with a stand-in for the drawing
+(what is requested and when, the fallback, the keys and buttons, the scrubber, the clean-up), and in a real browser with the real engine (software WebGL,
+the CUDEM and geoid mocks): nothing is requested before the view is opened; once open the terrain is bound with the geoid and entities are drawn; the keys,
+buttons and a drag move the engine's own camera (its heading and pitch read back match the model's); the scrubber changes the list and leaves the camera where
+it was; closing it leaves no request but the terrain and the geoid, no map imagery and nothing about the check.
+
+**What it does not claim.** It does not say that this is what the original Twin's 3D dome tab showed: the manifest records only the tab's name. A
+screenshot of software WebGL is read by eye and not pinned to pixels. The relief of a synthetic test terrain says nothing about the ground, and the real
+terrain is bare earth, not buildings or trees. A satellite has no trail (only the instant shown), and a body with no range cannot be shown to be near or far.
 
 ## Not built
 
-- **A 3D dome** (TWIN-120 is partial: the 2D chart above).
+- **More of the 3D view** (TWIN-120 is partial): no map imagery over the terrain (an imagery host would learn the place), no satellite trails (only the instant shown), no terrain outside Puerto Rico, and no claim that it matches the original Twin's 3D dome tab, which the manifest records only by name.
 - **A live camera** (TWIN-121 stays blocked: no authoritative Puerto Rico sky-camera source has been identified).
 - **Satellite brightness**, and any prediction that a satellite will be seen: a visible-pass candidate is geometry
   only. **All satellites**, other than the three named; **past passes** (no historical element sets).
@@ -545,12 +609,16 @@ under the chart, so all seven bodies and every satellite with a position are alw
   reports is a straight line, a satellite is SGP4 from elements whose age is judged at that instant, and the Skyfield
   references' aircraft looks are 50 s apart, so agreement at instants between them rests on the straight-line model both
   implement.
+- The 3D view puts a body that has no range on a sphere, and a satellite along its apparent direction: where either looks near or far is the drawing's
+  convention, not a measurement. Its terrain is bare earth read from tiles the person's browser fetches, so a tile outage leaves flat ground (said on the page),
+  and the geoid it needs is one more file that can fail, in which case no terrain is drawn at all. It shows whether terrain is between the observer and an
+  aircraft only as far as CUDEM resolves it; the horizon engine's answer is the one in the receipt.
 
 ## Tests
 
 | Kind | Files |
 |---|---|
-| Unit | `server/frontend/src/sky/astronomy.test.js`, `server/frontend/src/sky/spaceWeather.test.js`, `server/frontend/src/sky/skyChart.test.js`, `server/frontend/src/sky/satellites.test.js`, `server/frontend/src/sky/satelliteElements.test.js`, `server/frontend/src/sky/satelliteView.test.js`, `server/frontend/src/components/sky/SkyWorkspace.test.jsx`, `server/frontend/src/components/sky/SkyWorkspaceSatellites.test.jsx`, `server/frontend/src/components/sky/ExclusionPanel.test.jsx`, and one test file for each engine in `server/frontend/src/sky/exclusion/` (`observation`, `geometry`, `frustum`, `refraction`, `stars`, `celestialExclusion`, `satelliteExclusion`, `aircraftTracks`, `providerPlaybackReference`, `aircraftExclusion`, `terrain`, `horizon`, `lineOfSight`, `terrainIntegration`, `clockAlignment`, `reconstruction`, `exclusionForm`, `exclusionView`, `runExclusion`), and for P6-D `server/frontend/src/components/sky/LineOfSightPanel.test.jsx`, `server/frontend/src/components/sky/ExclusionPanelSources.test.jsx`, `server/frontend/src/components/sky/ExclusionPanelScrub.test.jsx` and, in `server/frontend/src/sky/exclusion/`, `alignmentForm`, `alignmentView`, `clockAlignment.reference`, `clockAlignmentNote`, `exclusionAlignment`, `lineOfSightForm`, `lineOfSightProfile`, `lineOfSightView`, `runLineOfSight`, `scrub`, `scrub.reference` and `terrainForLine` |
+| Unit | `server/frontend/src/sky/astronomy.test.js`, `server/frontend/src/sky/spaceWeather.test.js`, `server/frontend/src/sky/skyChart.test.js`, `server/frontend/src/sky/satellites.test.js`, `server/frontend/src/sky/satelliteElements.test.js`, `server/frontend/src/sky/satelliteView.test.js`, `server/frontend/src/components/sky/SkyWorkspace.test.jsx`, `server/frontend/src/components/sky/SkyWorkspaceSatellites.test.jsx`, `server/frontend/src/components/sky/ExclusionPanel.test.jsx`, and one test file for each engine in `server/frontend/src/sky/exclusion/` (`observation`, `geometry`, `frustum`, `refraction`, `stars`, `celestialExclusion`, `satelliteExclusion`, `aircraftTracks`, `providerPlaybackReference`, `aircraftExclusion`, `terrain`, `horizon`, `lineOfSight`, `terrainIntegration`, `clockAlignment`, `reconstruction`, `exclusionForm`, `exclusionView`, `runExclusion`), and for P6-D `server/frontend/src/components/sky/LineOfSightPanel.test.jsx`, `server/frontend/src/components/sky/ExclusionPanelSources.test.jsx`, `server/frontend/src/components/sky/ExclusionPanelScrub.test.jsx`, for the 3D view `server/frontend/src/components/sky/SkyDome.test.jsx` and `server/frontend/src/components/sky/ExclusionPanelDome.test.jsx` and, in `server/frontend/src/sky/exclusion/`, `alignmentForm`, `alignmentView`, `clockAlignment.reference`, `clockAlignmentNote`, `exclusionAlignment`, `lineOfSightForm`, `lineOfSightProfile`, `lineOfSightView`, `runLineOfSight`, `scrub`, `scrub.reference`, `terrainForLine`, and for the 3D view `domeScene` and `domeView` |
 | Frozen references | `server/frontend/src/sky/referenceEphemerides.json`, `server/frontend/src/sky/fixtures/swpc-samples.json` (real NOAA payloads), `server/frontend/src/sky/fixtures/satellite-elements.json` (a real CelesTrak answer), `server/frontend/src/sky/fixtures/satelliteReference.json` (Skyfield and sgp4), `server/frontend/src/sky/fixtures/vallado/` (the Vallado verification set), `server/frontend/src/sky/exclusion/fixtures/` (Skyfield geometry, USNO celestial navigation, Skyfield and a dense scan for aircraft, Skywatcher's replay receipts for 259 scenarios in `skywatcherReplayReference.json`, and Skywatcher's reading of 28 SYNTHETIC provider-layout files in `providerPlaybackReference.json`), `server/frontend/src/sky/exclusion/starCatalog.json` (d3-celestial, BSD-3-Clause, with its notice) |
 | Live | `server/frontend/src/gis/liveProviders.test.js` (NOAA SWPC, JPL Horizons, USNO, CelesTrak and NOAA CUDEM, behind `GIS_LIVE_PROVIDER_TESTS=1`) |
 | E2E | `server/frontend/tests/visual/gui-parity.spec.js` ("sky workspace") |
@@ -567,4 +635,7 @@ and Page keys in a real browser, the step buttons and the way back, a candidate 
 reaching the end and stopping, a result that does not change and nothing sent; and, for someone who asks for less motion, no Play
 while the slider still moves the chart). One more reads a provider playback file picked in the real file
 input: the layout note, the one row that was not read with its row number and reason, the same section in the receipt, the same result as the same
-rows in the plain layout, and nothing sent.
+rows in the plain layout, and nothing sent. Two more cover the 3D view with the real engine (software WebGL, the CUDEM and geoid mocks the Digital Twin
+test uses): that nothing is requested from the terrain hosts until it is opened, that the terrain is bound with the geoid and entities are drawn, that the keys,
+buttons and a drag move the engine's own camera, that the scrubber leaves the camera where it was, and that closing it leaves no request but the terrain and
+the geoid; and that a browser with no WebGL is told so and still gets the list.
