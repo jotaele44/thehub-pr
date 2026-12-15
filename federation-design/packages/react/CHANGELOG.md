@@ -51,6 +51,11 @@ item 1). No API change.
 - `FederationScrollRegion` re-checks whether it needs a tab stop when its
   content changes without the box rendering or resizing (MutationObserver),
   and a hidden control inside it no longer counts as a tab stop.
+- Under React 19 the content behind the open full-screen sidebar overlay
+  (header, status bar, main and inspector) stayed focusable: the shell set
+  `inert=""`, which React 19 treats as false and removes. The shell now passes
+  `true` to React 19 and keeps the empty string for React 18, which drops a
+  boolean. Both render `inert=""`.
 
 ## 0.6.0-rc.1 (unreleased)
 

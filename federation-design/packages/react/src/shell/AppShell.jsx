@@ -8,6 +8,10 @@ import { cx } from './parts.jsx'
 // A left swipe of at least this many pixels closes the overlay on touch screens.
 const SWIPE_CLOSE_PX = 60
 
+// React 19 knows `inert` as a boolean attribute and drops an empty string;
+// React 18 does not know it and drops a boolean. Each gets the form it keeps.
+const INERT_ON = Number.parseInt(React.version, 10) >= 19 ? true : ''
+
 /**
  * The federation application shell (FEDERATION_GUI_STANDARD.md, section 4).
  *
@@ -129,7 +133,7 @@ export function FederationAppShell({
   }, [current, focusMainOnNavigate, mobile, setSidebarOpen])
 
   // While the full-screen overlay is open nothing behind it may take focus.
-  const covered = overlayOpen ? '' : undefined
+  const covered = overlayOpen ? INERT_ON : undefined
 
   const shared = { groups: nav, current, onSelect, renderLink, isActive, labelContext, collections, label: navLabel }
 
