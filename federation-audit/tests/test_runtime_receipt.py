@@ -75,11 +75,15 @@ def _write(root: Path, rel: str, value: object) -> None:
     path.write_text(value if isinstance(value, str) else json.dumps(value), encoding="utf-8")
 
 
-def _capabilities(*routes: str, staged: tuple[str, ...] = ()) -> dict:
+def _capabilities(
+    *routes: str, staged: tuple[str, ...] = (), client_only: tuple[str, ...] = ()
+) -> dict:
+    backend = {"endpoints": ["GET /items"]}
     return {
         "capabilities": [
-            {"id": "main", "status": "active", "frontend": {"routes": list(routes)}},
-            {"id": "next", "status": "staged", "frontend": {"routes": list(staged)}},
+            {"id": "main", "status": "active", "frontend": {"routes": list(routes)}, "backend": backend},
+            {"id": "local", "status": "active", "frontend": {"routes": list(client_only)}},
+            {"id": "next", "status": "staged", "frontend": {"routes": list(staged)}, "backend": backend},
             {"id": "gone", "status": "retired", "frontend": {"routes": ["/retired"]}},
         ]
     }
@@ -248,10 +252,25 @@ def test_every_active_route_needs_a_data_check_and_staged_routes_do_not(tmp_path
     _write(root, ".federation/gui-capabilities.json", _capabilities("/", "/items/", staged=("/soon",)))
     details = _failed(root)
     assert set(details) == {"data", "geometry", "device"}
-    assert details["data"].endswith("active routes without a data check: /items")
+    assert details["data"].endswith("backend-backed routes without a data check: /items")
     assert "absence of geometry not observed on: /items" in details["geometry"]
     assert "desktop not checked on: /items" in details["device"]
     assert "mobile_web not checked on: /items" in details["device"]
+
+
+def test_a_client_only_route_needs_no_data_check_but_every_other_check(tmp_path: Path):
+    """A page that renders bundled or locally stored data makes no backend
+    request to observe, so data is not required there. It is still a page a user
+    reaches, so device and geometry still are."""
+    root = _tree(tmp_path)
+    _write(root, ".federation/gui-capabilities.json", _capabilities("/", client_only=("/local",)))
+    details = _failed(root)
+    assert set(details) == {"geometry", "device"}
+    assert "absence of geometry not observed on: /local" in details["geometry"]
+    assert "desktop not checked on: /local" in details["device"]
+    receipt = _receipt(routes=("/", "/local"))
+    _write(root, RECEIPT, receipt)
+    assert _issues(root) == {}
 
 
 def test_geometry_cannot_be_both_drawn_and_absent(tmp_path: Path):

@@ -75,11 +75,11 @@ A GUI backend contract (`.federation/gui_backend_contract.json`, schema `contrac
 
 When several receipts are cited and none clears, the finding is the most serious of INVALID, STALE and FAILED, with every reason listed.
 
-What each dimension must cover, taken from the repository's own contract and capability manifest (routes of active capabilities; staged ones are not required):
+What each dimension must cover, taken from the repository's own contract and capability manifest (the `frontend.routes` of active capabilities; staged ones are not required):
 
 | Dimension | Check kind | Required coverage |
 |---|---|---|
-| `data` | `route_backend_data` | Every active route: the page renders, at least one same-origin backend request returns 2xx, none returns 400 or more, and the page raises no error. |
+| `data` | `route_backend_data` | Every route of an active capability that declares backend endpoints: the page renders, at least one request to the repository's backend returns 2xx, none returns 400 or more, and the page raises no error. A client-only page (bundled or locally stored data) has no backend request to observe and needs no data check. |
 | `identity` | `identity_round_trip` | At least one check: an identifier from the backend response equals the one shown on the page, and the one in the URL where the route carries one. |
 | `geometry` | `geometry_round_trip` or `geometry_absent` | Either drawn features that match the backend payload, or `geometry_absent` on every active route (no map surface observed). The two kinds are not mixed. |
 | `device` | `device_route` | Every active route on each browser class the contract's `devices` marks true (`desktop`, `mobile_web`). `native_ios: true` cannot be proven from a browser and fails. |

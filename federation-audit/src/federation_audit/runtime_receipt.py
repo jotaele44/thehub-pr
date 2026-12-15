@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from jsonschema import Draft202012Validator, FormatChecker
 
@@ -88,9 +88,17 @@ def _load(root: Path, rel: str) -> _Loaded | None:
     return _Loaded(value, None)
 
 
-def _active_routes(root: Path, contract: dict[str, Any], normalise: Callable[[str], str]) -> set[str]:
+class _Routes(NamedTuple):
     """Frontend routes of the active capabilities; staged ones need not be reachable yet."""
-    routes: set[str] = set()
+
+    every: set[str]
+    # Routes of capabilities that declare backend endpoints. A client-only page
+    # (bundled data, local storage) has no backend request to observe.
+    backed: set[str]
+
+
+def _active_routes(root: Path, contract: dict[str, Any], normalise: Callable[[str], str]) -> _Routes:
+    routes = _Routes(set(), set())
     for rel in contract.get("discovery", {}).get("existing_gui_capability_manifests", []):
         path = root / rel
         try:
@@ -100,9 +108,14 @@ def _active_routes(root: Path, contract: dict[str, Any], normalise: Callable[[st
         for capability in manifest.get("capabilities", []) if isinstance(manifest, dict) else []:
             if not isinstance(capability, dict) or capability.get("status") not in {None, "active"}:
                 continue
-            for route in capability.get("frontend", {}).get("routes", []) or []:
+            backend = capability.get("backend")
+            backed = isinstance(backend, dict) and bool(backend.get("endpoints"))
+            frontend = capability.get("frontend")
+            for route in (frontend.get("routes", []) if isinstance(frontend, dict) else []) or []:
                 if isinstance(route, str) and route.strip():
-                    routes.add(normalise(route))
+                    routes.every.add(normalise(route))
+                    if backed:
+                        routes.backed.add(normalise(route))
     return routes
 
 
@@ -160,7 +173,7 @@ def _coverage_problems(
     dimension: str,
     checks: list[dict[str, Any]],
     contract: dict[str, Any],
-    routes: set[str],
+    routes: _Routes,
     normalise: Callable[[str], str],
 ) -> list[str]:
     def targets(kind: str, device: str | None = None) -> set[str]:
@@ -170,14 +183,14 @@ def _coverage_problems(
             if check["kind"] == kind and (device is None or check.get("device") == device)
         }
 
-    def uncovered(kind: str, device: str | None = None) -> list[str]:
-        return sorted(routes - targets(kind, device))
+    def uncovered(kind: str, device: str | None = None, required: set[str] | None = None) -> list[str]:
+        return sorted((routes.every if required is None else required) - targets(kind, device))
 
     problems: list[str] = []
     if dimension == "data":
-        missing = uncovered("route_backend_data")
+        missing = uncovered("route_backend_data", required=routes.backed)
         if missing:
-            problems.append(f"{rel}: active routes without a data check: {', '.join(missing)}")
+            problems.append(f"{rel}: backend-backed routes without a data check: {', '.join(missing)}")
     elif dimension == "geometry":
         kinds = {check["kind"] for check in checks}
         if kinds == {"geometry_round_trip", "geometry_absent"}:
@@ -202,7 +215,7 @@ def _dimension_problems(
     receipt: dict[str, Any],
     dimension: str,
     contract: dict[str, Any],
-    routes: set[str],
+    routes: _Routes,
     normalise: Callable[[str], str],
 ) -> list[str]:
     section = receipt["dimensions"].get(dimension)
