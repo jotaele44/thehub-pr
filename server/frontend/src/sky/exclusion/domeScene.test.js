@@ -181,6 +181,14 @@ describe('the sight line', () => {
     expect(none.scene.sightline.lengthM).toBeCloseTo(Math.min(MAX_RAY_METRES, Math.max(MIN_RAY_METRES, 1.2 * Math.max(...ranges))), 6);
   });
 
+  it('is sized by the candidate, not by a farther aircraft that is not one', () => {
+    const observation = observationFor(s);
+    const aircraft = (id, rangeKm) => ({ category: 'aircraft', id, name: id, azimuth: 10, elevation: 5, rangeKm, state: 'OBSERVED', insideSightline: false });
+    const r = { time: new Date(s.time).toISOString(), objects: [aircraft('NEAR', 10), aircraft('FAR', 50)], unavailable: [] };
+    expect(buildDomeScene(observation, r, { tracks: null, candidates: [{ category: 'aircraft', id: 'NEAR', name: 'NEAR' }] }).sightline.lengthM).toBeCloseTo(12_000, 6);
+    expect(buildDomeScene(observation, r, { tracks: null, candidates: [] }).sightline.lengthM).toBeCloseTo(60_000, 6);
+  });
+
   it('is the default length with no aircraft, never less than the minimum or more than the maximum', () => {
     const observation = observationFor(s);
     const empty = buildDomeScene(observation, { time: new Date(s.time).toISOString(), objects: [], unavailable: [] }, { tracks: null });
@@ -353,6 +361,14 @@ describe('what the scene is', () => {
     expect(scene.notes.join(' ')).toMatch(/direction only/i);
     expect(scene.notes.join(' ')).toMatch(/never joined/i);
     expect(scene.notes.join(' ')).toMatch(/apparent direction/i);
+  });
+
+  it('is at the instant the scrubber has moved to, not the reported one', () => {
+    const observation = observationFor(s);
+    const later = Date.parse(s.time) + 5000;
+    const { scene } = sceneOf(observation, later);
+    expect(scene.time).toBe(new Date(later).toISOString());
+    expect(scene.time).not.toBe(observation.time.toISOString());
   });
 
   it('is frozen all the way down, and changes nothing it was given', () => {
