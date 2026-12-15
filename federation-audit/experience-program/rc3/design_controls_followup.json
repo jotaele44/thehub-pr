@@ -1,0 +1,101 @@
+{
+ "schema": "federation.experience-program.followup-check/1",
+ "observed_at": "2026-12-15",
+ "purpose": "The author's own check of the changes required before review item 1 (federation-design controls, RC3) can pass: focus after a self-removing item action, ScrollRegion mutation handling, menu focusout and dialog unmount focus. Not the reviewer's check.",
+ "claim_class": "COMPUTED",
+ "by": "the author, not the reviewer",
+ "base": "thehub-pr@3222359 (main)",
+ "required_before_pass": {
+  "1": "Fix focus after a self-removing item action, with a runtime check",
+  "2": "ScrollRegion mutation handling, menu focusout, dialog unmount focus"
+ },
+ "changes": {
+  "packages/react/src/controls/util.js": "rescueFocus(root): when a removed menu held focus, move it once the removal is done to the first stop of the next item of the same list, else the previous item, else the nearest tab stop in page order; never take focus from where something else put it.",
+  "packages/react/src/controls/Menu.jsx": "a layout cleanup calls rescueFocus; focus leaving the button and the menu by any route closes the menu (checked after the event, so a window losing focus does not).",
+  "packages/react/src/controls/Dialog.jsx": "a dialog removed from the page while open returns focus to its opener if focus was left on <body>.",
+  "packages/react/src/controls/ScrollRegion.jsx": "a MutationObserver (childList, subtree, characterData, focus-relevant attributes) re-measures and re-watches new children for size; only a drawn control counts as an inner tab stop; observers are created once instead of after every render."
+ },
+ "runtime_checks_added": {
+  "file": "federation-design/fixture-lab/tests/runtime-matrix.mjs",
+  "checks": {
+   "scroll_region_follows_added_content": "a fixed-height region whose child grows from its own state (no render of the region, no resize) becomes a tab stop",
+   "menu_closes_when_focus_leaves": "focus moved to another control by a script closes an open menu",
+   "dialog_removed_while_open_returns_focus": "a dialog the host unmounts while open returns focus to its opener",
+   "item_action_removing_its_row_keeps_focus": "Unpin on the second pinned entry (desktop sidebar) leaves focus on the remaining entry's link",
+   "sheet_item_removing_its_row_keeps_focus": "the same inside the phone navigation sheet"
+  },
+  "fixture": "federation-design/fixture-lab/src/controls-main.jsx: GrowingNotes in #grow (.lab-scroll--fixed), a host-removed dialog #transient-dialog"
+ },
+ "results": {
+  "engines": {
+   "playwright": "1.63 (fixture-lab pins 1.65; the installed 1.63 was linked in locally)",
+   "chromium": "157.0.8103.78",
+   "firefox": "155.0",
+   "webkit": "26.6"
+  },
+  "full_matrix_with_fix": {
+   "schema_version": "1.0",
+   "fixtures": 32,
+   "positive_fixtures": 8,
+   "negative_fixtures": 24,
+   "expected_baseline_cells": 576,
+   "observed_baseline_cells": 576,
+   "shell_fixtures": 6,
+   "expected_shell_cells": 108,
+   "observed_shell_cells": 108,
+   "shell_cells_passed": 108,
+   "expected_controls_cells": 18,
+   "observed_controls_cells": 18,
+   "controls_cells_passed": 18,
+   "expected_controls_axe_cells": 84,
+   "observed_controls_axe_cells": 84,
+   "controls_axe_cells_passed": 84,
+   "expected_reduced_motion_cells": 114,
+   "observed_reduced_motion_cells": 114,
+   "keyboard_cells_passed": 576,
+   "css_zoom_stress_cells_passed": 576,
+   "native_200_percent_zoom_certified": false,
+   "failures": 0
+  },
+  "new_checks_with_fix": {
+   "scroll_region_follows_added_content": {
+    "PASS": 18,
+    "FAIL": 0
+   },
+   "menu_closes_when_focus_leaves": {
+    "PASS": 18,
+    "FAIL": 0
+   },
+   "dialog_removed_while_open_returns_focus": {
+    "PASS": 18,
+    "FAIL": 0
+   },
+   "item_action_removing_its_row_keeps_focus": {
+    "PASS": 12,
+    "FAIL": 0
+   },
+   "sheet_item_removing_its_row_keeps_focus": {
+    "PASS": 6,
+    "FAIL": 0
+   }
+  },
+  "focus_after_unpin": [
+   "chromium: a:Budget review 2026",
+   "firefox: a:Budget review 2026",
+   "webkit: a:Budget review 2026"
+  ],
+  "each_fix_reverted_alone_chromium_controls_cells": {
+   "all four reverted (old controls source)": "6 of 6 cells fail: menu stays open after focus moves away, the next step times out (after check: menu_closes_when_focus_leaves)",
+   "ScrollRegion.jsx reverted": "6 of 6 cells fail scroll_region_follows_added_content",
+   "Dialog.jsx reverted": "6 of 6 cells fail dialog_removed_while_open_returns_focus",
+   "rescueFocus call removed from Menu.jsx": "4 desktop cells fail item_action_removing_its_row_keeps_focus; 2 phone cells fail sheet_item_removing_its_row_keeps_focus"
+  },
+  "package_tests": "packages/react: node --test 102 passed; npm run verify clean (45 exports)"
+ },
+ "limits": [
+  "Run locally by the author with Playwright 1.63 browsers; CI runs the same matrix with the pinned 1.65.",
+  "No screen reader was used; that a rescued focus is announced is not checked.",
+  "Not addressed (minor or nit, not required before pass): the default role 'region' makes every scroll box a landmark; 'More (n)' can hide the current entry; RenameDialog and menu nits.",
+  "The first version of the scroll check passed on the old code because the box grew to its max-height and the ResizeObserver saw it; the fixture box was given a fixed height so the check tests mutation handling."
+ ]
+}

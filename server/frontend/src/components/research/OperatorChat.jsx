@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import MessageBubble from "@/components/research/MessageBubble";
+import { useT } from "@/i18n/useT";
 import { Loader2, Send, Paperclip, X, ShieldCheck, Plus, AlertTriangle } from "lucide-react";
 
 const AGENT = "research_operator";
@@ -11,6 +12,10 @@ const AGENT = "research_operator";
 // Research Operator chat is usable only when the deployment provides an agent
 // backend; diagnostic mode reports that external prerequisite instead of faking a session.
 export default function OperatorChat() {
+  const { t } = useT();
+  // The mount effect runs once; it reads the current translator through a ref.
+  const tRef = useRef(t);
+  tRef.current = t;
   const [conversation, setConversation] = useState(null);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
@@ -43,7 +48,7 @@ export default function OperatorChat() {
         });
         unsubscribeRef.current = unsub;
       } catch (err) {
-        if (active) setError(err.message || "Research Operator is unavailable.");
+        if (active) setError(err.message || tRef.current('research.operator.unavailable'));
       }
     })();
     return () => {
@@ -74,7 +79,7 @@ export default function OperatorChat() {
       setConversation(conv);
       setMessages(conv.messages || []);
     } catch (err) {
-      setError(err.message || "Could not start a Research Operator session.");
+      setError(err.message || t('research.operator.start_failed'));
     }
   };
 
@@ -91,14 +96,14 @@ export default function OperatorChat() {
           "File uploads",
         );
         if (!response?.file_url) {
-          throw new Error("The file service did not return a usable file URL.");
+          throw new Error(t('research.operator.no_file_url'));
         }
         uploaded.push({ name: file.name, url: response.file_url });
       }
       setFiles((f) => [...f, ...uploaded]);
       e.target.value = "";
     } catch (err) {
-      setError(err.message || "Could not attach the selected files.");
+      setError(err.message || t('research.operator.attach_failed'));
     } finally {
       setUploading(false);
     }
@@ -113,7 +118,7 @@ export default function OperatorChat() {
       requireImplementedResponse(
         await federation.agents.addMessage(conversation, {
           role: "user",
-          content: text || "(see attached files)",
+          content: text || t('research.operator.see_files'),
           ...(files.length ? { file_urls: files.map((f) => f.url) } : {}),
         }),
         "Research Operator",
@@ -121,7 +126,7 @@ export default function OperatorChat() {
       setInput("");
       setFiles([]);
     } catch (err) {
-      setError(err.message || "Could not send the message.");
+      setError(err.message || t('research.operator.send_failed'));
     } finally {
       setSending(false);
     }
@@ -136,12 +141,12 @@ export default function OperatorChat() {
             : <AlertTriangle className="h-3.5 w-3.5 text-status-danger-fg" />}
           <span>
             {conversation
-              ? "Research Operator · governed actions, file & Drive reads"
-              : "Research Operator · agent backend required"}
+              ? t('research.operator.status.ready')
+              : t('research.operator.status.unavailable')}
           </span>
         </div>
         <Button variant="ghost" size="sm" onClick={startNew} className="h-7 text-xs text-muted-foreground">
-          <Plus className="h-3.5 w-3.5" /> New session
+          <Plus className="h-3.5 w-3.5" /> {t('research.operator.new')}
         </Button>
       </div>
 
@@ -153,14 +158,14 @@ export default function OperatorChat() {
         )}
         {messages.length === 0 && !sending && conversation && (
           <div className="h-full flex items-center justify-center text-sm text-muted-foreground text-center px-6">
-            Ask the operator to research a lead, read an attached file, search your Google Drive, or log/promote cases, sources, tasks and gates under federation governance.
+            {t('research.operator.intro')}
           </div>
         )}
         {messages.map((m, i) => <MessageBubble key={m.id || i} message={m} />)}
         {sending && (
           <div className="flex justify-start">
             <div className="rounded-2xl px-4 py-2.5 bg-card border border-border text-sm text-muted-foreground flex items-center gap-2">
-              <Loader2 className="h-4 w-4 animate-spin" /> Working…
+              <Loader2 className="h-4 w-4 animate-spin" /> {t('research.operator.working')}
             </div>
           </div>
         )}
@@ -172,7 +177,7 @@ export default function OperatorChat() {
             <span key={i} className="inline-flex items-center gap-1 rounded-md border border-border bg-secondary/50 px-2 py-0.5 text-xs">
               <Paperclip className="h-3 w-3 text-muted-foreground" />
               <span className="max-w-[12rem] truncate">{f.name}</span>
-              <button onClick={() => setFiles((arr) => arr.filter((_, idx) => idx !== i))}>
+              <button type="button" aria-label={t('research.operator.remove_file', { name: f.name })} onClick={() => setFiles((arr) => arr.filter((_, idx) => idx !== i))}>
                 <X className="h-3 w-3 text-muted-foreground hover:text-foreground" />
               </button>
             </span>
@@ -181,15 +186,15 @@ export default function OperatorChat() {
       )}
 
       <div className="border-t border-border p-3 flex items-end gap-2">
-        <input ref={fileInputRef} type="file" multiple className="hidden" onChange={onPickFiles} />
+        <input ref={fileInputRef} type="file" multiple className="hidden" aria-label={t('research.operator.attach')} tabIndex={-1} onChange={onPickFiles} />
         <Button
           variant="outline"
           size="icon"
           className="shrink-0"
           onClick={() => fileInputRef.current?.click()}
           disabled={uploading || !conversation}
-          title="Attach files for the operator to read"
-          aria-label="Attach files for the operator to read"
+          title={t('research.operator.attach')}
+          aria-label={t('research.operator.attach')}
         >
           {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}
         </Button>
@@ -197,11 +202,11 @@ export default function OperatorChat() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
-          placeholder="Message the Research Operator…"
+          placeholder={t('research.operator.placeholder')}
           className="min-h-11 max-h-32 resize-none"
           disabled={!conversation}
         />
-        <Button onClick={send} disabled={!conversation || sending || (!input.trim() && files.length === 0)} size="icon" className="shrink-0" aria-label="Send message">
+        <Button onClick={send} disabled={!conversation || sending || (!input.trim() && files.length === 0)} size="icon" className="shrink-0" aria-label={t('research.chat.send')}>
           {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
         </Button>
       </div>

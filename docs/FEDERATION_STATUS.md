@@ -1,10 +1,10 @@
 # PRII Federation — Gap-Closure Status
 
 _Authoritative status of the Puerto Rico Integrated Intelligence (PRII) federation._
-_Last updated: 2026-12-08 (`aguayluz-pr`'s `main` now requires `docs-sync`, so all seven
-repositories do — see Part 17 below). Prior update: 2026-12-05 (`aguayluz-pr`'s data
-pushes record their own `docs-sync` status, so `tools/require_docs_sync.py` no longer
-holds it — Part 16)._
+_Last updated: 2026-12-14 (`aguayluz-pr`'s `main` now also requires its core CI checks,
+and its data jobs push past them with a deploy key — see Part 18 below). Prior update:
+2026-12-08 (`aguayluz-pr`'s `main` now requires `docs-sync`, so all seven repositories
+do — Part 17)._
 
 The federation is **artifact-based**: producers emit a discovery manifest
 (`federation.json`) plus a canonical export package (`sources/entities/
@@ -278,7 +278,41 @@ identify the entities, assess the impact.
   (`MAIN_PUSH_DEPLOY_KEY`) when that secret exists, so the ruleset can later also require
   the CI checks a data commit never runs, with the deploy key as its bypass; a
   personal-account repository cannot list the Actions token as a bypass actor. Until the
-  key is added, the jobs push with the token as before.
+  key is added, the jobs push with the token as before. (Applied; see Part 18.)
+
+**Part 18 — `aguayluz-pr`'s `main` also requires its core CI checks; its data jobs push with a deploy key (2026-12-14):**
+- **Applied.** A repository administrator added a write deploy key to `aguayluz-pr` and stored
+  its private half as the Actions secret `MAIN_PUSH_DEPLOY_KEY`, which `aguayluz-pr` #475
+  (merged 2026-12-08) passes to checkout in `refresh.yml`, `centinelas-handoff.yml` and
+  `centinelas-intake.yml`. The administrator then updated ruleset 29024504
+  (2026-12-14T20:37:50Z). It now requires 11 checks from the GitHub Actions app, not strict:
+  `docs-sync`, `test (3.10)`, `test (3.12)`, `dashboard-build`, `lock`, `geo-import-check`,
+  `drift`, `federation-compatibility`, `haf-contract`, `Federation GUI Capability Parity` and
+  `gitleaks`. Its bypass list is the repository-admin role and deploy keys. GitHub's deploy-key
+  bypass covers every deploy key with write access on the repository, not one named key.
+  `GUI Reachability E2E` is left out: two workflows have a job with that name, and it has failed
+  on `main` since `aguayluz-pr` #362 (merge `6f9404a`, 2026-11-30).
+- **Verified.**
+  - The rules read back from the GitHub API with all 11 checks.
+  - `refresh` run 49388948561 checked out over SSH with the key and pushed `504451a` to `main` at
+    20:54:54Z (attempt 1), with a `docs-sync` success status and no `GH013`. Data commits are
+    marked `[skip ci]`, so the other ten checks never run on them; the deploy-key bypass is
+    what lets them land.
+  - `aguayluz-pr` #507 (a Dependabot jsdom 29 → 31 bump) reads `blocked` because its required
+    `dashboard-build` failed, though the other ten required checks passed. Under the 2026-12-08
+    rule it would have been mergeable. The green #505, #506 and #508 read `clean`.
+- **Federation checks.** `federation-compatibility` is the producer check
+  (`required_producer_check` in `governance/merge_blocking_status.json`), run by
+  `aguayluz-pr/.github/workflows/federation-compatibility.yml`. `aguayluz-pr` is the first
+  repository to require it. No repository requires `federation-governance` or
+  `federation-governance-certify`, so `merge_blocking_status` stays `BLOCKED`.
+- **Re-audit correction.** The 2026-12-08 re-audit (Part 17) recorded `centinelas-pr`'s ruleset
+  as not strict, requiring only `docs-sync`. That ruleset was last changed on
+  2026-11-24T13:17:46Z, before the audit: it is strict, and also has `deletion` and
+  `code_quality` (severity `errors`) rules. `governance/merge_blocking_status.json` now records
+  that. Who changed it is not recorded: the ruleset-history API refused the reading token (403).
+- **Tool.** `tools/require_docs_sync.py` leaves the updated ruleset alone: it already requires
+  `docs-sync`, so `--apply` changes nothing there.
 
 ## Blocked gaps — fully specified, waiting on a named external input
 

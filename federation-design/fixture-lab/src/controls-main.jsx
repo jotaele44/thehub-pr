@@ -3,7 +3,7 @@
 // recent navigation groups. Each is driven from the keyboard by tests/runtime-matrix.mjs, which
 // is where the expectations live. `?repo=` and `?theme=` select the accent
 // and theme, so the matrix can check every repository in both.
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   FederationAppShell,
@@ -52,6 +52,19 @@ const MESSAGES = {
   en: { 'sample.greeting': 'Hello, {name}', 'sample.fallback': 'Only in English' },
 }
 
+// Notes that grow from their own state, so the scroll region around them
+// does not render again, in a box of fixed height that does not resize:
+// only watching its content shows it now overflows.
+function GrowingNotes() {
+  const [count, setCount] = useState(1)
+  useEffect(() => {
+    const grow = () => setCount(14)
+    window.addEventListener('lab:grow', grow)
+    return () => window.removeEventListener('lab:grow', grow)
+  }, [])
+  return Array.from({ length: count }, (_, index) => <p key={index}>Added note {index + 1}.</p>)
+}
+
 function App({ repo }) {
   const params = new URLSearchParams(location.search)
   const { t } = useFederationLocale()
@@ -65,6 +78,8 @@ function App({ repo }) {
   const [pinned, setPinned] = useState(['case-1', 'case-2'])
   const [renaming, setRenaming] = useState(null)
   const [confirming, setConfirming] = useState(false)
+  // A dialog the host removes from the page instead of closing.
+  const [transient, setTransient] = useState(false)
   const [log, setLog] = useState('none')
 
   const actions = (id) => [
@@ -140,13 +155,17 @@ function App({ repo }) {
         <FederationScrollRegion id="noscroll" label="Short notes" axis="y" className="lab-scroll">
           <p>One line. Nothing to scroll, so this is not a tab stop.</p>
         </FederationScrollRegion>
+        <FederationScrollRegion id="grow" label="Growing notes" axis="y" className="lab-scroll lab-scroll--fixed">
+          <GrowingNotes />
+        </FederationScrollRegion>
         <div className="lab-grid"><FederationDatasetGrid records={ROWS} columns={COLUMNS} getRecordId={(row) => row.id} /></div>
       </section>
 
       <section className="lab-section" aria-labelledby="s-menu">
         <h2 id="s-menu">Menu and dialogs</h2>
         <FederationMenu id="menu" label="Case actions" items={actions('case-1')} />{' '}
-        <FederationButton id="open-dialog" variant="secondary" onClick={() => setConfirming(true)}>Delete case</FederationButton>
+        <FederationButton id="open-dialog" variant="secondary" onClick={() => setConfirming(true)}>Delete case</FederationButton>{' '}
+        <FederationButton id="open-transient" variant="secondary" onClick={() => setTransient(true)}>Start import</FederationButton>
         <p>Current name: <strong id="name">{names['case-1']}</strong></p>
       </section>
 
@@ -177,6 +196,15 @@ function App({ repo }) {
       >
         <FederationMenu id="menu-in-dialog" label="More options" items={[{ id: 'a', label: 'Export first' }, { id: 'b', label: 'Archive instead' }]} />
       </FederationDialog>
+      {transient ? (
+        <FederationDialog
+          id="transient-dialog"
+          open
+          onClose={() => setTransient(false)}
+          title="Import started"
+          footer={<FederationButton id="finish-transient" data-autofocus="" onClick={() => setTransient(false)}>Done</FederationButton>}
+        />
+      ) : null}
     </FederationAppShell>
   )
 }

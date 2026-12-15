@@ -133,7 +133,7 @@ async function runShellChecks(page, fixture, width, engineName) {
       checks.no_horizontal_overflow_after_sheet = verdict(await noOverflow(page))
     }
   } else {
-    await sidebarSettled(page)
+    await settled(page)
     checks.sidebar_touch_targets = verdict(await page.evaluate(() => [...document.querySelectorAll('.fd-shell__nav .fd-nav__link')].every((node) => node.getBoundingClientRect().height >= 44)))
     if (fixture.second) {
       await page.locator('.fd-shell__nav .fd-nav__link', { hasText: fixture.second }).first().click()
@@ -169,15 +169,25 @@ async function runShellChecks(page, fixture, width, engineName) {
   return checks
 }
 
-// Critical and serious axe findings on the page as it stands. Returned as
-// "rule: selector" strings so a failure names the element.
-// Sidebar rows fade in one after another when the panel opens (shell.css).
-// A scan or a measurement taken mid-fade reads half-transparent text, so wait
-// until every row has finished. Resolves at once when no sidebar row is shown.
-const sidebarSettled = (page) => page.waitForFunction(() => [...document.querySelectorAll('.fd-shell__nav .fd-nav__list > li')]
-  .every((node) => node.getAnimations().length === 0 && getComputedStyle(node).opacity === '1'), null, { timeout: 5000 })
+// Wait until every running animation and transition that ends has ended: the
+// shell's entrance (the sidebar fades in, its rows rise in one after another)
+// plays on first render. Measuring mid-entrance reads half-transparent text,
+// so contrast and geometry depend on timing. Infinite animations (the skeleton
+// pulse) never end and are not waited for; the wait is capped so a stuck
+// animation cannot hang the matrix, and the check then runs on what is there.
+async function settled(page) {
+  await page.evaluate(() => Promise.race([
+    Promise.all(document.getAnimations()
+      .filter((animation) => animation.playState === 'running' && Number.isFinite(animation.effect?.getComputedTiming().endTime))
+      .map((animation) => animation.finished.catch(() => {}))),
+    new Promise((resolve) => setTimeout(resolve, 3000)),
+  ]))
+}
 
+// Critical and serious axe findings on the page as it stands, once it has
+// settled. Returned as "rule: selector" strings so a failure names the element.
 async function blockingAxe(page) {
+  await settled(page)
   if (!(await page.evaluate(() => Boolean(window.axe)))) await page.addScriptTag({ content: axeSource })
   return page.evaluate(async () => {
     const result = await window.axe.run(document, { resultTypes: ['violations'] })
@@ -214,6 +224,7 @@ async function driveControls(page, width, engineName, repo, theme, checks, notes
   const mobile = width < 768
   await page.goto(`${BASE_URL}/controls.html?repo=${repo}&theme=${theme}`, { waitUntil: 'domcontentloaded', timeout: 30000 })
   await page.locator('[data-fixture-id="CONTROLS"]').waitFor({ timeout: 30000 })
+  await settled(page)
   await page.screenshot({ path: path.join(OUT, `${engineName}-${width}-CONTROLS.png`), fullPage: true })
   checks.no_horizontal_overflow = verdict(await noOverflow(page))
 
@@ -232,6 +243,12 @@ async function driveControls(page, width, engineName, repo, theme, checks, notes
   await page.keyboard.press('End')
   await page.waitForFunction(() => document.querySelector('#scroll').scrollTop > 0, null, { timeout: 3000 }).catch(() => {})
   checks.scroll_region_scrolls_from_keyboard = verdict(await page.locator('#scroll').evaluate((node) => node.scrollTop > 0))
+  // Content that grows from a child's own state, with no render of the box
+  // and no change to its size, still makes it a tab stop.
+  const growStart = await page.locator('#grow').getAttribute('tabindex')
+  await page.evaluate(() => window.dispatchEvent(new Event('lab:grow')))
+  await page.waitForFunction(() => document.querySelector('#grow')?.getAttribute('tabindex') === '0', null, { timeout: 3000 }).catch(() => {})
+  checks.scroll_region_follows_added_content = verdict(growStart === null && await page.locator('#grow').getAttribute('tabindex') === '0')
 
   // Menu button: arrows open, move, wrap and skip the disabled action.
   const trigger = page.locator('#menu .fd-menu__trigger')
@@ -255,6 +272,13 @@ async function driveControls(page, width, engineName, repo, theme, checks, notes
   checks.menu_arrow_up_opens_on_last = verdict(await activeMenuItem(page) === 'delete')
   await page.locator('#page-title').click()
   checks.menu_outside_click_closes = verdict(!(await menuOpen(page, '#menu')))
+  // Focus moved away by a script (or assistive technology) closes it too.
+  await trigger.focus()
+  await page.keyboard.press('ArrowDown')
+  const openedBeforeFocusMove = await menuOpen(page, '#menu')
+  await page.evaluate(() => document.getElementById('primary').focus())
+  await page.waitForFunction(() => !document.querySelector('#menu [role="menu"]'), null, { timeout: 3000 }).catch(() => {})
+  checks.menu_closes_when_focus_leaves = verdict(openedBeforeFocusMove && !(await menuOpen(page, '#menu')) && await focusIs(page, '#primary'))
 
   // Rename: opened from the menu, validated, and focus comes back.
   const rename = 'dialog.fd-rename-dialog'
@@ -312,6 +336,15 @@ async function driveControls(page, width, engineName, repo, theme, checks, notes
   await page.keyboard.press('Escape')
   await waitClosed(page, dialog)
   checks.dialog_escape_returns_focus = verdict(await focusIs(page, '#open-dialog'))
+  // A dialog the host removes while it is open sends focus back too.
+  await page.locator('#open-transient').focus()
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(() => document.querySelector('#transient-dialog')?.open, null, { timeout: 3000 })
+  const transientFocused = await focusIs(page, '#finish-transient')
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(() => !document.querySelector('#transient-dialog'), null, { timeout: 3000 })
+  await page.waitForFunction(() => document.activeElement !== document.body, null, { timeout: 3000 }).catch(() => {})
+  checks.dialog_removed_while_open_returns_focus = verdict(transientFocused && await focusIs(page, '#open-transient'))
 
   // Pinned and recent groups.
   checks.one_current_page = verdict(await visibleCount(page, 'nav[aria-label="Primary"] [aria-current="page"]') === 1)
@@ -326,6 +359,21 @@ async function driveControls(page, width, engineName, repo, theme, checks, notes
       && await sheet.locator('.fd-nav__group[data-kind="recent"]').count() === 2,
     )
     checks.sheet_item_menu_named_after_item = verdict(await sheet.getByRole('button', { name: 'Actions for Budget review 2026', exact: true }).count() === 1)
+    // An action that removes its own row leaves focus on the row still
+    // there, inside the sheet, not on the page.
+    await sheet.locator('.fd-nav__group[data-kind="pinned"] .fd-menu__trigger').nth(1).focus()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await page.waitForFunction(() => document.activeElement !== document.body, null, { timeout: 3000 }).catch(() => {})
+    notes.focus_after_unpin = await page.evaluate(() => {
+      const node = document.activeElement
+      return node === document.body ? 'body' : `${node.tagName.toLowerCase()}:${node.textContent.trim().slice(0, 40)}`
+    })
+    checks.sheet_item_removing_its_row_keeps_focus = verdict(
+      await sheet.locator('.fd-nav__group[data-kind="pinned"] .fd-nav__row').count() === 1
+      && await focusIs(page, 'dialog.fd-mobile-nav__sheet .fd-nav__group[data-kind="pinned"] .fd-nav__link'),
+    )
     await page.keyboard.press('Escape')
     await waitClosed(page, 'dialog.fd-mobile-nav__sheet')
   } else {
@@ -360,6 +408,14 @@ async function driveControls(page, width, engineName, repo, theme, checks, notes
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
     checks.item_action_reaches_host = verdict(await page.locator('#log').getAttribute('data-log') === 'unpin:case-2' && await pinned.locator('.fd-nav__row').count() === 1)
+    // That action removed its own row and the menu button with it: focus
+    // goes to the row still there, not to <body>.
+    await page.waitForFunction(() => document.activeElement !== document.body, null, { timeout: 3000 }).catch(() => {})
+    notes.focus_after_unpin = await page.evaluate(() => {
+      const node = document.activeElement
+      return node === document.body ? 'body' : `${node.tagName.toLowerCase()}:${node.textContent.trim().slice(0, 40)}`
+    })
+    checks.item_action_removing_its_row_keeps_focus = verdict(await focusIs(page, '.fd-shell__nav .fd-nav__group[data-kind="pinned"] .fd-nav__link'))
   }
 
   // Language switch: named by language, driven from the keyboard, and the
@@ -394,7 +450,6 @@ async function driveControls(page, width, engineName, repo, theme, checks, notes
   checks.locale_switch_back = verdict(await lang() === 'en' && await page.locator('#locale-sample').innerText() === 'Hello, Ponce')
 
   checks.no_horizontal_overflow_after_use = verdict(await noOverflow(page))
-  await sidebarSettled(page)
   checks.blocking_axe = verdict((notes.axe = await blockingAxe(page)).length === 0)
   return { checks, notes }
 }
@@ -631,7 +686,6 @@ for (const [engineName, engine] of Object.entries(engines)) {
           try {
             await page.goto(`${BASE_URL}/controls.html?repo=${repo}&theme=${theme}`, { waitUntil: 'domcontentloaded', timeout: 30000 })
             await page.locator('[data-fixture-id="CONTROLS"]').waitFor({ timeout: 30000 })
-            await sidebarSettled(page)
             const findings = { rest: await blockingAxe(page) }
             await page.locator('#primary').focus()
             await page.locator('#menu .fd-menu__trigger').focus()

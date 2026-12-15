@@ -1,0 +1,82 @@
+{
+ "schema": "federation.experience-program.independent-review/1",
+ "packet": "qa/INDEPENDENT_REVIEW_PACKET.md",
+ "reviewer": {
+  "name": "Claude review agent (one fresh agent with no prior session context)",
+  "designated_by": "repository owner (jotaele44), 2026-12-01; the same designation as qa/independent_review_20261201.json",
+  "relationship_to_work": "Not the author of the fix; same model family as the authoring session. Given the code, the two earlier review records and the author's evidence (rc4/thehub_tabs_followup.json) as claims to test, not the author's conclusions. Not a human review.",
+  "date": "2026-12-15",
+  "method": "Clean worktree at origin/main; server/frontend built with vite; served on 127.0.0.1:8791 with scripts/runtime/serve_snapshot.py and stopped by PID; worktree removed. Own Playwright 1.63 scripts in three engines: page-scroll test with a 4000 px spacer and a no-focus control per operation (216 runs); pull-back test (bar wheel-scrolled after focusing the first tab, then resize or label edit); required_before_pass sweep over routes x 320/375/414/768/1280 px with real Tab/Arrow/Shift+Tab presses, a tab counted as clear only if >= 24 px from any edge carrying data-overflow-*, attributes and mask at start/middle/end, wheel scrolling, and clipping with native and forced 17 px scrollbars; WebKit geometry sampled 30-1200 ms after each arrow key; per-row left/right gaps for every caller at 1280/768/320 px; console errors across the routes."
+ },
+ "items": {
+  "6": {
+   "scope": "thehub-pr server/frontend/ tab bar (components/ui/tabs.jsx and every TabsList caller), re-review of the 2026-12-09 ACCEPT WITH CHANGES after follow-up commit 41300b3",
+   "head": "thehub-pr@3222359cb29903b55b35bea9ab12bc665437df33 (origin/main; tabs.jsx unchanged since 41300b3)",
+   "engines": {
+    "playwright": "1.63",
+    "chromium": "157.0.8103.78",
+    "webkit": "26.6 (Linux build, not Safari)",
+    "firefox": "155.0"
+   },
+   "verdict": "ACCEPT WITH CHANGES",
+   "previous_findings": {
+    "major (relayout scrollIntoView scrolled the page)": "FIXED. scrollIntoView is gone; revealInList changes only list.scrollLeft. Harness: a 4000 px spacer so scrollY is never clamped, page scrolled to the bar's top + 1200 px, each operation run with focus on the last tab and with no focus as a control. 3 engines x /crossover, /ovnis, /moneysweep (feed bar) x 375 and 1280 px x 6 operations (height 700->760, width +40, list max-width -60, tab padding, text change in the focused tab, text change in another tab): in 216 runs scrollY never moved toward the bar, and every scrollY change with focus had the same change in the no-focus control (browser-caused, e.g. scroll anchoring). Only the bar scrolled: /crossover 375 label change scrollLeft 338->393 (Chromium, Firefox), 348->403 (WebKit).",
+    "minor (justify-start de-centred full-width wrapping bars)": "FIXED for the four named callers, PARTLY for others. At 1280 px left and right gaps are equal on every row: Spiderweb 214.1/214.1 (Chromium, Firefox), 209.1/209.1 (WebKit); Skywatcher 155.7/155.7; MoneySweep 106.8/106.8; AguaYLuz 30.4/30.5 and 420.2/420.2; also centred on wrapped rows at 768 and 320 px. Overflowing inline-flex bars still start at the left (firstX 4, scrollLeft 0). ResearchHub not covered (see findings). The author's Spiderweb 252.1 px no longer matches head because b0ecd51 localised the labels after the evidence was taken.",
+    "nit (mask also fades the visible scrollbar)": "NOT FIXED; unchanged by design.",
+    "nit (no test for the page-scroll side effect)": "PARTLY FIXED. Three jsdom tests assert scrollIntoView is not called on focus, label change or resize; none measures scrollY, and none covers a pull-back after the person has scrolled the bar."
+   },
+   "required_before_pass_met": {
+    "1": "Met. On load in 3 engines at 320, 375, 414, 768 and 1280 px on /crossover, /ovnis, /centinelas and /moneysweep: first tab +4 px from the list edge, scrollLeft 0, justify-content flex-start, no sideways document overflow. Tab enters on the active tab, ArrowRight/ArrowLeft reach every tab, one more Tab leaves and Shift+Tab returns (no trap). A horizontal wheel moves the bar. Clear of the 24 px fade within 0.5 px in Chromium and Firefox; in WebKit 9 of 60 keyboard steps left the tab 0.4-1.0 px inside the fade (see nit).",
+    "2": "Met. data-overflow-start/-end and mask-image follow the scroll position (start: end only; middle: both; end: start only; absent when nothing overflows). With visible 10 px scrollbars (Chromium without --hide-scrollbars, WebKit native) and forced 17 px scrollbars: clientHeight 36, scrollHeight 36, no tab clipped, no vertical scrollbar. One WebKit run showed a stale mid-scroll attribute 150 ms after a programmatic scroll; not reproduced in a dedicated rerun at 20/150/500 ms. Firefox classic scrollbars not measured."
+   },
+   "findings": [
+    {
+     "severity": "minor",
+     "where": "server/frontend/src/components/ui/tabs.jsx useOverflowSides relayout (window resize, ResizeObserver, MutationObserver)",
+     "what": "After the person scrolls the bar, a window resize or a text change in ANY tab pulls the bar back to the focused tab: /crossover 375 px, focus first tab, bar scrolled to its end, then resize or other-tab label change: scrollLeft 338->0 (Chromium), 348->0 (WebKit), 275->0 (Firefox); the no-change control stays at 338. The code comment says a person scrolling the bar is not pulled back; that holds only for scroll events. Inferred, not measured: a phone address bar hiding fires resize."
+    },
+    {
+     "severity": "minor",
+     "where": "server/frontend/src/pages/ResearchHub.jsx:164; ResearchAssistant.jsx:168",
+     "what": "Inline-flex wrapping lists (mb-4 h-auto flex-wrap) fill the container once they wrap and every row is left-aligned: /research gaps left/right at 320 px 4/111, 4/162, 4/51, 4/198; at 768 px 4/121, 4/97; all 3 engines. Before d2fa3e3 the base class centred them (inferred from the old source). The tabs.jsx comment that left alignment looks the same as centring is false for a wrapping inline-flex list."
+    },
+    {
+     "severity": "nit",
+     "where": "tabs.jsx revealInList",
+     "what": "scrollLeft is rounded to whole pixels, so a tab revealed on the right ends 23.03-23.58 px from the edge instead of >= 24 px (WebKit and Chromium, /crossover and /ovnis at 375 px)."
+    },
+    {
+     "severity": "nit",
+     "where": "rc4/thehub_tabs_followup.json page_scroll",
+     "what": "Measured with the page at the bottom, where a resize clamps scrollY, so code-caused and browser-caused scrolls cannot be told apart. Its conclusion holds under an unclamped harness with a control. Its centring numbers are stale at head after b0ecd51."
+    },
+    {
+     "severity": "nit",
+     "where": "server/frontend/src/components/ui/tabs.test.jsx",
+     "what": "No test for a resize or label change after the person has scrolled the bar; the page-scroll tests check that scrollIntoView is not called, not that scrollY is unchanged."
+    }
+   ],
+   "required_before_pass": [
+    "Do not pull the bar back to the focused tab on resize or label change after the person has scrolled it (for example, reveal only if the focused tab was in view before the layout change, or only for the tab whose size changed), with a test.",
+    "Decide the alignment of inline-flex wrapping callers (ResearchHub, ResearchAssistant:168): pass justify-center as the four full-width callers do, or record that left alignment is intended; correct the tabs.jsx comment either way."
+   ],
+   "tests": "vitest src/components/ui/tabs.test.jsx 11 passed; with AguaYLuz.test.jsx and ResearchHub.test.jsx 3 files, 22 passed. The other caller pages have no page tests.",
+   "not_checked": [
+    "real iOS Safari or Android Chrome (the address-bar resize is inferred)",
+    "Firefox with classic, non-overlay scrollbars (the prefs did not take effect headless)",
+    "native Windows classic scrollbars (emulated with forced 17 px ::-webkit-scrollbar)",
+    "Spanish labels (VITE_LOCALE_SWITCH off in this build)",
+    "RTL layouts",
+    "screen-reader output",
+    "a rebuild of the commits before the fix (before-states inferred from git show)",
+    "/readiness (no tablist with the seeded workspace) and ResearchAssistant's inner bar"
+   ],
+   "console": "Only error on every load in every engine: offline-client.js served as text/html to a module script (present in the previous review too). WebKit also warns that the manifest is not valid JSON. Nothing from the tabs."
+  }
+ },
+ "summary": {
+  "ACCEPT WITH CHANGES": [
+   "6"
+  ]
+ }
+}
