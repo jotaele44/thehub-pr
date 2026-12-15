@@ -216,6 +216,10 @@ describe('the provider playback layout (SYNTHETIC rows)', () => {
     expect(disagree.rejected.count).toBe(1);
     expect(reasons(disagree)[0]).toMatch(/UTC and Timestamp disagree by 5 s/);
     expect(disagree.tracks[0].observations).toHaveLength(1);
+    // the other direction: a Timestamp earlier than UTC is just as wrong
+    const earlier = parseTrackCsv(pcsv(prow(0, undefined, 1000, { ts: T0 / 1000 - 5 }), prow(10)), BARO);
+    expect(earlier.rejected.count).toBe(1);
+    expect(reasons(earlier)[0]).toMatch(/UTC and Timestamp disagree by 5 s/);
     const within = parseTrackCsv(pcsv(prow(0, undefined, 1000, { utc: '2026-04-09T14:08:39.500Z' }), prow(10)), BARO);
     expect(within.rejected.count).toBe(0);
     expect(within.tracks[0].observations[0].ms).toBe(T0 + 500);
