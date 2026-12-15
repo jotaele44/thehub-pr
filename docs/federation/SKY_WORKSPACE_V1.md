@@ -271,7 +271,7 @@ Rico), so it is not copied.
 |---|---|---|
 | Celestial (`celestialExclusion.js`) | The Sun, Moon, five naked-eye planets and 288 stars brighter than V 3.5 (d3-celestial, from Hipparcos, BSD-3-Clause, notice kept; J2000 with no proper motion, parallax or aberration) over the whole window, as an observer sees them (apparent, with standard refraction) | Not every star; not Uranus, Neptune, comets or asteroids; visibility against the sky is not judged (the daylight class is given) |
 | Satellites (`satelliteExclusion.js`) | The ISS, Hubble and the Chinese space station from the current element sets, closest approach to 0.1 s, the moments inside the sight line, whether the Sun lit it and whether the sky was dark | Three objects, not all satellites; brightness is not estimated; an object whose elements did not load, or that is more than 14 days from an element epoch (so any past observation), is NOT_CHECKED with the reason |
-| Aircraft (`aircraftTracks.js`, `aircraftExclusion.js`) | Tracks the person loads (CSV or GeoJSON, read in the browser, never uploaded) against the sight line over the whole window | See below |
+| Aircraft (`aircraftTracks.js`, `aircraftExclusion.js`) | Tracks the person loads (CSV, a provider playback export as it is, or GeoJSON, read in the browser, never uploaded) against the sight line over the whole window | See below |
 | Terrain (`terrain.js`, `horizon.js`) | NOAA CUDEM (Puerto Rico, 1/9 arc-second, PRVD02 heights, bare earth) read from NOAA's public tiles when the option is on: a horizon per azimuth, with the Earth's curvature and a declared refraction coefficient (0.13 by default). The point-to-point line of sight (`lineOfSight.js`) is a separate tool, described below, and is not part of this check | Puerto Rico only; buildings and trees are not in it; a direction with no data is UNKNOWN, not clear |
 
 **Aircraft tracks.** The source, the altitude reference (the WGS84 ellipsoid; mean sea level with a declared geoid
@@ -289,6 +289,21 @@ through: an aircraft outside the sight line that could be inside it given the de
 separately and is not counted as a candidate; an undeclared uncertainty is not zero. A callsign is a label the file
 carries, not an identity, and a track in a sight line is a geometric coincidence, not targeting. Terrain hides an
 aircraft only if the terrain is nearer than the aircraft.
+
+**The provider playback layout (`aircraftTracks.js`).** A CSV whose header has `UTC`, `Position` and `Altitude` (the
+playback export of a flight-tracking provider: `Timestamp, UTC, Callsign, Position, Altitude, Speed, Direction`, the layout
+Skywatcher's FR24 tools read) is read as it is, with no column renamed first. The time is the `UTC` column and must be ISO 8601
+with a zone designator; `Position` must read `latitude, longitude` (optionally inside `()` or `[]`); the callsign is a
+label; `Speed` and `Direction` are not used; the file is one track. `Timestamp` is only a check: when it is an epoch time in
+seconds and is more than one second from `UTC`, the row is rejected, not corrected. The file does not say whether its
+altitude is in feet or metres or what it is measured from, so the person declares both, as for any other file, and a
+barometric altitude still needs its uncertainty. A file that has the plain columns time, lat, lon and altitude is read as
+the plain layout. When this layout was read, or when any row of any CSV or GeoJSON file was not read, the result and the receipt say how: a `tracksFile` section
+with the layout, how many rows (features) the file held, and every row that was not read, up to the first 50, with its row
+number (the header is row 1) and its reason. Until then the rows a reader refused were not shown on the page or in the
+receipt. A plain file read without a refused row adds nothing, so its receipt is byte-identical to what it was. No provider
+rows are in this repository: every file used to hold the layout to a reference is invented and labelled SYNTHETIC. This is
+a file the person loads, not a live feed, and Skywatcher's own export is still not consumed (TWIN-117 stays partial).
 
 **The terrain horizon.** For every 0.5 degrees of azimuth the ground is walked outward (20 to 100 m steps, to 40 km by
 default in the page) and the highest elevation angle is kept, with a running maximum by distance so that a target with a distance
@@ -323,7 +338,8 @@ used), eight ordinary explanations this kind of check can never rule in or out (
 satellites, balloons and drones, meteors and atmospheric light, optical effects, birds and insects, objects beyond the
 checked sets, and error in the report), the terrain horizon, the other sources aligned with the window when any were added (an `alignment` section: the sources, their
 clocks, the gaps, which sources cover the window and a digest of the alignment; it is null when none was added, and a receipt made
-with no other source is byte-identical to what it was before this section existed), and a reconstruction of the sky at
+with no other source is byte-identical to what it was before this section existed), how the tracks file was read when it was a provider playback export or when
+any row was not read (a `tracksFile` section, absent otherwise, with the same property), and a reconstruction of the sky at
 the reported instant. The conclusion is one of: `NO_ORDINARY_CANDIDATE_IDENTIFIED` (the sentence "NO ORDINARY CANDIDATE
 IDENTIFIED among the sets that were checked", the sets, and the reminder that the absence of an identified ordinary
 explanation is not evidence of an extraordinary one); `ORDINARY_CANDIDATES_LISTED` (each a geometric coincidence, not an
@@ -346,6 +362,7 @@ null and says so.
 | Line of sight | The sea-horizon sum of two eyes, a ridge over the curve, and the horizon engine on 600 random targets over synthetic hills | The threshold within half a percent; no disagreement with the horizon on 600 targets |
 | Live CUDEM (outage tolerant, `GIS_LIVE_PROVIDER_TESTS=1`) | Real tiles at San Juan and at Puerto Rico's highest point | See below |
 | Other sources on one timeline (`clockAlignment.js`, `alignmentForm.js`) | Skywatcher's `skywatcher-multisensor-replay-v1` (`build_replay_receipt`) run on 259 seeded scenarios and frozen with its answers, Skywatcher's commit (`82495f5`), the file's git blob and its SHA-256 | 257 agree (209 accepted and 48 refused alike, with the same union timeline and the same gaps, times to within half a millisecond); in 2 the Hub refuses what Skywatcher accepts, on purpose (a declared gap with no reason; a zone offset above 14 h 59 min). The script that ran Skywatcher is not kept in the repository: the fixture holds the cases and Skywatcher's answers |
+| The provider playback layout (`aircraftTracks.js`) | Skywatcher's own reader of that layout (`load_fr24_csv` in the `flight_corpus_correlation_v1` module of `skywatcher-pr`, at `b51c39c`) run on 28 SYNTHETIC CSVs (spacing in `Position`, `()` and `[]`, a byte-order mark, line endings, zone designators, forms of `Timestamp`, values out of range, missing altitudes) and frozen with its answers in `providerPlaybackReference.json` | 19 read the same reports (the same time, latitude, longitude and altitude); in 8 the Hub reads fewer, on purpose (a `UTC` with no zone designator; a `Timestamp` more than a second from `UTC`; an empty `UTC`; an altitude that is empty or not a number, which is not read as ground level; a position with three parts; two reports at one instant; an altitude of 2,000,000 ft); in 1 the Hub reads more (a header with spaces after its commas, which Skywatcher reads as no points). The script that ran Skywatcher is not kept in the repository: the fixture holds the CSVs and Skywatcher's answers |
 | Line of sight between two places (`lineOfSight.js`, `runLineOfSight.js`) | The closed forms and the horizon engine above, and real CUDEM in the live test | Looking back gives the same state; a height above the ground and the same height above the datum are one line; CLEAR means every sample had data and UNKNOWN that some had none; the distance is on a sphere of the local radius of curvature and differs from the WGS84 geodesic by at most 2.47 m over 20,000 pairs of places up to 100 km apart in Puerto Rico |
 | The sky at another instant (`scrub.js`, `reconstruction.js`) | Skyfield (aircraft at reports and on the straight line between them; the ISS, Hubble and the Chinese space station), JPL Horizons (the Sun, Moon and planets) and the star catalogue itself, all at instants that are not the reported one; and the whole-window check's own candidates | Aircraft asserted to 1e-9 degrees; satellites to 0.1 degree in azimuth, 0.02 in elevation and 0.2 km (the references' own tolerances); bodies above 5 degrees within 0.348 arcmin, asserted to 0.5 (below the horizon the two refraction models differ by up to 33 arcmin, so only "not above the horizon" is asserted there); every candidate of the whole-window check (aircraft scenarios, a moving sight line, the ISS, bodies above 20 degrees) is reachable at its closest approach with the receipt's separation to 6.3e-7 degrees, asserted to 2e-6 |
 
@@ -354,7 +371,7 @@ curvature, treats missing data as clear, or lets a nearer ridge hide nothing mak
 the same way, one deliberately wrong change at a time (applying an offset twice, inferring one, judging an instant at the
 reported time, reading no data as clear, drawing a gap as a line at zero, and so on): every one made a test fail, and each
 one that first did not became a test (other sources: 87 changes; the scrubber's engine: 43 and its page: 36; the line-of-sight tool's as
-well).
+well; the provider layout's reader: 21 and the section that says how a file was read, on the page and in the receipt: 23).
 
 What the live CUDEM check showed, on 2026-11-04. At San Juan (18.4663, -66.1057) CUDEM puts the ground at 7.4 m
 (PRVD02). Due north is the open Atlantic, but the horizon there is +1.24 degrees, not near zero: the terrain within 100 m
@@ -374,6 +391,10 @@ before and 133,423 B after (the other-sources form, the timeline and the scrubbe
 same tree without it (`vite build` of `main` at `fe12961` with and without the change; the main chunk is 493,663 B in both); the line-of-sight tool is its own
 lazy chunk of 24,674 B. Both load when the Sky tab opens. The CUDEM reader and the GeoTIFF library come only when the terrain
 option or the line-of-sight tool is used (a 4,839 B terrain chunk, 3,052 B before, over the 58,685 B `cudem` chunk).
+
+The provider layout and the section that says how a file was read, measured with `vite build` of `main` at `7a9caaa` and of the same tree with the change: the exclusion
+panel's lazy chunk is 143,686 B against 140,349 B, and the main chunk (653,651 B), the Sky workspace chunk (132,200 B) and the line-of-sight chunk (24,476 B) are
+byte-for-byte the same size.
 
 ## Line of sight between two places (P6-D)
 
@@ -466,12 +487,13 @@ under the chart, so all seven bodies and every satellite with a position are alw
 - **A live camera** (TWIN-121 stays blocked: no authoritative Puerto Rico sky-camera source has been identified).
 - **Satellite brightness**, and any prediction that a satellite will be seen: a visible-pass candidate is geometry
   only. **All satellites**, other than the three named; **past passes** (no historical element sets).
-- **Live aircraft and Skywatcher's tracks.** The aircraft check takes tracks the person loads (TWIN-117 is partial). OpenSky
+- **Live aircraft and Skywatcher's tracks.** The aircraft check takes tracks the person loads, including a provider playback CSV as it is (TWIN-117 is partial). OpenSky
   answers cross-origin reads only for its own origin (asked with a foreign `Origin` it replies
   `access-control-allow-origin: https://opensky-network.org`), and the Hub does not proxy it by decision. Skywatcher's
   federation export is not consumed: in the repository as read for this change it holds three observations, each one point
   at a single instant, georeferenced from a screenshot icon with a 7 km uncertainty, which is not a trajectory. An ADS-B
-  contact census (TWIN-041, TWIN-107) needs the live feed and a stated coverage denominator.
+  contact census (TWIN-041, TWIN-107) needs the live feed and a stated coverage denominator. Skywatcher's real production
+  export (its SK-05) waits on licensed captures that only its operator can supply, and nothing here stands in for them.
 - **Satellite brightness and past passes** (FDX-035 is partial). The scrubber moves the 2D chart through the window the
   person reported; it does not replay a past event from historical element sets, which would need a source this repository does not use.
 - **Camera, image or sensor files.** Other sources are times a person types; the page reads no video, image or sensor file.
@@ -524,8 +546,8 @@ under the chart, so all seven bodies and every satellite with a position are alw
 
 | Kind | Files |
 |---|---|
-| Unit | `server/frontend/src/sky/astronomy.test.js`, `server/frontend/src/sky/spaceWeather.test.js`, `server/frontend/src/sky/skyChart.test.js`, `server/frontend/src/sky/satellites.test.js`, `server/frontend/src/sky/satelliteElements.test.js`, `server/frontend/src/sky/satelliteView.test.js`, `server/frontend/src/components/sky/SkyWorkspace.test.jsx`, `server/frontend/src/components/sky/SkyWorkspaceSatellites.test.jsx`, `server/frontend/src/components/sky/ExclusionPanel.test.jsx`, and one test file for each engine in `server/frontend/src/sky/exclusion/` (`observation`, `geometry`, `frustum`, `refraction`, `stars`, `celestialExclusion`, `satelliteExclusion`, `aircraftTracks`, `aircraftExclusion`, `terrain`, `horizon`, `lineOfSight`, `terrainIntegration`, `clockAlignment`, `reconstruction`, `exclusionForm`, `exclusionView`, `runExclusion`), and for P6-D `server/frontend/src/components/sky/LineOfSightPanel.test.jsx`, `server/frontend/src/components/sky/ExclusionPanelSources.test.jsx`, `server/frontend/src/components/sky/ExclusionPanelScrub.test.jsx` and, in `server/frontend/src/sky/exclusion/`, `alignmentForm`, `alignmentView`, `clockAlignment.reference`, `clockAlignmentNote`, `exclusionAlignment`, `lineOfSightForm`, `lineOfSightProfile`, `lineOfSightView`, `runLineOfSight`, `scrub`, `scrub.reference` and `terrainForLine` |
-| Frozen references | `server/frontend/src/sky/referenceEphemerides.json`, `server/frontend/src/sky/fixtures/swpc-samples.json` (real NOAA payloads), `server/frontend/src/sky/fixtures/satellite-elements.json` (a real CelesTrak answer), `server/frontend/src/sky/fixtures/satelliteReference.json` (Skyfield and sgp4), `server/frontend/src/sky/fixtures/vallado/` (the Vallado verification set), `server/frontend/src/sky/exclusion/fixtures/` (Skyfield geometry, USNO celestial navigation, Skyfield and a dense scan for aircraft, and Skywatcher's replay receipts for 259 scenarios in `skywatcherReplayReference.json`), `server/frontend/src/sky/exclusion/starCatalog.json` (d3-celestial, BSD-3-Clause, with its notice) |
+| Unit | `server/frontend/src/sky/astronomy.test.js`, `server/frontend/src/sky/spaceWeather.test.js`, `server/frontend/src/sky/skyChart.test.js`, `server/frontend/src/sky/satellites.test.js`, `server/frontend/src/sky/satelliteElements.test.js`, `server/frontend/src/sky/satelliteView.test.js`, `server/frontend/src/components/sky/SkyWorkspace.test.jsx`, `server/frontend/src/components/sky/SkyWorkspaceSatellites.test.jsx`, `server/frontend/src/components/sky/ExclusionPanel.test.jsx`, and one test file for each engine in `server/frontend/src/sky/exclusion/` (`observation`, `geometry`, `frustum`, `refraction`, `stars`, `celestialExclusion`, `satelliteExclusion`, `aircraftTracks`, `providerPlaybackReference`, `aircraftExclusion`, `terrain`, `horizon`, `lineOfSight`, `terrainIntegration`, `clockAlignment`, `reconstruction`, `exclusionForm`, `exclusionView`, `runExclusion`), and for P6-D `server/frontend/src/components/sky/LineOfSightPanel.test.jsx`, `server/frontend/src/components/sky/ExclusionPanelSources.test.jsx`, `server/frontend/src/components/sky/ExclusionPanelScrub.test.jsx` and, in `server/frontend/src/sky/exclusion/`, `alignmentForm`, `alignmentView`, `clockAlignment.reference`, `clockAlignmentNote`, `exclusionAlignment`, `lineOfSightForm`, `lineOfSightProfile`, `lineOfSightView`, `runLineOfSight`, `scrub`, `scrub.reference` and `terrainForLine` |
+| Frozen references | `server/frontend/src/sky/referenceEphemerides.json`, `server/frontend/src/sky/fixtures/swpc-samples.json` (real NOAA payloads), `server/frontend/src/sky/fixtures/satellite-elements.json` (a real CelesTrak answer), `server/frontend/src/sky/fixtures/satelliteReference.json` (Skyfield and sgp4), `server/frontend/src/sky/fixtures/vallado/` (the Vallado verification set), `server/frontend/src/sky/exclusion/fixtures/` (Skyfield geometry, USNO celestial navigation, Skyfield and a dense scan for aircraft, Skywatcher's replay receipts for 259 scenarios in `skywatcherReplayReference.json`, and Skywatcher's reading of 28 SYNTHETIC provider-layout files in `providerPlaybackReference.json`), `server/frontend/src/sky/exclusion/starCatalog.json` (d3-celestial, BSD-3-Clause, with its notice) |
 | Live | `server/frontend/src/gis/liveProviders.test.js` (NOAA SWPC, JPL Horizons, USNO, CelesTrak and NOAA CUDEM, behind `GIS_LIVE_PROVIDER_TESTS=1`) |
 | E2E | `server/frontend/tests/visual/gui-parity.spec.js` ("sky workspace") |
 
@@ -539,4 +561,6 @@ record sends nothing), and one puts other sources on one timeline (an offset wit
 coverage, a declared gap and the tracks file are shown, and the receipt carries the alignment and sends nothing), and two move through the window (a slider that answers Home, End, the arrow
 and Page keys in a real browser, the step buttons and the way back, a candidate at its closest approach, Play on the page's own clock
 reaching the end and stopping, a result that does not change and nothing sent; and, for someone who asks for less motion, no Play
-while the slider still moves the chart).
+while the slider still moves the chart). One more reads a provider playback file picked in the real file
+input: the layout note, the one row that was not read with its row number and reason, the same section in the receipt, the same result as the same
+rows in the plain layout, and nothing sent.
