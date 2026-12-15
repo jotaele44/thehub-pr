@@ -257,7 +257,7 @@ def _function_defs(rel: str, source: str, name: str) -> tuple[FunctionDef, ...]:
 
 def _wrap(value: str) -> str:
     value = value.strip()
-    if re.fullmatch(r"(['\"])(?:\\.|(?!\1).)*\1", value, re.S) or re.fullmatch(
+    if re.fullmatch(r"(['\"])(?:\\.|(?!\1)[^\\])*\1", value, re.S) or re.fullmatch(
         rf"{IDENT}(?:\s*\.\s*{IDENT})*", value
     ):
         return value
@@ -330,8 +330,8 @@ def _substitute(text: str, mapping: dict[str, str]) -> str:
     return "".join(out)
 
 
-_PAREN_LITERAL = re.compile(r"(?<![\w$)\]])\(\s*((['\"])(?:\\.|(?!\2).)*\2)\s*\)", re.S)
-_CONCAT = re.compile(r"(['\"])((?:\\.|(?!\1).)*)\1\s*\+\s*(['\"])((?:\\.|(?!\3).)*)\3", re.S)
+_PAREN_LITERAL = re.compile(r"(?<![\w$)\]])\(\s*((['\"])(?:\\.|(?!\2)[^\\])*\2)\s*\)", re.S)
+_CONCAT = re.compile(r"(['\"])((?:\\.|(?!\1)[^\\])*)\1\s*\+\s*(['\"])((?:\\.|(?!\3)[^\\])*)\3", re.S)
 _TEMPLATE_LITERAL_PART = re.compile(r"\$\{\s*(['\"])([^'\"`$\\]*)\1\s*\}")
 
 
@@ -380,7 +380,7 @@ def _template_content(expression: str) -> str | None:
     expression = expression.strip()
     while expression.startswith("(") and _matching(_mask(expression), 0) == len(expression) - 1:
         expression = expression[1:-1].strip()
-    literal = re.fullmatch(r"(['\"])((?:\\.|(?!\1).)*)\1", expression, re.S)
+    literal = re.fullmatch(r"(['\"])((?:\\.|(?!\1)[^\\])*)\1", expression, re.S)
     if literal:
         return literal.group(2)
     template = re.fullmatch(r"`([^`]*)`", expression, re.S)

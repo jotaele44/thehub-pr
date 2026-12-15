@@ -243,3 +243,22 @@ def test_unfollowed_caller_options_leave_the_method_unknown(tmp_path: Path):
 
     # `init` may carry any method, so GET /api/runs/template is not assumed.
     assert "resolved_target" not in controls["Send"].observations
+
+
+def test_string_literal_patterns_stay_linear_on_backslash_runs():
+    # A backslash used to be matchable both as an escape and as an ordinary
+    # character, so a run of "\a" pairs had exponentially many parses (CodeQL
+    # py/redos). 5000 pairs would never finish under the old patterns.
+    import time
+
+    from federation_audit import client_helpers
+
+    hostile = '"' + "\\a" * 5000
+    start = time.perf_counter()
+    client_helpers._PAREN_LITERAL.search("(" + hostile)
+    client_helpers._CONCAT.search(hostile + ' + "x"')
+    assert time.perf_counter() - start < 1.0
+
+    # An escaped quote does not close the literal, as in JavaScript.
+    assert client_helpers._PAREN_LITERAL.search('("a\\"b")').group(1) == '"a\\"b"'
+    assert client_helpers._PAREN_LITERAL.search('("\\")') is None
