@@ -93,7 +93,7 @@ async function runShellChecks(page, fixture, width, engineName) {
   checks.sidebar_opacity_applied = verdict(opacity >= 0.35 && opacity <= 1)
   await toggle.click()
   await page.waitForFunction((open) => document.querySelector('.fd-shell').dataset.sidebar === (open ? 'open' : 'closed'), mobile)
-  await page.waitForTimeout(450)
+  await settled(page)
   const flipped = (await navShown()) === mobile
   checks.sidebar_toggle_flips = verdict(flipped && await toggle.getAttribute('aria-expanded') === String(mobile))
   checks.no_horizontal_overflow_toggled = verdict(await noOverflow(page))
@@ -101,7 +101,8 @@ async function runShellChecks(page, fixture, width, engineName) {
   // its own button; on a wide one the header toggle is still reachable.
   if (mobile) await page.locator('.fd-shell__nav-close').click()
   else await toggle.click()
-  await page.waitForTimeout(450)
+  await page.waitForFunction((open) => document.querySelector('.fd-shell').dataset.sidebar === (open ? 'open' : 'closed'), !mobile)
+  await settled(page)
   checks.sidebar_toggle_restores = verdict((await navShown()) === !mobile)
 
   if (mobile) {
@@ -168,25 +169,35 @@ async function runShellChecks(page, fixture, width, engineName) {
   return checks
 }
 
-// Critical and serious axe findings on the page as it settles. Returned as
-// "rule: selector" strings so a failure names the element; a contrast finding
-// also carries the colours and ratio axe measured.
-//
-// The scan waits for the page's finite animations to finish first (at most
+// Waits for the page's finite animations and transitions to finish (at most
 // 2 s; endless ones such as a spinner are not waited for). The glass sidebar
-// slides and fades in when it opens, and its rows rise in one after another
-// (shell.css, FEDERATION_GUI_STANDARD.md section 4.1); scanned mid-way, a row
-// is measured at whatever opacity that frame had, so the result depended on
-// runner speed. Every scan still runs, with the same rules and impact filter,
-// on the state a reader is left with.
-async function blockingAxe(page) {
-  if (!(await page.evaluate(() => Boolean(window.axe)))) await page.addScriptTag({ content: axeSource })
-  return page.evaluate(async () => {
+// slides and fades in over 320 ms when it opens and its rows rise in after it,
+// staggered by up to 140 ms (shell.css, FEDERATION_GUI_STANDARD.md section
+// 4.1). A check that measures the panel before that ends sees a frame, not the
+// state a reader is left with, and passes or fails with runner speed.
+async function settled(page) {
+  await page.evaluate(async () => {
     const finite = document.getAnimations().filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
     await Promise.race([
       Promise.allSettled(finite.map((animation) => animation.finished)),
       new Promise((resolve) => setTimeout(resolve, 2000)),
     ])
+  })
+}
+
+// Critical and serious axe findings on the page as it settles. Returned as
+// "rule: selector" strings so a failure names the element; a contrast finding
+// also carries the colours and ratio axe measured.
+//
+// The scan runs once the page has settled (see settled() above): scanned
+// while the sidebar is still fading in, a row is measured at whatever opacity
+// that frame had, so the result depended on runner speed. Every scan still
+// runs, with the same rules and impact filter, on the state a reader is left
+// with.
+async function blockingAxe(page) {
+  if (!(await page.evaluate(() => Boolean(window.axe)))) await page.addScriptTag({ content: axeSource })
+  await settled(page)
+  return page.evaluate(async () => {
     const result = await window.axe.run(document, { resultTypes: ['violations'] })
     const measured = (node) => {
       const data = node.any?.find((check) => check.data?.contrastRatio !== undefined)?.data
