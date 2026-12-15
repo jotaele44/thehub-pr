@@ -108,3 +108,17 @@ test('components follow the package conventions', () => {
     assert.doesNotMatch(files[name], /forwardRef|\buse\(|useActionState|useOptimistic/, `${name}: must run on React 18`)
   }
 })
+
+test('content behind the full-screen overlay is inert in React 18 and 19', () => {
+  const shell = files['AppShell.jsx']
+  // React 19 removes inert="" and React 18 removes inert={true}, so the value
+  // is chosen by major version. A literal here loses one of the two.
+  assert.match(shell, /const INERT_ON = Number\.parseInt\(React\.version, 10\) >= 19 \? true : ''/)
+  assert.match(shell, /const covered = overlayOpen \? INERT_ON : undefined/)
+  const uses = [...all.matchAll(/\binert=(\{[^}]*\}|"[^"]*"|'[^']*')/g)].map((match) => match[1])
+  assert.equal(uses.length, 4, 'header, status bar, main and inspector are the covered regions')
+  for (const value of uses) assert.equal(value, '{covered}')
+  for (const region of ['fd-shell__header', 'fd-shell__status', 'fd-shell__main', 'fd-shell__inspector']) {
+    assert.match(shell, new RegExp(`className="${region}" inert=\\{covered\\}`), `${region} is not inert behind the overlay`)
+  }
+})

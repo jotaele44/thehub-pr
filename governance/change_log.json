@@ -186,6 +186,15 @@
         "docs/FEDERATION_STATUS.md",
         "governance/change_log.json"
       ]
+    },
+    {
+      "date": "2026-12-14",
+      "summary": "Recorded that aguayluz-pr's main now also requires its core CI checks. A repository administrator added a write deploy key whose private half is the MAIN_PUSH_DEPLOY_KEY secret (used by checkout since aguayluz-pr #475), then updated ruleset 29024504 (2026-12-14T20:37:50Z) to require 11 checks (docs-sync, test (3.10), test (3.12), dashboard-build, lock, geo-import-check, drift, federation-compatibility, haf-contract, Federation GUI Capability Parity, gitleaks), not strict, with repository-admin and deploy-key bypass. Verified: refresh run 49388948561 pushed 504451a to main over SSH with a docs-sync success status and no GH013, and aguayluz-pr #507 reads blocked on its failing required dashboard-build. aguayluz-pr is the first repository to require the producer check federation-compatibility; status stays BLOCKED because no repository requires federation-governance or federation-governance-certify. The re-audit of all seven repos also corrects centinelas-pr, recorded on 2026-12-08 as not strict with docs-sync only: its ruleset, last changed 2026-11-24, is strict with deletion and code_quality (severity errors) rules. FEDERATION_STATUS.md adds Part 18 and points Part 17's deploy-key note to it. Records only: no contract, schema, code or dependency edge changed.",
+      "files": [
+        "governance/merge_blocking_status.json",
+        "docs/FEDERATION_STATUS.md",
+        "governance/change_log.json"
+      ]
     }
   ]
 }

@@ -252,6 +252,7 @@ export function FederationStatCard({ label, value, icon, sub, alert, tone, accen
 // exceptions to line numbers in this file, so additions go below everything.
 export * from './shell/index.jsx'
 export * from './controls/index.jsx'
+export * from './overlay/index.jsx'
 
 // Language (FEDERATION_GUI_STANDARD.md §14). Re-exported at the end of the file
 // so the lines above keep their numbers: .federation/gui_backend_contract.json

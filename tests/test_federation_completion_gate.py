@@ -444,3 +444,94 @@ def test_unknown_mergeability_resolves_once_a_definitive_answer_arrives(monkeypa
     ledger = json.loads(out.read_text())
     assert ledger["rows"][0]["state"] == "MERGE_READY"
     assert pulls_calls == 2
+
+
+def _run_head_evidence_case(monkeypatch, tmp_path, *, mergeable="clean", behind_by=0,
+                            head_runs=None, merge_runs=None, threads=0, draft=False):
+    """Classify one PR whose merge commit carries no checks of its own, as GitHub
+    Actions pull_request runs report on the head commit."""
+    config = _write_config(tmp_path)
+    out = tmp_path / "ledger.json"
+    pr = dict(_one_open_pr()[0], draft=draft)
+    head, merge, main_sha = "b" * 40, "c" * 40, "f" * 40
+    green = [{"name": "ci", "status": "completed", "conclusion": "success"}]
+    head_runs = green if head_runs is None else head_runs
+    merge_runs = [] if merge_runs is None else merge_runs
+
+    def request_json(url, token, *, method="GET", body=None):
+        if url.endswith("/commits/main"):
+            return {"sha": main_sha}
+        if "/pulls?state=open" in url:
+            return [pr]
+        if url.endswith("/pulls/7"):
+            return {"mergeable_state": mergeable}
+        if url.endswith(f"/commits/{head}/check-runs?per_page=100"):
+            return {"check_runs": head_runs}
+        if url.endswith(f"/commits/{merge}/check-runs?per_page=100"):
+            return {"check_runs": merge_runs}
+        if url.endswith(f"/compare/{main_sha}...{head}"):
+            return {"behind_by": behind_by, "ahead_by": 1}
+        if "/compare/" in url:
+            return {"merge_base_commit": {"sha": SHA}, "files": []}
+        if "/pulls/7/files" in url:
+            return []
+        raise AssertionError(url)
+
+    monkeypatch.setenv("GITHUB_TOKEN", "token")
+    monkeypatch.setattr(gate, "request_json", request_json)
+    monkeypatch.setattr(gate, "unresolved_threads", lambda *args: threads)
+    monkeypatch.setattr(gate.time, "sleep", lambda _: None)
+    monkeypatch.setattr(sys, "argv", [
+        "federation_completion_gate.py", "--config", str(config), "--out", str(out),
+    ])
+    assert gate.main() == 0
+    return json.loads(out.read_text())["rows"][0]
+
+
+def test_green_head_containing_current_main_is_merge_ready(monkeypatch, tmp_path):
+    row = _run_head_evidence_case(monkeypatch, tmp_path)
+    assert row["state"] == "MERGE_READY"
+    assert "NO_CURRENT_MERGE_CHECKS" in row["reasons"]
+    assert "HEAD_CHECKS_ON_CURRENT_BASE" in row["reasons"]
+
+
+def test_green_head_behind_main_stays_blocked(monkeypatch, tmp_path):
+    row = _run_head_evidence_case(monkeypatch, tmp_path, behind_by=3)
+    assert row["state"] == "BLOCKED"
+    assert "HEAD_CHECKS_ON_CURRENT_BASE" not in row["reasons"]
+
+
+def test_head_with_a_red_check_stays_blocked(monkeypatch, tmp_path):
+    runs = [
+        {"name": "ci", "status": "completed", "conclusion": "success"},
+        {"name": "lint", "status": "completed", "conclusion": "failure"},
+    ]
+    row = _run_head_evidence_case(monkeypatch, tmp_path, head_runs=runs)
+    assert row["state"] == "BLOCKED"
+
+
+def test_head_with_no_checks_stays_blocked(monkeypatch, tmp_path):
+    row = _run_head_evidence_case(monkeypatch, tmp_path, head_runs=[])
+    assert row["state"] == "BLOCKED"
+
+
+@pytest.mark.parametrize("mergeable", ["unstable", "blocked", "behind", "unknown"])
+def test_head_evidence_requires_clean_mergeability(monkeypatch, tmp_path, mergeable):
+    row = _run_head_evidence_case(monkeypatch, tmp_path, mergeable=mergeable)
+    assert row["state"] == "BLOCKED"
+
+
+def test_head_evidence_does_not_override_threads_or_draft(monkeypatch, tmp_path):
+    assert _run_head_evidence_case(monkeypatch, tmp_path, threads=2)["state"] == "BLOCKED"
+    assert _run_head_evidence_case(monkeypatch, tmp_path, draft=True)["state"] == "BLOCKED"
+
+
+def test_malformed_compare_answer_fails_closed(monkeypatch, tmp_path):
+    row = _run_head_evidence_case(monkeypatch, tmp_path, behind_by=None)
+    assert row["state"] == "BLOCKED"
+
+
+def test_red_merge_commit_checks_still_block_despite_green_head(monkeypatch, tmp_path):
+    red = [{"name": "ci", "status": "completed", "conclusion": "failure"}]
+    row = _run_head_evidence_case(monkeypatch, tmp_path, merge_runs=red)
+    assert row["state"] == "BLOCKED"

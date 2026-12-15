@@ -25,6 +25,22 @@ always-visible column. Tokens stay at 2.0.0; the token file gains `glass`,
   `--fd-sidebar-opacity`, `--fd-motion-sidebar`, `--fd-motion-slow`,
   `--fd-shadow-3`, `--fd-layout-sidebar-panel`; classes `.fd-pill`,
   `.fd-sidebar-toggle`, `.fd-nav__link--primary`, `.fd-shell__nav-dock`.
+- Overlay components for the spatial-first profile (ADR 0020, GUI standard
+  §4.1), all unfrozen: `FederationOverlayPanel`, `FederationOverlayToggle`,
+  `useFederationOverlayLayout`, `federationOverlayPanelId`,
+  `federationOverlayToggleId`, `FEDERATION_NO_INSETS`,
+  `federationInsetPadding` and `federationInsetOffset`. They are the shared
+  form of what `spiderweb-pr`, `skywatcher-pr` and `ovnis-pr` each built
+  locally; no application consumes them yet. Additive: nothing existing
+  changes.
+  `useFederationOverlayLayout` opens on its defaults, without persistence,
+  where the browser refuses access to `localStorage`.
+- `styles/overlay.css`, included in `styles.css` after `shell.css`: classes
+  `.fd-overlay-frame`, `.fd-overlay-panel` and `.fd-overlay-toggle`. Every
+  rule is scoped to those classes; it declares no custom property and reads
+  an optional `--fd-overlay-opacity` (default: `--fd-sidebar-opacity`).
+- Fixture lab page `overlay.html` and an `overlay` suite in the runtime
+  matrix.
 
 ### Changed
 
@@ -51,6 +67,11 @@ item 1). No API change.
 - `FederationScrollRegion` re-checks whether it needs a tab stop when its
   content changes without the box rendering or resizing (MutationObserver),
   and a hidden control inside it no longer counts as a tab stop.
+- Under React 19 the content behind the open full-screen sidebar overlay
+  (header, status bar, main and inspector) stayed focusable: the shell set
+  `inert=""`, which React 19 treats as false and removes. The shell now passes
+  `true` to React 19 and keeps the empty string for React 18, which drops a
+  boolean. Both render `inert=""`.
 
 ## 0.6.0-rc.1 (unreleased)
 
