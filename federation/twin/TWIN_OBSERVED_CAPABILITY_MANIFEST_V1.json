@@ -1027,14 +1027,21 @@
       "implementation_status": "EXTEND",
       "canonical_gui_home": {
         "repo": "thehub-pr",
-        "route": "/live",
-        "status": "PLANNED"
+        "route": "/aguayluz",
+        "status": "PLANNED",
+        "view": "environment"
       },
       "producer_diagnostic_gui": "aguayluz-pr dashboard/ (diagnostic, ADR 0001)",
       "phase": 7,
-      "delivery_state": "DEFERRED",
-      "tests": [],
-      "notes": null,
+      "delivery_state": "IMPLEMENTED_RUN_3",
+      "tests": [
+        "server/frontend/src/environment/seismic.test.js",
+        "server/frontend/src/environment/seismicView.test.js",
+        "server/frontend/src/components/environment/SeismicPanel.test.jsx",
+        "server/frontend/src/pages/AguaYLuz.test.jsx",
+        "server/frontend/tests/visual/gui-parity.spec.js"
+      ],
+      "notes": "Run 3 (Phase 7, P7-A): The U.S. Geological Survey FDSN event service, read directly from the browser (keyless, CORS-open) when the Environment tab of the AguaYLuz page (/aguayluz?tab=environment) opens and again when the person asks, never polled and nothing stored. A request that fails is UNAVAILABLE with no number at all, never zero. The producer's own ingest (service_interruption rows) is not consumed and is unchanged: the Hub owns external acquisition (ADR 0006).",
       "live_bundle_corroboration": null
     },
     {
@@ -1054,14 +1061,21 @@
       "implementation_status": "EXTEND",
       "canonical_gui_home": {
         "repo": "thehub-pr",
-        "route": "/live",
-        "status": "PLANNED"
+        "route": "/aguayluz",
+        "status": "PLANNED",
+        "view": "environment"
       },
       "producer_diagnostic_gui": "aguayluz-pr dashboard/ (diagnostic, ADR 0001)",
       "phase": 7,
-      "delivery_state": "DEFERRED",
-      "tests": [],
-      "notes": "Radius-bounded census must be source-parameterised, not post-filtered silently.",
+      "delivery_state": "IMPLEMENTED_RUN_3",
+      "tests": [
+        "server/frontend/src/environment/seismic.test.js",
+        "server/frontend/src/environment/seismicView.test.js",
+        "server/frontend/src/components/environment/SeismicPanel.test.jsx",
+        "server/frontend/src/pages/AguaYLuz.test.jsx",
+        "server/frontend/tests/visual/gui-parity.spec.js"
+      ],
+      "notes": "Radius-bounded census must be source-parameterised, not post-filtered silently. Run 3 (Phase 7, P7-A): met. The radius, window and magnitude floor are parameters the service applies (maxradiuskm, starttime, endtime, minmagnitude) and are printed beside every count. The default question is 300 km, 7 days, magnitude 2.5 or more around 18.2, -66.5; the form takes any centre, a radius up to 20001.6 km, a window of 1 to 30 days and a floor. A radius of 0 is refused (the service answers it with a count of 0, a false all-clear). Held to a real frozen answer (23 earthquakes at magnitude 2.5 or more, 40 at every magnitude) by haversine distance, a hand filter and the service's own count.",
       "live_bundle_corroboration": null
     },
     {
@@ -4014,14 +4028,21 @@
       "implementation_status": "NEW",
       "canonical_gui_home": {
         "repo": "thehub-pr",
-        "route": "/live",
-        "status": "PLANNED"
+        "route": "/aguayluz",
+        "status": "PLANNED",
+        "view": "environment"
       },
       "producer_diagnostic_gui": "aguayluz-pr dashboard/ (diagnostic, ADR 0001)",
       "phase": 7,
-      "delivery_state": "DEFERRED",
-      "tests": [],
-      "notes": null,
+      "delivery_state": "IMPLEMENTED_RUN_3",
+      "tests": [
+        "server/frontend/src/environment/seismic.test.js",
+        "server/frontend/src/environment/seismicView.test.js",
+        "server/frontend/src/components/environment/SeismicPanel.test.jsx",
+        "server/frontend/src/pages/AguaYLuz.test.jsx",
+        "server/frontend/tests/visual/gui-parity.spec.js"
+      ],
+      "notes": "Run 3 (Phase 7, P7-A): The count of catalogued earthquakes in the window (7 days by default, 1 to 30), always printed with its floor, radius, centre and window. The count at every magnitude is read beside it because a lower floor gives more events. The headline is the service's own count; the list it is read against must agree, otherwise the state is INCONSISTENT or TRUNCATED. Not compared with a baseline (a later part of Phase 7).",
       "search_terms_without_equivalent": [
         "radiation",
         "radnet",
@@ -4054,14 +4075,21 @@
       "implementation_status": "NEW",
       "canonical_gui_home": {
         "repo": "thehub-pr",
-        "route": "/live",
-        "status": "PLANNED"
+        "route": "/aguayluz",
+        "status": "PLANNED",
+        "view": "environment"
       },
       "producer_diagnostic_gui": "aguayluz-pr dashboard/ (diagnostic, ADR 0001)",
       "phase": 7,
-      "delivery_state": "DEFERRED",
-      "tests": [],
-      "notes": null,
+      "delivery_state": "IMPLEMENTED_RUN_3",
+      "tests": [
+        "server/frontend/src/environment/seismic.test.js",
+        "server/frontend/src/environment/seismicView.test.js",
+        "server/frontend/src/components/environment/SeismicPanel.test.jsx",
+        "server/frontend/src/pages/AguaYLuz.test.jsx",
+        "server/frontend/tests/visual/gui-parity.spec.js"
+      ],
+      "notes": "Run 3 (Phase 7, P7-A): A result block on the Environment tab: the count sentence, the count at every magnitude, the latest and the strongest earthquake (time, place, depth, review status) and the read time and window. It is not a coloured status and has no threshold: a count is not rated against anything.",
       "search_terms_without_equivalent": [
         "radiation",
         "radnet",
@@ -4094,14 +4122,21 @@
       "implementation_status": "NEW",
       "canonical_gui_home": {
         "repo": "thehub-pr",
-        "route": "/live",
-        "status": "PLANNED"
+        "route": "/aguayluz",
+        "status": "PLANNED",
+        "view": "environment"
       },
       "producer_diagnostic_gui": "aguayluz-pr dashboard/ (diagnostic, ADR 0001)",
       "phase": 7,
-      "delivery_state": "DEFERRED",
-      "tests": [],
-      "notes": null,
+      "delivery_state": "IMPLEMENTED_RUN_3",
+      "tests": [
+        "server/frontend/src/environment/seismic.test.js",
+        "server/frontend/src/environment/seismicView.test.js",
+        "server/frontend/src/components/environment/SeismicPanel.test.jsx",
+        "server/frontend/src/pages/AguaYLuz.test.jsx",
+        "server/frontend/tests/visual/gui-parity.spec.js"
+      ],
+      "notes": "Run 3 (Phase 7, P7-A): The latest earthquake in the window with its magnitude and type (for example M 3.2 md), place, depth, UTC time, how long before the read it happened and its review status. A magnitude or depth the service does not give is shown as not given, never 0. An event outside the window is never called the latest.",
       "search_terms_without_equivalent": [
         "radiation",
         "radnet",
@@ -4274,14 +4309,21 @@
       "implementation_status": "NEW",
       "canonical_gui_home": {
         "repo": "thehub-pr",
-        "route": "/live",
-        "status": "PLANNED"
+        "route": "/aguayluz",
+        "status": "PLANNED",
+        "view": "environment"
       },
       "producer_diagnostic_gui": "aguayluz-pr dashboard/ (diagnostic, ADR 0001)",
       "phase": 7,
-      "delivery_state": "DEFERRED",
-      "tests": [],
-      "notes": null,
+      "delivery_state": "IMPLEMENTED_RUN_3",
+      "tests": [
+        "server/frontend/src/environment/seismic.test.js",
+        "server/frontend/src/environment/seismicView.test.js",
+        "server/frontend/src/components/environment/SeismicPanel.test.jsx",
+        "server/frontend/src/pages/AguaYLuz.test.jsx",
+        "server/frontend/tests/visual/gui-parity.spec.js"
+      ],
+      "notes": "Run 3 (Phase 7, P7-A): A bar for each 24 hours of the window, oldest first, drawn as an SVG with a text description and the same numbers in a table whose rows add up to the count. A bin includes its first instant and not its last (the last bin also takes the instant the window ends). Held to a by-hand binning of the real list.",
       "search_terms_without_equivalent": [
         "radiation",
         "radnet",
@@ -8644,8 +8686,9 @@
     "by_delivery_state": {
       "ALREADY_PRESENT": 14,
       "BLOCKED": 4,
-      "DEFERRED": 66,
+      "DEFERRED": 60,
       "IMPLEMENTED_RUN_2": 96,
+      "IMPLEMENTED_RUN_3": 6,
       "IMPLEMENTED_THIS_RUN": 16,
       "NOT_APPLICABLE": 5,
       "PARTIAL_RUN_2": 17,
