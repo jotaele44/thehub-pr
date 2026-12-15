@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  EYE_FOV_DEGREES, FRAME_MARGIN, FRAME_MIN_RANGE_METRES, ORBIT_RANGE_METRES, TURN_STEP_DEGREES, ZOOM_STEP,
-  applyKey, boundingSphere, eyeView, frameView, tilt, turn, zoom,
+  DRAG_DEGREES_PER_PIXEL, EYE_FOV_DEGREES, FRAME_MARGIN, FRAME_MIN_RANGE_METRES, ORBIT_RANGE_METRES, TURN_STEP_DEGREES, ZOOM_STEP,
+  applyKey, boundingSphere, dragView, eyeView, frameView, tilt, turn, zoom,
 } from './domeView';
 
 const R = 6_378_137;
@@ -148,5 +148,35 @@ describe('the keys', () => {
     applyKey(eye, '+');
     expect(JSON.stringify(eye)).toBe(before);
     expect(TURN_STEP_DEGREES).toBe(10);
+  });
+});
+
+describe('dragging', () => {
+  const eye = eyeView(scene);
+  const orbit = frameView(scene, 'aircraft');
+
+  it('from the eye, a drag to the right turns the head left and a drag down looks up, a quarter of a degree a pixel', () => {
+    expect(DRAG_DEGREES_PER_PIXEL).toBe(0.25);
+    expect(dragView(eye, 40, 0).heading).toBe(35);
+    expect(dragView(eye, -40, 0).heading).toBe(55);
+    expect(dragView(eye, 0, 40).pitch).toBe(20);
+    expect(dragView(eye, 0, -40).pitch).toBe(0);
+  });
+
+  it('from outside, a drag to the right takes the camera round to the left and a drag down takes it up', () => {
+    expect(dragView(orbit, 40, 0).heading).toBe(55);
+    expect(dragView(orbit, -40, 0).heading).toBe(35);
+    expect(dragView(orbit, 0, 40).pitch).toBe(-30);
+    expect(dragView(orbit, 0, -40).pitch).toBe(-10);
+  });
+
+  it('does both at once, keeps its limits, and a drag of nothing is the same view', () => {
+    expect(dragView(eye, 40, 40)).toMatchObject({ heading: 35, pitch: 20 });
+    expect(dragView(eye, 0, 10_000).pitch).toBe(89);
+    expect(dragView(orbit, 0, -10_000).pitch).toBe(10);
+    expect(dragView(orbit, 0, 0)).toEqual(orbit);
+    const before = JSON.stringify(eye);
+    dragView(eye, 12, 7);
+    expect(JSON.stringify(eye)).toBe(before);
   });
 });

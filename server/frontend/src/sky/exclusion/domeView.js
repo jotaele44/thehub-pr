@@ -71,6 +71,15 @@ export function zoom(view, factor) {
   return { ...view, range: clamp(view.range / factor, ORBIT_RANGE_METRES.min, ORBIT_RANGE_METRES.max) };
 }
 
+export const DRAG_DEGREES_PER_PIXEL = 0.25;
+
+// Dragging moves the scene under the pointer: from the eye, a drag to the right turns the head to the left and a drag down looks up; from
+// outside, the camera goes the other way round what is framed. (dx, dy) are pixels, y growing downward.
+export function dragView(view, dx, dy) {
+  const eye = view.mode === 'eye';
+  return tilt(turn(view, (eye ? -dx : dx) * DRAG_DEGREES_PER_PIXEL), (eye ? dy : -dy) * DRAG_DEGREES_PER_PIXEL);
+}
+
 // The keys of the 3D view. From the eye the arrows turn the head; from outside they move the camera around what is framed, so the
 // scene turns the way the key points.
 export function applyKey(view, key) {
