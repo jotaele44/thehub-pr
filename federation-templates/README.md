@@ -376,12 +376,14 @@ Three more `gui/` templates carry the runtime receipt rule
 
 | Template | Renders to | Set |
 |---|---|---|
-| `gui/runtime-receipt.mjs` | `{{FRONTEND_DIR}}/tests/support/runtime-receipt.mjs` | `_runtime_receipt` |
-| `gui/check_runtime_receipt.py` | `scripts/check_runtime_receipt.py` | `_runtime_receipt` |
-| `gui/gui-runtime-receipt.yml` | `.github/workflows/gui-runtime-receipt.yml` | `_runtime_receipt` |
+| `gui/runtime-receipt.mjs` | `<producer>/{{FRONTEND_DIR}}/tests/support/runtime-receipt.mjs` | `_runtime_receipt` |
+| `gui/check_runtime_receipt.py` | `<producer>/scripts/check_runtime_receipt.py` | `_runtime_receipt` |
+| `gui/gui-runtime-receipt.yml` | `<producer>/.github/workflows/gui-runtime-receipt.yml` | `_runtime_receipt` |
 
-`runtime-receipt.mjs` gives a Playwright spec a `check()` wrapper for each
-observation and is also the reporter that writes `.federation/runtime-receipt.json`.
+These render into producers only; the hub has no copy. `runtime-receipt.mjs`
+gives a Playwright spec a `check()` wrapper for each observation and is also the
+reporter that writes the receipt, `runtime-receipt.json` in the producer's
+`.federation/` directory.
 The workflow re-runs the spec against the seeded backend and runs the comparator,
 which fails unless the fresh run matches the committed receipt check for check.
 
