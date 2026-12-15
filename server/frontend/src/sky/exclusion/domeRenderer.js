@@ -33,6 +33,8 @@ function label(text, color = Color.WHITE) {
   return {
     text, font: '12px sans-serif', fillColor: color, outlineColor: Color.BLACK, outlineWidth: 3, style: LabelStyle.FILL_AND_OUTLINE,
     horizontalOrigin: HorizontalOrigin.LEFT, verticalOrigin: VerticalOrigin.CENTER, pixelOffset: new Cartesian2(10, 0),
+    // a dark plate behind the text, so a label reads on any ground colour
+    showBackground: true, backgroundColor: Color.BLACK.withAlpha(0.55), backgroundPadding: new Cartesian2(5, 3),
   };
 }
 

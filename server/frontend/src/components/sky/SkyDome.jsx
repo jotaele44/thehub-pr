@@ -42,7 +42,12 @@ function listRows(scene) {
   for (const s of scene.satellites) rows.push({ key: `s:${s.id}`, name: s.name, kind: 'satellite', az: deg(s.azimuth), el: deg(s.elevation), range: km(s.rangeM), height: '—', drawn: 'yes, along its apparent direction' });
   for (const d of scene.directions) rows.push({ key: `d:${d.name}`, name: d.name, kind: d.kind, az: deg(d.azimuth), el: deg(d.elevation), range: 'direction only', height: '—', drawn: 'yes, as a direction' });
   const stars = scene.notDrawn.filter((n) => n.reason === 'STAR_NOT_IN_SIGHT_LINE').length;
-  for (const n of scene.notDrawn.filter((x) => x.reason !== 'STAR_NOT_IN_SIGHT_LINE')) {
+  // stars and bodies below the horizon are one row that names them all (there are dozens), so the rows that matter are not buried
+  const below = scene.notDrawn.filter((n) => n.category === 'celestial' && n.reason === 'BELOW_HORIZON');
+  if (below.length) {
+    rows.push({ key: 'n:below', name: `${below.length} stars and bodies below the horizon`, names: below.map((n) => n.name).join(', '), kind: 'celestial', az: '—', el: '—', range: '—', height: '—', drawn: 'no: below the horizon' });
+  }
+  for (const n of scene.notDrawn.filter((x) => x.reason !== 'STAR_NOT_IN_SIGHT_LINE' && !(x.category === 'celestial' && x.reason === 'BELOW_HORIZON'))) {
     rows.push({ key: `n:${n.category}:${n.id ?? n.name}`, name: n.name, kind: n.category, az: '—', el: '—', range: '—', height: '—', drawn: `no: ${reasonText(n.reason)}` });
   }
   return { rows, stars };
@@ -74,12 +79,22 @@ export default function SkyDome({ scene, supportsWebGL = webglAvailable, loadRen
   const [view, setView] = useState(null);
   const [camera, setCamera] = useState(null);
   const [entities, setEntities] = useState(0);
-  const first = useRef(scene);
+  const latest = useRef(scene);
+  latest.current = scene;
+  // the scene the engine holds now, so the same scene is never handed over twice
+  const drawn = useRef(null);
 
   const apply = useCallback((next) => {
     viewRef.current = next;
     setView(next);
     if (renderer.current) setCamera(renderer.current.setView(next));
+  }, []);
+
+  const draw = useCallback((next) => {
+    if (!renderer.current || drawn.current === next) return;
+    drawn.current = next;
+    renderer.current.setScene(next);
+    setEntities(renderer.current.entityCount());
   }, []);
 
   useEffect(() => {
@@ -94,7 +109,9 @@ export default function SkyDome({ scene, supportsWebGL = webglAvailable, loadRen
         if (cancelled) { made.destroy(); return; }
         created = made;
         renderer.current = made;
-        apply(eyeView(first.current));
+        // "ready" means the scene is in the engine and the camera is at the observer, not one render before
+        draw(latest.current);
+        apply(eyeView(latest.current));
         setStatus('ready');
       } catch (error) {
         if (!cancelled) { setFailure(error?.message ?? String(error)); setStatus('failed'); }
@@ -105,10 +122,8 @@ export default function SkyDome({ scene, supportsWebGL = webglAvailable, loadRen
   }, []);
 
   useEffect(() => {
-    if (status !== 'ready' || !renderer.current) return;
-    renderer.current.setScene(scene);
-    setEntities(renderer.current.entityCount());
-  }, [status, scene]);
+    if (status === 'ready') draw(scene);
+  }, [status, scene, draw]);
 
   const onKeyDown = (event) => {
     if (!viewRef.current || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -178,7 +193,7 @@ export default function SkyDome({ scene, supportsWebGL = webglAvailable, loadRen
           <tbody>
             {rows.map((r) => (
               <tr key={r.key} data-sky-dome-row={r.name} className="border-b border-border align-top">
-                <td className="pr-2">{r.name}</td><td className="pr-2">{r.kind}</td><td className="pr-2">{r.az}</td><td className="pr-2">{r.el}</td><td className="pr-2">{r.range}</td><td className="pr-2">{r.height}</td><td>{r.drawn}</td>
+                <td className="pr-2">{r.name}{r.names ? <span className="block text-muted-foreground">{r.names}</span> : null}</td><td className="pr-2">{r.kind}</td><td className="pr-2">{r.az}</td><td className="pr-2">{r.el}</td><td className="pr-2">{r.range}</td><td className="pr-2">{r.height}</td><td>{r.drawn}</td>
               </tr>
             ))}
           </tbody>

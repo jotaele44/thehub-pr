@@ -30,10 +30,10 @@ const scene = () => sceneAt(Date.parse(PASS.time));
 
 // A renderer that records what it is told. `status` is what it reports to the page about the terrain.
 function fakeRenderer({ status = { terrain: 'noaa-ncei-cudem-pr-ninth-m9525', geoid: 'applied', reason: '', tilesRead: 3, error: null, terrainLabel: 'NOAA NCEI CUDEM Puerto Rico', geoidModel: 'GEOID18' } } = {}) {
-  const calls = { setScene: [], setView: [], destroy: 0, created: 0 };
+  const calls = { setScene: [], setView: [], destroy: 0, created: 0, scenesAtFirstView: null };
   const renderer = {
     setScene: (s) => calls.setScene.push(s),
-    setView: (v) => { calls.setView.push(v); return { heading: v.heading, pitch: v.pitch }; },
+    setView: (v) => { if (calls.scenesAtFirstView === null) calls.scenesAtFirstView = calls.setScene.length; calls.setView.push(v); return { heading: v.heading, pitch: v.pitch }; },
     entityCount: () => 7,
     destroy: () => { calls.destroy += 1; },
   };
@@ -68,6 +68,8 @@ describe('with WebGL', () => {
     expect(calls.created).toBe(1);
     expect(calls.container).toBe(view());
     expect(calls.setScene).toEqual([s]);
+    // the scene is in the engine before the camera is put anywhere, and before the page says it is ready
+    expect(calls.scenesAtFirstView).toBe(1);
     expect(calls.setView[0]).toEqual(eyeView(s));
     const root = container.querySelector('[data-sky-dome]');
     expect(root).toHaveAttribute('data-entity-count', '7');
@@ -227,6 +229,19 @@ describe('what the page says in words', () => {
     expect(row('Test Sun')).toHaveTextContent('direction only');
     expect(row('Test Sun')).toHaveTextContent('yes, as a direction');
     expect(row('Below')).toHaveTextContent('no: below the horizon');
+  });
+
+  it('groups the stars and bodies below the horizon into one row that still names every one of them', () => {
+    const s = sceneAt(Date.parse(PASS.time), { extra });
+    const below = s.notDrawn.filter((n) => n.category === 'celestial' && n.reason === 'BELOW_HORIZON');
+    expect(below.length).toBeGreaterThan(10);
+    render(<SkyDome scene={s} supportsWebGL={() => false} />);
+    const rows = [...document.querySelectorAll('[data-sky-dome-row]')].filter((r) => /stars and bodies below the horizon/.test(r.textContent));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toHaveTextContent(`${below.length} stars and bodies below the horizon`);
+    for (const n of below) expect(rows[0].textContent).toContain(n.name);
+    // a satellite below the horizon keeps its own row: there are few, and they are named in the check
+    expect(document.querySelector('[data-sky-dome-row="Below"]')).toHaveTextContent('no: below the horizon');
   });
 
   it('says how many stars outside the sight line are not drawn, and how many objects the check itself left out', () => {
