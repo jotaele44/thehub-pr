@@ -135,7 +135,10 @@ stages, and this section says what is true now.
   reconstruction, the Cases page with its brief dialog and validation
   tracker (`BriefTemplateDialog`, `CaseGateTracker`), the evidence state
   strip and provenance inspector (`EvidenceStateStrip`,
-  `ProvenanceInspector`), the Evidence Inspector page and the Entity page.
+  `ProvenanceInspector`), the Evidence Inspector page and the Entity page;
+  and the research assistant (`ResearchAssistant`, `ModuleChat`,
+  `OperatorChat`, `MessageBubble`, `MemoryPanel`) with the OVNIS Reports and
+  Show Log tabs (`OvnisResearchTabs`).
   Every other page is still English only.
 - The evidence states are named in `src/lib/evidenceState.js`. Each axis,
   value, edge state and contradiction state keeps its English `label` and
@@ -148,13 +151,18 @@ stages, and this section says what is true now.
   language: a research record's status code, a relationship type, a basis
   sentence a record carries, ids and citations. The PDF a case brief
   produces keeps English headings (they come from
-  `src/lib/case-brief-templates.js`). The Research Hub's assistant tab
-  (`ResearchAssistant` and the chat components) is still English only.
+  `src/lib/case-brief-templates.js`).
+- In the research assistant, the words around a conversation follow the
+  language on screen. These do not: what a model or an operator wrote, a
+  distilled memory, a tool call's name and payload, and a reason a service
+  gives for being unavailable (the Hub's own fallback sentence is
+  translated). The instructions the Hub sends to the model are English in
+  either language; the language of the *answer* is the separate "Answer
+  language" choice on that page, which defaults to Spanish.
 - Inside an extracted page, these are still English because they belong to a
   later group: the task-group names from `src/lib/task-utils.js`; in the
   producer workspaces, what each tab loads from another component: the
-  Workspace tab (`IntelligenceWorkspace`), the Ovnis Reports and Show Log
-  tabs, and the Sky tab.
+  Workspace tab (`IntelligenceWorkspace`) and the Sky tab.
 - In the Property Map and the Digital Twin, a declared precision is named and
   explained in the language on screen; its code (`OBSERVED_POINT`) is never
   changed. Text that `src/gis/` formats or holds as a fact about a source is
