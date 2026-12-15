@@ -207,6 +207,11 @@ async function blockingAxe(page) {
 
 const activeMenuItem = (page) => page.evaluate(() => document.activeElement?.getAttribute('data-menu-item-id') || null)
 const menuOpen = (page, root) => page.evaluate((sel) => Boolean(document.querySelector(`${sel} [role="menu"]`)), root)
+// Whether the open menu lies wholly inside the viewport.
+const menuInsideViewport = (page, root) => page.locator(`${root} [role="menu"]`).evaluate((node) => {
+  const box = node.getBoundingClientRect()
+  return box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight
+})
 const dialogState = (page, selector) => page.evaluate((sel) => {
   const node = document.querySelector(sel)
   return { open: Boolean(node?.open), modal: Boolean(node?.matches(':modal')) }
@@ -263,10 +268,7 @@ async function driveControls(page, width, engineName, repo, theme, checks, notes
   await trigger.focus()
   await page.keyboard.press('ArrowDown')
   checks.menu_arrow_down_opens_on_first = verdict(await activeMenuItem(page) === 'rename')
-  checks.menu_stays_inside_viewport = verdict(await page.locator('#menu [role="menu"]').evaluate((node) => {
-    const box = node.getBoundingClientRect()
-    return box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight
-  }))
+  checks.menu_stays_inside_viewport = verdict(await menuInsideViewport(page, '#menu'))
   const walk = []
   for (const key of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'End', 'Home', 'ArrowUp', 'u']) {
     await page.keyboard.press(key)
@@ -287,6 +289,22 @@ async function driveControls(page, width, engineName, repo, theme, checks, notes
   await page.evaluate(() => document.getElementById('primary').focus())
   await page.waitForFunction(() => !document.querySelector('#menu [role="menu"]'), null, { timeout: 3000 }).catch(() => {})
   checks.menu_closes_when_focus_leaves = verdict(openedBeforeFocusMove && !(await menuOpen(page, '#menu')) && await focusIs(page, '#primary'))
+  // A button scrolled out of view still opens its menu from the keyboard
+  // (focus it, scroll the page away, press a key). The menu then opens inside
+  // the viewport, not off-screen with focus on an action nobody can see. At
+  // the top of this page the button is below the fold at every width.
+  await page.evaluate(() => {
+    document.querySelector('#menu .fd-menu__trigger').focus({ preventScroll: true })
+    window.scrollTo(0, 0)
+  })
+  const buttonOffScreen = await trigger.evaluate((node) => {
+    const box = node.getBoundingClientRect()
+    return box.top >= window.innerHeight || box.bottom <= 0
+  })
+  await page.keyboard.press('ArrowDown')
+  const openedFromOffScreen = await menuOpen(page, '#menu')
+  checks.menu_inside_viewport_when_button_scrolled_away = verdict(buttonOffScreen && openedFromOffScreen && await menuInsideViewport(page, '#menu'))
+  await page.keyboard.press('Escape')
 
   // Rename: opened from the menu, validated, and focus comes back.
   const rename = 'dialog.fd-rename-dialog'

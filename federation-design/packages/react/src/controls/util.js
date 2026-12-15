@@ -4,7 +4,27 @@ export function cx(...values) {
   return values.filter(Boolean).join(' ')
 }
 
-const TAB_STOP = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+/**
+ * Where a fixed menu goes, in viewport pixels, for a button at `anchor` (its
+ * bounding rect) and a menu `width` by `height`. The menu opens `gap` below
+ * the button, aligned to its start (or its end with `align: 'end'`), and
+ * flips above it when it does not fit below. It is then pulled inside the
+ * viewport, `edge` from each side, so it stays on screen even when the
+ * button does not (a button focused and then scrolled away before the menu
+ * opens). A menu larger than the viewport keeps its top or left edge on
+ * screen.
+ */
+export function menuPosition({ anchor, width, height, viewportWidth, viewportHeight, align = 'start', edge = 8, gap = 4 }) {
+  let top = anchor.bottom + gap
+  if (top + height > viewportHeight - edge) top = anchor.top - gap - height
+  const left = align === 'end' ? anchor.right - width : anchor.left
+  return {
+    top: Math.max(edge, Math.min(top, viewportHeight - height - edge)),
+    left: Math.max(edge, Math.min(left, viewportWidth - width - edge)),
+  }
+}
+
+const TAB_STOP ='a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 // Whether a person could move focus to `node`: it is a tab stop and is drawn.
 export function canTakeFocus(node) {
