@@ -181,18 +181,72 @@ def test_typescript_type_parameters_are_not_jsx():
     # A .tsx generic arrow writes its type parameters as <T,> or <T extends X>.
     # Read as a JSX tag, the "<" would swallow the rest of the file as JSX text,
     # turning the comment below into copy and hiding the string after it.
-    for generic in ("<T,>", "<T extends object>", "<const T,>", "<T extends { id: string }>"):
+    generics = (
+        "<T,>",
+        "<T extends object>",
+        "<const T,>",
+        "<T extends { id: string }>",
+        "<T = unknown>",
+        "<const T extends readonly unknown[]>",
+    )
+    for generic in generics:
         source = (
             f"const identity = {generic}(x: T) => x;\n"
             "// LIVE feed note\n"
             'const a = "Certified";\n'
             "const B = () => <b>Live</b>;\n"
         )
-        assert _texts(source) == ["Certified", "Live"], generic
+        texts = [segment.text for segment in iter_text_segments(source, dialect="tsx")]
+        assert texts == ["Certified", "Live"], generic
+
+
+def test_tsx_type_parameters_follow_the_typescript_rule():
+    from federation_audit.jsx_text import _TYPE_PARAMETERS
+
+    # TypeScript's .tsx parser reads "<" as type parameters only when a name is
+    # followed by "," or "=", or by "extends" with no "=", ">" or "/" after it.
+    parameters = [
+        "<T,>",
+        "<T ,>",
+        "<T = unknown>",
+        "<T extends object>",
+        "<T extends { id: string }>",
+        "<const T,>",
+        "<const T extends readonly unknown[]>",
+        "<T\n  extends U>",
+    ]
+    tags = [
+        "<Badge extends={base}>",
+        "<Badge extends>",
+        "<Badge extends >",
+        "<Badge extends/>",
+        "<Badge extends />",
+        "<Textends>",
+        "<T extendsX>",
+        "<Badge className={x}>",
+        "<div>",
+    ]
+    assert [text for text in parameters if not _TYPE_PARAMETERS.match(text)] == []
+    assert [text for text in tags if _TYPE_PARAMETERS.match(text)] == []
+
+
+def test_an_attribute_named_extends_does_not_hide_jsx_text():
+    source = (
+        "const badge = <Badge extends={base}>LIVE</Badge>;\n"
+        "const tag = <Textends>CURRENT</Textends>;\n"
+    )
+    for dialect in ("tsx", "js"):
+        texts = [segment.text for segment in iter_text_segments(source, dialect=dialect)]
+        assert texts == ["LIVE", "CURRENT"], dialect
+    # JavaScript has no type parameters: a boolean attribute named "extends"
+    # followed by another attribute is still JSX there (TypeScript would not
+    # compile it), so the TypeScript rule never applies to a .js or .jsx file.
+    jsx = 'const b = <Badge extends className="pill">LIVE</Badge>;\n'
+    assert _texts(jsx) == ["pill", "LIVE"]
 
 
 def test_typescript_files_never_open_jsx():
-    from federation_audit.jsx_text import allows_jsx, comment_spans
+    from federation_audit.jsx_text import comment_spans, source_dialect
 
     # In a .ts file "<Type>value" is a type assertion and "<T>(x)" a generic
     # arrow: neither is JSX, so the comment and the string after them survive.
@@ -202,11 +256,13 @@ def test_typescript_files_never_open_jsx():
         "// LIVE note\n"
         'const a = "Certified";\n'
     )
-    texts = [segment.text for segment in iter_text_segments(source, jsx=False)]
+    texts = [segment.text for segment in iter_text_segments(source, dialect="ts")]
     assert texts == ["Certified"]
-    assert [source[start:end] for start, end in comment_spans(source, jsx=False)] == ["// LIVE note"]
-    assert [allows_jsx(name) for name in ("a.ts", "b.d.ts", "c.MTS", "d.cts")] == [False] * 4
-    assert [allows_jsx(name) for name in ("a.tsx", "b.jsx", "c.js", "d.vue")] == [True] * 4
+    spans = comment_spans(source, dialect="ts")
+    assert [source[start:end] for start, end in spans] == ["// LIVE note"]
+    assert [source_dialect(name) for name in ("a.ts", "b.d.ts", "c.MTS", "d.cts")] == ["ts"] * 4
+    assert [source_dialect(name) for name in ("a.tsx", "b.TSX")] == ["tsx"] * 2
+    assert [source_dialect(name) for name in ("a.jsx", "b.js", "c.vue", "d.mjs")] == ["js"] * 4
 
 
 def test_controls_after_type_parameters_or_assertions_still_honour_comments():
@@ -217,14 +273,14 @@ def test_controls_after_type_parameters_or_assertions_still_honour_comments():
         "// <button onClick={old}>Old</button>\n"
         "export const Go = () => <button onClick={go}>Go</button>;\n"
     )
-    assert [(c.tag, c.body) for c in iter_jsx_controls(tsx)] == [("button", "Go")]
+    assert [(c.tag, c.body) for c in iter_jsx_controls(tsx, dialect="tsx")] == [("button", "Go")]
 
     ts = (
         "const el = <HTMLElement>document.body;\n"
         "/** Example: <button onClick={save}>Save</button> */\n"
         "export const label = 'Save';\n"
     )
-    assert list(iter_jsx_controls(ts, jsx=False)) == []
+    assert list(iter_jsx_controls(ts, dialect="ts")) == []
 
 
 def test_risky_claims_reads_typescript_sources_without_jsx(tmp_path: Path):
@@ -236,5 +292,14 @@ def test_risky_claims_reads_typescript_sources_without_jsx(tmp_path: Path):
         "export const BADGE = 'LIVE';\n",
         encoding="utf-8",
     )
+    (src / "pick.tsx").write_text(
+        "export const pick = <T,>(items: T[]) => items[0];\n"
+        "// CURRENT is only a comment here\n"
+        "export const Badge = () => <Pill extends={base}>LIVE</Pill>;\n",
+        encoding="utf-8",
+    )
     contract = {"discovery": {"frontend_roots": ["frontend/src"]}}
-    assert _risky_claims(tmp_path, contract) == [("LIVE", "frontend/src/cast.ts", 3)]
+    assert sorted(_risky_claims(tmp_path, contract)) == [
+        ("LIVE", "frontend/src/cast.ts", 3),
+        ("LIVE", "frontend/src/pick.tsx", 3),
+    ]
