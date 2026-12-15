@@ -84,7 +84,12 @@ def test_windows_support_dir_follows_windows_rules_on_any_host(tmp_path):
         environ={"LOCALAPPDATA": r"C:\Users\op\AppData\Local"},
     )
     assert str(absolute).startswith("C:") and str(absolute).endswith("Skywatcher")
-    for value in ("", r"AppData\Local", "/posix-only"):
+    unc = application_support_dir(
+        _support_config(tmp_path), platform="win32", home=tmp_path,
+        environ={"LOCALAPPDATA": r"\\srv\share\local"},
+    )
+    assert "srv" in str(unc) and str(unc).endswith("Skywatcher")
+    for value in ("", r"AppData\Local", "/posix-only", r"\rooted", "C:relative"):
         assert application_support_dir(
             _support_config(tmp_path), platform="win32", home=tmp_path, environ={"LOCALAPPDATA": value}
         ) == tmp_path / "AppData" / "Local" / "Skywatcher"

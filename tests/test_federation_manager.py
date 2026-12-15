@@ -246,9 +246,10 @@ def test_windows_os_paths_follow_windows_rules_on_any_host():
     )
     assert str(absolute.apps).startswith("C:")
     assert "srv" in str(absolute.config)
-    relative = resolve_os_paths("windows", {"LOCALAPPDATA": r"AppData\Local", "APPDATA": "/posix-only"}, home)
-    assert relative.apps == home / "AppData" / "Local" / "PRII" / "apps"
-    assert relative.config == home / "AppData" / "Roaming" / "PRII" / "config"
+    for local, roaming in ((r"AppData\Local", "/posix-only"), (r"\rooted", r"C:relative")):
+        relative = resolve_os_paths("windows", {"LOCALAPPDATA": local, "APPDATA": roaming}, home)
+        assert relative.apps == home / "AppData" / "Local" / "PRII" / "apps"
+        assert relative.config == home / "AppData" / "Roaming" / "PRII" / "config"
 
 
 def test_seven_apps_and_readiness_dimensions_are_independent():

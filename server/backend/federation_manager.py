@@ -194,11 +194,15 @@ def _env_dir(env: Mapping[str, str], name: str, default: Path, *, windows: bool)
     Only an absolute path counts. The XDG Base Directory specification says a
     relative value must be ignored, and a relative LOCALAPPDATA or APPDATA would
     put the app's files under whatever directory the process started in. The
-    target system's path rules decide what is absolute, not the host's.
+    target system's path rules decide what is absolute, not the host's. On
+    Windows that means a drive or UNC share as well: before Python 3.13,
+    ``ntpath.isabs`` also accepts a root-relative ``\\dir``, which depends on
+    the current drive.
     """
     flavor = ntpath if windows else posixpath
     value = env.get(name, "").strip()
-    if not value or not flavor.isabs(value):
+    absolute = flavor.isabs(value) and (not windows or bool(ntpath.splitdrive(value)[0]))
+    if not value or not absolute:
         return default
     return Path(flavor.normpath(value))
 
