@@ -11,7 +11,7 @@ const scene = Object.freeze({
   sightline: { azimuth: 45, elevation: 10, end: [10_000, 10_000, R + 1_000] },
   aircraft: [
     { id: 'A', position: [5_000, 0, R + 2_000], segments: [[[4_000, 0, R + 2_000], [6_000, 0, R + 2_000]]] },
-    { id: 'G', position: null, segments: [[[1_000, 3_000, R + 500], [2_000, 3_500, R + 500]]] },
+    { id: 'G', position: null, segments: [[[1_000, 3_000, R + 500], [40_000, 3_500, R + 500]]] },
     { id: 'N', position: null, segments: [] },
   ],
   satellites: [{ id: 'ISS', position: [0, 900_000, R + 400_000] }],
@@ -47,7 +47,7 @@ describe('the views', () => {
 
   it('frames the observer, the ray and the aircraft with their trails from outside, looking along the sight line, and leaves out the satellites and directions', () => {
     const view = frameView(scene, 'aircraft');
-    const sphere = boundingSphere([[0, 0, R], [10_000, 10_000, R + 1_000], [5_000, 0, R + 2_000], [4_000, 0, R + 2_000], [6_000, 0, R + 2_000], [1_000, 3_000, R + 500], [2_000, 3_500, R + 500]]);
+    const sphere = boundingSphere([[0, 0, R], [10_000, 10_000, R + 1_000], [5_000, 0, R + 2_000], [4_000, 0, R + 2_000], [6_000, 0, R + 2_000], [1_000, 3_000, R + 500], [40_000, 3_500, R + 500]]);
     expect(view.mode).toBe('orbit');
     expect(view.heading).toBe(45);
     expect(view.pitch).toBe(-20);
@@ -59,7 +59,7 @@ describe('the views', () => {
     const near = frameView(scene, 'aircraft');
     const all = frameView(scene, 'everything');
     expect(all.range).toBeGreaterThan(near.range * 10);
-    const sphere = boundingSphere([[0, 0, R], [10_000, 10_000, R + 1_000], [5_000, 0, R + 2_000], [4_000, 0, R + 2_000], [6_000, 0, R + 2_000], [1_000, 3_000, R + 500], [2_000, 3_500, R + 500], [0, 900_000, R + 400_000], [20_000, 20_000, R + 5_000]]);
+    const sphere = boundingSphere([[0, 0, R], [10_000, 10_000, R + 1_000], [5_000, 0, R + 2_000], [4_000, 0, R + 2_000], [6_000, 0, R + 2_000], [1_000, 3_000, R + 500], [40_000, 3_500, R + 500], [0, 900_000, R + 400_000], [20_000, 20_000, R + 5_000]]);
     expect(all.target).toEqual(sphere.center);
   });
 
