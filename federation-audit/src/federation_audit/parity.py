@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from .jsx_text import TextSegment, iter_text_segments, source_dialect
+from .runtime_receipt import runtime_issues
 from .scanner import is_test_source
 from .strict_scan import strict_scan_repository
 
@@ -631,21 +632,12 @@ def audit_repository(
 
     findings.extend(_authority_findings(repo_id, contract, authority_matrix))
 
-    runtime_evidence = contract.get("runtime_evidence", {})
-    for dimension in ("data", "identity", "geometry", "device"):
-        entry = runtime_evidence.get(dimension, {}) if isinstance(runtime_evidence, dict) else {}
-        if entry.get("state") != "PASS":
-            findings.append(
-                Finding(
-                    "RUNTIME_DIMENSION_OPEN",
-                    repo_id,
-                    dimension,
-                    dimension,
-                    "Dimension requires an explicit runtime PASS receipt; static wiring is insufficient.",
-                    tuple(entry.get("evidence", [])) if isinstance(entry, dict) else (),
-                    "P1",
-                )
-            )
+    for issue in runtime_issues(
+        repo_root, contract, audited_commit=expected_sha, normalise_route=_normal_route
+    ):
+        findings.append(
+            Finding(issue.code, repo_id, issue.dimension, issue.dimension, issue.detail, issue.evidence, "P1")
+        )
 
     dimensions = contract.get("policy", {}).get("dimensions", [])
     by_dimension: dict[str, str] = {}
