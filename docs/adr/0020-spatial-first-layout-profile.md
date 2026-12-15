@@ -34,6 +34,8 @@ The standard has no rule that reserves map space, and no component in `@pr-feder
 
 **Update, 2026-12-14 (decision 5).** The overlay panel, its toggle, the layout hook and the inset helpers were added to `@pr-federation/react` as unfrozen exports, at the federation owner's direction. At that date `spiderweb-pr`, `skywatcher-pr` and `ovnis-pr` had each merged a local build of the same contract, which meets the condition in decision 5 ("proven in `spiderweb-pr` and one more repository"). None of them had yet run the shared components, so the exports stay unfrozen until the first repository consumes them from a release. No repository's code changed with the addition; decision 3 still describes what each repository runs. The migration steps are in §4.1 of the standard.
 
+**Update, 2026-12-15 (decision 5).** Release 0.6.0-rc.2 of `@pr-federation/react` carries those exports. `skywatcher-pr` and `ovnis-pr` replaced their local builds with the released components. `spiderweb-pr` keeps its local build at the federation owner's direction, so ADR 0014 decision 6 is unchanged and decision 3 still describes what it runs. The exports stay unfrozen until the owner cuts 0.6.0.
+
 ## Alternatives considered
 
 - **Build the spatial shell into `@pr-federation/react` first.** Rejected for now: it requires a package release, a React 19 upgrade in `skywatcher-pr`, and a package dependency in `spiderweb-pr` that ADR 0014 deliberately excluded, all before any map has moved. The rules are stack-independent and can be met locally.
