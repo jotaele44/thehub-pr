@@ -1,7 +1,8 @@
 import React from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import usgs from '@/environment/fixtures/usgsEarthquakes.json';
 import AguaYLuz from './AguaYLuz';
 
 // Rows as `project_outdoor_conditions` (src/hub/ingest.py) writes them.
@@ -104,5 +105,47 @@ describe('AguaYLuz Outdoor Conditions tab', () => {
     const cu = within(rowOf(panel, 'Culebra'));
     expect(cu.getByText('Gale Warning')).toBeInTheDocument();
     expect(cu.getByText('STALE')).toBeInTheDocument();
+  });
+});
+
+// Phase 7 (P7-A): the Environment tab. Its panels read public sources from the browser, so the page must read nothing until the person opens it.
+describe('AguaYLuz Environment tab', () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+  // the real frozen answers of the earthquake catalogue, by what is asked (the address differs from the frozen one only in its window)
+  const stubCatalogue = () => {
+    const fetchSpy = vi.fn(async (url) => {
+      const text = String(url);
+      const body = text.includes('/count?') ? (text.includes('minmagnitude') ? usgs.countWithFloor : usgs.countAllMagnitudes) : (text.includes('minmagnitude') ? usgs.listWithFloor : usgs.listAllMagnitudes);
+      return { ok: true, status: 200, json: async () => body };
+    });
+    vi.stubGlobal('fetch', fetchSpy);
+    return fetchSpy;
+  };
+
+  it('opens from a ?tab=environment deep link and reads the earthquake catalogue then', async () => {
+    const fetchSpy = stubCatalogue();
+    render(<MemoryRouter initialEntries={['/aguayluz?tab=environment']}><AguaYLuz /></MemoryRouter>);
+    expect(screen.getByRole('tab', { name: 'Environment' })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByText(/23 earthquakes of magnitude 2.5 or more within 300 km of 18.2, -66.5 in the last 7 days/)).toBeInTheDocument();
+    const asked = fetchSpy.mock.calls.map(([url]) => String(url));
+    expect(asked.length).toBeGreaterThanOrEqual(3);
+    for (const url of asked) expect(url).toMatch(/^https:\/\/earthquake\.usgs\.gov\/fdsnws\/event\/1\/(count|query)\?/);
+  });
+
+  it('reads nothing while another tab is showing, and reads when the Environment tab is opened', async () => {
+    const fetchSpy = stubCatalogue();
+    render(<MemoryRouter><AguaYLuz /></MemoryRouter>);
+    expect(screen.getByRole('tab', { name: 'Environment' })).toHaveAttribute('aria-selected', 'false');
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Environment' }), { button: 0 });
+    expect(await screen.findByText(/23 earthquakes of magnitude 2.5 or more/)).toBeInTheDocument();
+    expect(fetchSpy).toHaveBeenCalled();
+  });
+
+  it('shows no number when the catalogue cannot be read, on the page as in the panel', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+    render(<MemoryRouter initialEntries={['/aguayluz?tab=environment']}><AguaYLuz /></MemoryRouter>);
+    expect(await screen.findByText('The earthquake catalogue could not be read.')).toBeInTheDocument();
+    expect(screen.queryByText(/earthquakes of magnitude/)).toBeNull();
   });
 });
