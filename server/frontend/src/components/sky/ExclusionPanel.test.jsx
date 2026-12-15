@@ -455,6 +455,95 @@ describe('a run that was cleared or superseded while it was still running', () =
   });
 });
 
+// Reading a picked file is asynchronous and can finish after the person cleared the form or picked another file.
+// What it brings back belongs to the pick it was made for, so it is dropped when that pick is no longer the latest.
+describe('a file read that finishes after Clear or after another pick', () => {
+  const deferred = () => {
+    let resolve; let reject;
+    const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+    return { promise, resolve, reject };
+  };
+  // a File whose text() is held, so the test decides when (and how) the read ends; `size` is what the panel checks before reading
+  const heldFile = (name, held, size = 100) => {
+    const file = new File(['x'], name, { type: 'text/csv' });
+    Object.defineProperty(file, 'size', { value: size });
+    Object.defineProperty(file, 'text', { value: () => held.promise });
+    return file;
+  };
+  const pick = (...files) => fireEvent.change(screen.getByLabelText('Tracks file'), { target: { files } });
+  const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 25)); });
+  const loadedLine = () => document.querySelector('[data-exclusion-file]');
+  const alerts = () => document.querySelectorAll('[role="alert"]');
+
+  it('does not bring back a file whose read finished after Clear', async () => {
+    const held = deferred();
+    renderPanel();
+    pick(heldFile('late.csv', held));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear everything' }));
+    await act(async () => { held.resolve(csvText); });
+    await settle();
+    expect(loadedLine()).toBeNull();
+    expect(alerts()).toHaveLength(0);
+  });
+
+  it('does not bring back the failure of a read that was cleared', async () => {
+    const held = deferred();
+    renderPanel();
+    pick(heldFile('late.csv', held));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear everything' }));
+    await act(async () => { held.reject(new Error('disk gone')); });
+    await settle();
+    expect(loadedLine()).toBeNull();
+    expect(alerts()).toHaveLength(0);
+  });
+
+  it('keeps the file picked last when an earlier, slower read finishes after it', async () => {
+    const slow = deferred();
+    renderPanel();
+    pick(heldFile('slow.csv', slow));
+    await uploadTracks(csvText, 'fast.csv');
+    await act(async () => { slow.resolve(csvText); });
+    await settle();
+    expect(loadedLine()).toHaveTextContent('fast.csv');
+    expect(loadedLine()).not.toHaveTextContent('slow.csv');
+  });
+
+  it('keeps the refusal of a file that is too large when an earlier read finishes after it', async () => {
+    const held = deferred();
+    renderPanel();
+    pick(heldFile('slow.csv', held));
+    pick(heldFile('huge.csv', deferred(), 9 * 1024 * 1024));
+    expect(document.body).toHaveTextContent('this check takes at most 8 MB');
+    await act(async () => { held.resolve(csvText); });
+    await settle();
+    expect(loadedLine()).toBeNull();
+    expect(document.body).toHaveTextContent('this check takes at most 8 MB');
+  });
+
+  it('shows no file when the pick was emptied while an earlier read was running', async () => {
+    const held = deferred();
+    renderPanel();
+    pick(heldFile('slow.csv', held));
+    pick();
+    await act(async () => { held.resolve(csvText); });
+    await settle();
+    expect(loadedLine()).toBeNull();
+  });
+
+  it('still shows a file whose read finished, and still says when a read failed (control)', async () => {
+    const ok = deferred();
+    renderPanel();
+    pick(heldFile('ok.csv', ok));
+    await act(async () => { ok.resolve(csvText); });
+    await waitFor(() => expect(loadedLine()).toHaveTextContent('ok.csv'));
+    const bad = deferred();
+    pick(heldFile('bad.csv', bad));
+    await act(async () => { bad.reject(new Error('disk gone')); });
+    await waitFor(() => expect(document.body).toHaveTextContent('The file could not be read: disk gone'));
+    expect(loadedLine()).toBeNull();
+  });
+});
+
 describe('accessibility', () => {
   it('has no detectable violations in the empty form or in a result', async () => {
     const { container } = renderPanel();

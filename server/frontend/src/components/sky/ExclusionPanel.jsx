@@ -248,6 +248,9 @@ export default function ExclusionPanel({ observer, instant, satelliteData }) {
   // A run can finish after the form was cleared or another run was started (the terrain read is a network call). Each run takes a number;
   // clearing or starting another run moves the counter on, and a run whose number is no longer current is dropped.
   const runId = useRef(0);
+  // The same for the tracks file: a read can finish after the form was cleared or another file was picked. Each pick takes a number
+  // (an empty pick and a refused one as well), clearing moves it on, and a read whose number is no longer current is dropped.
+  const fileId = useRef(0);
 
   const set = (key) => (event) => setDraft((previous) => ({ ...previous, [key]: event.target.type === 'checkbox' ? event.target.checked : event.target.value }));
   const setDecl = (key) => (event) => setDeclaration((previous) => ({ ...previous, [key]: event.target.value }));
@@ -256,13 +259,17 @@ export default function ExclusionPanel({ observer, instant, satelliteData }) {
   const declFieldError = (key) => (error?.field === `declaration.${key}` ? error.message : undefined);
 
   const onFile = async (event) => {
+    const mine = ++fileId.current;
     const picked = event.target.files?.[0];
     setFileError('');
     if (!picked) { setFile(null); return; }
     if (picked.size > MAX_FILE_CHARACTERS) { setFile(null); setFileError(`The file is ${(picked.size / 1048576).toFixed(1)} MB; this check takes at most ${MAX_FILE_CHARACTERS / 1048576} MB.`); return; }
     try {
-      setFile({ name: picked.name, size: picked.size, text: await readFileText(picked) });
+      const text = await readFileText(picked);
+      if (mine !== fileId.current) return;
+      setFile({ name: picked.name, size: picked.size, text });
     } catch (e) {
+      if (mine !== fileId.current) return;
       setFile(null);
       setFileError(`The file could not be read: ${e.message}`);
     }
@@ -315,6 +322,7 @@ export default function ExclusionPanel({ observer, instant, satelliteData }) {
 
   const clear = () => {
     runId.current += 1;
+    fileId.current += 1;
     setDraft(EMPTY_OBSERVATION_DRAFT);
     setDeclaration(EMPTY_DECLARATION_DRAFT);
     setTerrain({ enabled: false, draft: DEFAULT_TERRAIN_DRAFT });
