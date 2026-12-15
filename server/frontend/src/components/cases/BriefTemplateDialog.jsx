@@ -6,9 +6,18 @@ import { Button } from "@/components/ui/button";
 import { BRIEF_TEMPLATE_LIST, DEFAULT_TEMPLATE_ID } from "@/lib/case-brief-templates";
 import { generateCaseBriefPdf } from "@/lib/case-brief-pdf";
 import { FileDown, Check } from "lucide-react";
+import { useT } from "@/i18n/useT";
+
+// A template's name and note on screen. The PDF it produces keeps its own English headings.
+const TEMPLATE_KEY = {
+  standard: ['cases.brief.standard', 'cases.brief.standard.note'],
+  executive: ['cases.brief.executive', 'cases.brief.executive.note'],
+  evidence: ['cases.brief.evidence', 'cases.brief.evidence.note'],
+};
 
 // Lets leadership pick an output style before generating a case-brief PDF.
 export default function BriefTemplateDialog({ open, onOpenChange, caseRow, sources, anomalies }) {
+  const { t: tr } = useT();
   const [selected, setSelected] = useState(DEFAULT_TEMPLATE_ID);
 
   const handleGenerate = () => {
@@ -21,9 +30,9 @@ export default function BriefTemplateDialog({ open, onOpenChange, caseRow, sourc
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Choose a brief template</DialogTitle>
+          <DialogTitle>{tr('cases.brief.title')}</DialogTitle>
           <DialogDescription>
-            Select an output style for {caseRow?.case_code || caseRow?.title || "this case"}.
+            {tr('cases.brief.description', { name: caseRow?.case_code || caseRow?.title || tr('cases.brief.this_case') })}
           </DialogDescription>
         </DialogHeader>
 
@@ -40,19 +49,19 @@ export default function BriefTemplateDialog({ open, onOpenChange, caseRow, sourc
                 }`}
               >
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium">{t.label}</span>
+                  <span className="text-sm font-medium">{TEMPLATE_KEY[t.id] ? tr(TEMPLATE_KEY[t.id][0]) : t.label}</span>
                   {active && <Check className="h-4 w-4 text-sky-300 ml-auto" />}
                 </div>
-                <p className="text-xs text-muted-foreground mt-0.5">{t.description}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{TEMPLATE_KEY[t.id] ? tr(TEMPLATE_KEY[t.id][1]) : t.description}</p>
               </button>
             );
           })}
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{tr('shared.cancel')}</Button>
           <Button onClick={handleGenerate}>
-            <FileDown className="h-4 w-4 mr-2" />Generate PDF
+            <FileDown className="h-4 w-4 mr-2" />{tr('cases.brief.generate')}
           </Button>
         </DialogFooter>
       </DialogContent>
