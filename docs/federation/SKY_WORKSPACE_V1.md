@@ -402,12 +402,14 @@ The provider layout and the section that says how a file was read, measured with
 panel's lazy chunk is 144,123 B against 140,349 B, and the main chunk (653,651 B), the Sky workspace chunk (132,200 B) and the line-of-sight chunk (24,476 B) are
 byte-for-byte the same size.
 
-The 3D view, measured with `vite build` of `main` at `68fd46a` and of the same tree with the change: the exclusion panel's lazy chunk grows from 140,154 B to
-146,607 B (the scene builder, the camera model and the section that offers the view); the view itself is three more lazy chunks that load only when it is
+The 3D view, measured with `vite build` of `main` at `a559d5a` and of the same tree with the change: the exclusion panel's lazy chunk grows from 144,123 B to
+150,578 B (the scene builder, the camera model and the section that offers the view); the view itself is three more lazy chunks that load only when it is
 opened (the page 11,791 B, the Cesium drawing 6,594 B, the terrain provider 2,538 B), on top of the Cesium engine chunk the Digital Twin already loads
-(4,108,684 B before, 4,108,721 B after). The main chunk grows by 50 B, 641,387 B to 641,437 B, and the Sky workspace chunk (132,200 B) and the line-of-sight
-chunk (24,476 B) do not change: the 50 B is one more entry in the main chunk's preload map, for a module (`advanced3dSourceRegistry`) that the Digital Twin
-and the 3D view now both import, which the build splits into a chunk of its own. No Sky or Cesium code is in the main chunk.
+(4,108,684 B before, 4,108,721 B after). The main chunk grows by 50 B, 665,402 B to 665,452 B, and the Sky workspace chunk (132,200 B) and the line-of-sight
+chunk (24,476 B) do not change: the 50 B is one more entry in the main chunk's preload map, for a module (`advanced3dSourceRegistry`, 5,228 B) that the Digital Twin
+and the 3D view now both import, which the build splits into a chunk of its own. That split also moves code out of two Digital Twin chunks (the GIS workspace,
+143,407 B to 138,455 B, and the Digital Twin view, 6,546 B to 4,285 B, whose terrain provider is now the shared 2,538 B chunk), so the Digital Twin loads two more
+files for about 0.3 kB more in all. No Sky or Cesium code is in the main chunk.
 
 ## Line of sight between two places (P6-D)
 
