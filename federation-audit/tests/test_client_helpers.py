@@ -245,6 +245,56 @@ def test_unfollowed_caller_options_leave_the_method_unknown(tmp_path: Path):
     assert "resolved_target" not in controls["Send"].observations
 
 
+def test_forwarded_fetch_options_assume_get_only_when_provably_absent(tmp_path: Path):
+    root = tmp_path / "fixture-pr"
+    _backend(root)
+    _write(
+        root,
+        "frontend/src/api/runs.js",
+        "async function request(path, init) {\n"
+        "  const response = await fetch(`${apiBase}${path}`, init);\n"
+        "  return response.json();\n"
+        "}\n"
+        "export const runsClient = { request };\n",
+    )
+    _write(
+        root,
+        "frontend/src/Forwarded.jsx",
+        'import { runsClient } from "./api/runs";\n'
+        "export default function Forwarded({ init, verb }) {\n"
+        '  const plain = async () => { await runsClient.request("/runs/template"); };\n'
+        '  const opaque = async () => { await runsClient.request("/runs/template", init); };\n'
+        '  const dynamic = async () => { await runsClient.request("/runs/template", { method: verb }); };\n'
+        "  const overridden = async () => {\n"
+        '    await runsClient.request("/runs/template", { method: "GET", ...init });\n'
+        "  };\n"
+        "  const pinned = async () => {\n"
+        '    await runsClient.request("/runs/template", { ...init, method: "GET" });\n'
+        "  };\n"
+        "  return <>\n"
+        "    <button onClick={plain}>Plain</button>\n"
+        "    <button onClick={opaque}>Opaque</button>\n"
+        "    <button onClick={dynamic}>Dynamic</button>\n"
+        "    <button onClick={overridden}>Overridden</button>\n"
+        "    <button onClick={pinned}>Pinned</button>\n"
+        "  </>;\n"
+        "}\n",
+    )
+
+    controls = _controls(root)
+
+    # No options argument at all: fetch(url, undefined) is a GET.
+    assert controls["Plain"].classification == "EXECUTABLE_BY_CONTRACT"
+    assert controls["Plain"].observations["resolved_target"] == "GET /api/runs/template"
+    # The caller's options can carry any method, so no route is claimed:
+    # an identifier passed straight through, a method held in a variable, and
+    # a spread that comes after (and so may replace) a literal method.
+    for label in ("Opaque", "Dynamic", "Overridden"):
+        assert "resolved_target" not in controls[label].observations, label
+    # A literal method after the spread is the one fetch uses.
+    assert controls["Pinned"].observations["resolved_target"] == "GET /api/runs/template"
+
+
 def test_string_literal_patterns_stay_linear_on_backslash_runs():
     # A backslash used to be matchable both as an escape and as an ordinary
     # character, so a run of "\a" pairs had exponentially many parses (CodeQL
