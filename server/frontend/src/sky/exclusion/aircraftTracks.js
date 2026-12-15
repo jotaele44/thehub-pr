@@ -187,10 +187,10 @@ function buildTrack(id, label, rawRows, declaration, rejected) {
   return Object.freeze({ id, label, observations: Object.freeze(observations), quality: assessTrack(observations, declaration.policy) });
 }
 
-function finish(declaration, tracks, rejected, rowCount, format, layoutNotes = []) {
+function finish(declaration, tracks, rejected, rowCount, format, layoutNotes = [], layout = null) {
   const listed = rejected.slice(0, MAX_LISTED);
   return Object.freeze({
-    contract: AIRCRAFT_TRACK_CONTRACT, format, declaration, rows: rowCount, tracks: Object.freeze(tracks),
+    contract: AIRCRAFT_TRACK_CONTRACT, format, layout, declaration, rows: rowCount, tracks: Object.freeze(tracks),
     rejected: Object.freeze({ count: rejected.length, listed: Object.freeze(listed), listedCount: listed.length }),
     notes: Object.freeze([
       ...declaration.notes,
@@ -302,7 +302,22 @@ export function parseTrackCsv(text, declarationInput) {
   });
   const rejected = [];
   const tracks = [...groups].map(([id, rows]) => buildTrack(id, labels.get(id) ?? null, rows, declaration, rejected));
-  return finish(declaration, tracks, rejected, body.length, 'CSV', provider ? [PROVIDER_NOTE] : []);
+  return finish(declaration, tracks, rejected, body.length, 'CSV', provider ? [PROVIDER_NOTE] : [], provider ? 'provider-playback' : 'plain');
+}
+
+// What a person is told about how their file was read, kept for the receipt and shown beside the tracks: the layout note when the provider
+// layout was read, and the rows that were not read (counted, and listed with their row number and reason). Null when there is nothing to
+// add, so that a plain file in which every row was read leaves the receipt exactly as it was.
+export function describeTracksFile(parsed) {
+  const note = parsed.layout === 'provider-playback' ? PROVIDER_NOTE : null;
+  if (!note && parsed.rejected.count === 0) return null;
+  return Object.freeze({
+    format: parsed.format,
+    layout: parsed.layout,
+    rows: parsed.rows,
+    rejected: Object.freeze({ count: parsed.rejected.count, listed: Object.freeze(parsed.rejected.listed.map((r) => Object.freeze({ ...r }))), listedCount: parsed.rejected.listedCount }),
+    note,
+  });
 }
 
 // ---- GeoJSON ------------------------------------------------------------------------------------------------------

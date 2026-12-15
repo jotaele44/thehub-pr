@@ -555,6 +555,74 @@ describe('a file read that finishes after Clear or after another pick', () => {
   });
 });
 
+// The provider playback layout (header Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction) made from the reference scenario's track A,
+// so the points are the reference's and only the layout is the provider's. SYNTHETIC: no real capture.
+describe('a provider playback file', () => {
+  const providerCsv = (rows) => ['Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction',
+    ...rows.map((r) => `${Math.floor(Date.parse(r.time) / 1000)},${r.time},N0SYN,"${r.lat}, ${r.lon}",${r.altitude_m},100,90`)].join('\n');
+  const rowsA = aircraftReference.tracks.A.rows;
+  const section = () => document.querySelector('[data-tracks-file]');
+
+  it('is read as it is, and the result says how it was read and lists the rows that were not', async () => {
+    renderPanel();
+    fillObservation();
+    await uploadTracks(providerCsv(rowsA.map((r, i) => (i === 1 ? { ...r, altitude_m: '' } : r))), 'SYNTHETIC_provider_export.csv');
+    declareTracks();
+    run();
+    await screen.findByTestId('conclusion-headline');
+    expect(section()).toHaveTextContent('How the tracks file was read');
+    expect(section()).toHaveTextContent('provider playback layout');
+    expect(section()).toHaveTextContent('1 was not read');
+    expect(section()).toHaveTextContent('Row 3: the altitude is missing');
+    expect(section()).toHaveTextContent('Row numbers count the header row as row 1');
+    expect(screen.getByTestId('track-quality')).toHaveTextContent('label: N0SYN');
+  });
+
+  it('says how it was read even when every row was read', async () => {
+    renderPanel();
+    fillObservation();
+    await uploadTracks(providerCsv(rowsA), 'SYNTHETIC_provider_export.csv');
+    declareTracks();
+    run();
+    await screen.findByTestId('conclusion-headline');
+    expect(section()).toHaveTextContent('provider playback layout');
+    expect(section()).toHaveTextContent(`${rowsA.length} rows in the file; every row was read.`);
+  });
+
+  it('has no detectable accessibility violations with the section, with rows listed and without', async () => {
+    const { container } = renderPanel();
+    fillObservation();
+    await uploadTracks(providerCsv(rowsA.map((r, i) => (i === 1 ? { ...r, altitude_m: '' } : r))), 'SYNTHETIC_provider_export.csv');
+    declareTracks();
+    run();
+    await screen.findByTestId('conclusion-headline');
+    expect(section()).toHaveTextContent('1 was not read');
+    expect(await axe(container)).toHaveNoViolations();
+    await uploadTracks(providerCsv(rowsA), 'SYNTHETIC_provider_export_2.csv');
+    run();
+    await waitFor(() => expect(section()).toHaveTextContent('every row was read'));
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('adds nothing for a plain file in which every row was read', async () => {
+    renderPanel();
+    fillObservation();
+    await uploadTracks();
+    declareTracks();
+    run();
+    await screen.findByTestId('conclusion-headline');
+    expect(section()).toBeNull();
+  });
+
+  it('names the layout in the hint and still says the altitude is the person\'s to declare', () => {
+    renderPanel();
+    const note = document.querySelector('[data-exclusion-tracks-note]');
+    expect(note).toHaveTextContent('Timestamp, UTC, Callsign, Position, Altitude, Speed, Direction');
+    expect(note).toHaveTextContent('does not say whether its altitude');
+    expect(note).toHaveTextContent('a height is not guessed');
+  });
+});
+
 describe('accessibility', () => {
   it('has no detectable violations in the empty form or in a result', async () => {
     const { container } = renderPanel();

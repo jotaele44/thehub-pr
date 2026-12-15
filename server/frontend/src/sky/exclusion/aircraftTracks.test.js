@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  AIRCRAFT_TRACK_CONTRACT, MAX_ROWS, TRACK_POLICY, TRACK_QUALITY, assessTrack, parseInstant, parseTrackCsv, parseTrackGeoJson, validateDeclaration,
+  AIRCRAFT_TRACK_CONTRACT, MAX_ROWS, TRACK_POLICY, TRACK_QUALITY, assessTrack, describeTracksFile, parseInstant, parseTrackCsv, parseTrackGeoJson, validateDeclaration,
 } from './aircraftTracks';
 
 const DECLARED = { source: 'unit-test file', altitudeReference: 'ELLIPSOID', altitudeUnits: 'm' };
@@ -268,6 +268,55 @@ describe('the provider playback layout (SYNTHETIC rows)', () => {
     expect(() => parseTrackCsv('UTC,Position\n2026-04-09T14:08:39Z,"1, 2"', BARO)).toThrow(/"altitude" is missing/);
     expect(() => parseTrackCsv('UTC,Position\n2026-04-09T14:08:39Z,"1, 2"', BARO)).toThrow(/provider playback export/);
     expect(() => parseTrackCsv('Timestamp,Position,Altitude\n1,"1, 2",3', BARO)).toThrow(/needs a header row/);
+  });
+});
+
+describe('what a person is told about how their tracks file was read', () => {
+  const P_HEAD = 'Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction';
+  const T0 = Date.UTC(2026, 3, 9, 14, 8, 39);
+  const iso = (s) => new Date(T0 + s * 1000).toISOString().replace('.000Z', 'Z');
+  const prow = (s, o = {}) => `${o.ts ?? (T0 / 1000 + s)},${iso(s)},N0SYN,"18.4663, -66.1057",${o.alt ?? 1000},120,90`;
+  const BARO = { source: 'SYNTHETIC provider file', altitudeReference: 'BAROMETRIC', altitudeUnits: 'ft', altitudeUncertaintyMetres: 150 };
+
+  it('names the layout that was read: provider playback for that header, plain for the other, none for GeoJSON', () => {
+    expect(parseTrackCsv([P_HEAD, prow(0), prow(10)].join('\n'), BARO).layout).toBe('provider-playback');
+    expect(parseTrackCsv(csv(row(at(0), 18.5, -66.2, 1000), row(at(10), 18.5, -66.2, 1000)), DECLARED).layout).toBe('plain');
+    const point = { type: 'Feature', properties: { time: at(0) }, geometry: { type: 'Point', coordinates: [-66.2, 18.5, 1000] } };
+    expect(parseTrackGeoJson({ type: 'FeatureCollection', features: [point] }, DECLARED).layout).toBeNull();
+  });
+
+  it('says nothing for a plain file in which every row was read (there is nothing to add)', () => {
+    expect(describeTracksFile(parseTrackCsv(csv(row(at(0), 18.5, -66.2, 1000), row(at(10), 18.5, -66.2, 1000)), DECLARED))).toBeNull();
+  });
+
+  it('says how a provider file was read, even when every row was read', () => {
+    const info = describeTracksFile(parseTrackCsv([P_HEAD, prow(0), prow(10)].join('\n'), BARO));
+    expect(info).toMatchObject({ format: 'CSV', layout: 'provider-playback', rows: 2, rejected: { count: 0, listed: [] } });
+    expect(info.note).toMatch(/provider playback layout/);
+    expect(info.note).toMatch(/declared above/);
+  });
+
+  it('counts and lists the rows that were not read, with the row number and the reason, for any layout', () => {
+    const provider = describeTracksFile(parseTrackCsv([P_HEAD, prow(0), prow(10, { ts: T0 / 1000 + 15 }), prow(20, { alt: '' })].join('\n'), BARO));
+    expect(provider.rejected.count).toBe(2);
+    expect(provider.rejected.listed).toEqual([
+      { index: 3, track: 'track-1', reason: 'UTC and Timestamp disagree by 5 s' },
+      { index: 4, track: 'track-1', reason: 'the altitude is missing (it is not assumed to be ground level)' },
+    ]);
+    const plain = describeTracksFile(parseTrackCsv(csv(row(at(0), 18.5, -66.2, 1000), row(at(5), 18.5, -66.2, ''), row(at(10), 18.5, -66.2, 1000)), DECLARED));
+    expect(plain).toMatchObject({ layout: 'plain', note: null, rows: 3, rejected: { count: 1 } });
+    expect(plain.rejected.listed[0]).toMatchObject({ index: 3, reason: expect.stringMatching(/altitude is missing/) });
+    const geo = describeTracksFile(parseTrackGeoJson({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [] } }] }, DECLARED));
+    expect(geo).toMatchObject({ format: 'GeoJSON', layout: null, note: null });
+    expect(geo.rejected.count).toBe(1);
+  });
+
+  it('lists at most as many rows as the reader lists, and says how many there were', () => {
+    const rows = Array.from({ length: 80 }, (_, i) => row(at(i), 18.5, -66.2, ''));
+    const info = describeTracksFile(parseTrackCsv(csv(...rows), DECLARED));
+    expect(info.rejected.count).toBe(80);
+    expect(info.rejected.listed).toHaveLength(50);
+    expect(info.rejected.listedCount).toBe(50);
   });
 });
 
