@@ -51,6 +51,12 @@ skywatcher-pr#445; the `Layout.jsx` toggle is tracked in skywatcher-pr#444. Item
 that ends without a click, where presses do not focus buttons, leaves the menu open with focus outside it;
 the press flag is not scoped to one pointer; the runtime check does not cover the phone sheet.
 
+**Item 2 re-reviewed (2026-12-15):** skywatcher-pr#445 merged. At `main` `89df3e3` the reviewer accepted
+item 2 with changes (`independent_review_20261215_item2c.json`): every earlier required change is met in
+Chromium, Firefox and WebKit, but the blur handler drops a focused box's tab stop when the window or tab loses
+focus, and Chromium moves focus to `<body>`. The change is in skywatcher-pr#446; re-check it with a real tab
+switch in Chromium (CDP `Emulation.setFocusEmulationEnabled(false)`, `Target.activateTarget`).
+
 Review each pull request at the head named below; if a
 head has moved, review the new head and say which one you reviewed.
 

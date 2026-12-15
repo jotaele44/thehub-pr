@@ -80,6 +80,7 @@ someone other than the author of the work.
 | `qa/independent_review_20261215_item6b.json` | The designated second re-review of item 6 after the follow-up (thehub-pr#503) merged: the 2026-12-09 findings re-measured, new findings and verdict. |
 | `qa/independent_review_20261215_item1b.json` | The designated re-review of item 1 (design-system controls) after thehub-pr#538 merged: the 2026-12-01 required changes re-checked, new findings and verdict. |
 | `qa/independent_review_20261215_item2b.json` | The designated re-review of item 2 (skywatcher-pr) after skywatcher-pr#441 merged: the 2026-12-01 required changes re-checked, new findings and verdict. |
+| `qa/independent_review_20261215_item2c.json` | The designated third review of item 2 after skywatcher-pr#445 merged: the blur change re-checked in three engines, a new window-switch finding and verdict. |
 | `qa/independent_review_20261215_item1c.json` | The designated third review of item 1 after the menu pointer change (thehub-pr#547) merged: accepted; RC3 `independent_review` passes. |
 | `qa/independent_review_20261201.json` | The designated review of items 1-6: reviewer, method, findings with file:line and severity, and a verdict per item. |
 | `qa/manual/*.md` | Scripts for a person to run with VoiceOver, NVDA, Voice Control, TalkBack and touch devices, per application and for the shared controls. |
@@ -406,8 +407,11 @@ written down here rather than claimed.
   click; the change (thehub-pr#547, author's check `rc3/design_menu_pointer_fix.json`) merged
   and was accepted on 2026-12-15 (`independent_review_20261215_item1c.json`), so RC3's
   `independent_review` is PASS; RC3 stays PROVISIONAL for its other checks.
-  Item 2: a box that stops scrolling while focused stays named after blur; the change is in
-  skywatcher-pr#445, and the `Layout.jsx` toggle is tracked in skywatcher-pr#444. Item 3: two
+  Item 2: a box that stops scrolling while focused stays named after blur; the change
+  (skywatcher-pr#445) merged and was re-reviewed on 2026-12-15
+  (`independent_review_20261215_item2c.json`): the blur change holds in three engines, but on a
+  window or tab switch focus now drops to `<body>`; that change is in skywatcher-pr#446. The
+  `Layout.jsx` toggle is tracked in skywatcher-pr#444. Item 3: two
   review-bot findings on #520 are addressed in aguayluz-pr#521 before its re-review. Each
   stays OPEN until its change is merged and re-checked by the reviewer.
 - The `manual/` scripts are for VoiceOver, NVDA, Voice Control, TalkBack and
