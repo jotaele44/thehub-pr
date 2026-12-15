@@ -5,8 +5,7 @@ import {
 import {
   barGeometry, depthText, headline, magnitudeText, spanText, stateNote, trendLabel, utcText,
 } from '@/environment/seismicView';
-import { Field, Input, Select } from '../sky/fields';
-import { button } from '../sky/format';
+import { Field, Input, Select, button } from './fields';
 
 // P7-A (TWIN-026, 027, 103, 104, 105, 110): the earthquakes around a place, read once from the U.S. Geological Survey when the tab opens and again only when
 // the person asks (never polled). Every number carries its floor, radius and window; a read that fails shows no number at all, because a failed read is not zero.
