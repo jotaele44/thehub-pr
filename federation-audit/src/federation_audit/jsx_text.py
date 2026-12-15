@@ -59,16 +59,21 @@ class _Lexer:
         self.src = source
         self.n = len(source)
         self.out: list[TextSegment] = []
+        self.comments: list[tuple[int, int]] = []
 
     # -- shared helpers -------------------------------------------------
 
     def _skip_line_comment(self, i: int) -> int:
         end = self.src.find("\n", i)
-        return self.n if end < 0 else end
+        end = self.n if end < 0 else end
+        self.comments.append((i, end))
+        return end
 
     def _skip_block_comment(self, i: int) -> int:
         end = self.src.find("*/", i + 2)
-        return self.n if end < 0 else end + 2
+        end = self.n if end < 0 else end + 2
+        self.comments.append((i, end))
+        return end
 
     def _string(self, i: int, kind: str = "string") -> int:
         """Read a quoted string starting at ``i``; return the index after it."""
@@ -259,12 +264,25 @@ class _Lexer:
             self.out.append(TextSegment(stripped.rstrip(), start + len(raw) - len(stripped), "jsx"))
 
 
-def iter_text_segments(source: str) -> Iterator[TextSegment]:
-    """Yield every user-visible text segment of a JS/JSX source, in order."""
+def _lex(source: str) -> _Lexer:
     lexer = _Lexer(source)
     try:
         lexer._code(0)
     except RecursionError:
         # Pathologically nested input: keep what was read so far.
         pass
-    yield from sorted(lexer.out, key=lambda segment: segment.offset)
+    return lexer
+
+
+def iter_text_segments(source: str) -> Iterator[TextSegment]:
+    """Yield every user-visible text segment of a JS/JSX source, in order."""
+    yield from sorted(_lex(source).out, key=lambda segment: segment.offset)
+
+
+def comment_spans(source: str) -> list[tuple[int, int]]:
+    """``(start, end)`` offsets of every comment, in order.
+
+    JSX text and string literals are not comments, so a URL such as
+    ``https://example.com`` written in either never starts one.
+    """
+    return sorted(_lex(source).comments)

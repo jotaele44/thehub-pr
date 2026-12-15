@@ -113,3 +113,26 @@ def test_risky_claims_reads_only_user_visible_text(tmp_path: Path):
         ("not yet certified", "frontend/src/Panel.jsx", 7),
         ("LIVE", "frontend/src/Panel.jsx", 7),
     ]
+
+
+def test_controls_inside_comments_are_not_controls():
+    from federation_audit.scanner import iter_jsx_controls
+
+    source = (
+        "/**\n"
+        " * Attribution HTML, e.g. `<a href=x>© OpenStreetMap</a>`.\n"
+        " */\n"
+        "// A <button>'s content model is phrasing content only.\n"
+        "export function Card() {\n"
+        "  return <div>\n"
+        "    <p>See https://example.com for the source</p> <a href=\"/about\">About</a>\n"
+        "    {/* <button onClick={old}>Old</button> */}\n"
+        "    <button onClick={go}>Go</button>\n"
+        "  </div>;\n"
+        "}\n"
+    )
+
+    assert [(control.tag, control.body) for control in iter_jsx_controls(source)] == [
+        ("a", "About"),
+        ("button", "Go"),
+    ]
