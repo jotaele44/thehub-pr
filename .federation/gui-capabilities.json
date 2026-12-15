@@ -1214,6 +1214,43 @@
       }
     },
     {
+      "id": "aguayluz-environment",
+      "classification": "client_only",
+      "status": "active",
+      "requires_terminal": false,
+      "rationale": "Environment tab of the AguaYLuz page (/aguayluz?tab=environment; Phase 7, P7-A: TWIN-026, 027, 103, 104, 105, 110). Public observation of the world around the utilities AguaYLuz watches, read in the browser from the agency that publishes it, once when the tab opens and again only when the person asks, with no key, no cookie and nothing stored; nothing is requested until the tab is opened. The first panel reads the U.S. Geological Survey earthquake catalogue (FDSN event service, keyless, answers cross-origin reads): the radius, the window and the magnitude floor are query parameters the service applies, every count carries its floor and the count at every magnitude beside it, the headline count is the service's own and the list it is read against must agree (INCONSISTENT and TRUNCATED are said), and a read that fails shows no number, because a failed read is not zero. It is held to a real frozen answer of the catalogue (great-circle distance, the floor list filtered by hand, the service's two endpoints, the daily counts by a second method). No backend, no write, no producer call; AguaYLuz's federation export has no observations stream, so these rows have no other data path.",
+      "frontend": {
+        "routes": [
+          "/aguayluz"
+        ],
+        "e2e_routes": [
+          "/aguayluz"
+        ],
+        "components": [
+          "server/frontend/src/components/environment/EnvironmentWorkspace.jsx",
+          "server/frontend/src/components/environment/SeismicPanel.jsx",
+          "server/frontend/src/environment/seismic.js",
+          "server/frontend/src/environment/seismicView.js",
+          "server/frontend/src/pages/AguaYLuz.jsx"
+        ],
+        "discoverability": [
+          "server/frontend/src/pages/AguaYLuz.jsx",
+          "server/frontend/src/lib/nav.js"
+        ]
+      },
+      "tests": {
+        "unit": [
+          "server/frontend/src/environment/seismic.test.js",
+          "server/frontend/src/environment/seismicView.test.js",
+          "server/frontend/src/components/environment/SeismicPanel.test.jsx",
+          "server/frontend/src/pages/AguaYLuz.test.jsx"
+        ],
+        "e2e": [
+          "server/frontend/tests/visual/gui-parity.spec.js"
+        ]
+      }
+    },
+    {
       "id": "grid-v2-live-pin-drift-monitor",
       "classification": "internal",
       "status": "active",
