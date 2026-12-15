@@ -1,0 +1,863 @@
+{
+  "about": "Skywatcher's own reading of the provider playback CSV layout on SYNTHETIC files (invented callsign N0SYN, points near San Juan; no real capture or registration). Frozen so the Hub's reader can be held to it.",
+  "source": {
+    "repository": "skywatcher-pr",
+    "commit": "b51c39cd835eafd27556a16d5de4af1b60aad971",
+    "file": "src/skywatcher/flight_corpus_correlation_v1.py",
+    "function": "load_fr24_csv"
+  },
+  "layout": {
+    "header": "Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction",
+    "positionExample": "18.4663, -66.1057",
+    "documentedIn": "docs/FR24_PRODUCTION_PROMOTION_RUNBOOK.md and scripts/fr24_harvest.py CANON_HEADER"
+  },
+  "cases": [
+    {
+      "name": "SYNTHETIC: canonical layout, three reports",
+      "csv": "Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction\n1775743719,2026-04-09T14:08:39Z,N0SYN,\"18.4663, -66.1057\",1000,120,90\n1775743729,2026-04-09T14:08:49Z,N0SYN,\"18.4673, -66.1047\",1050,121,91\n1775743739,2026-04-09T14:08:59Z,N0SYN,\"18.4683, -66.1037\",1100,122,92\n",
+      "skywatcher": {
+        "points": [
+          {
+            "utc": "2026-04-09T14:08:39.000Z",
+            "lat": 18.4663,
+            "lon": -66.1057,
+            "altitude_ft": 1000.0,
+            "speed_kt": 120.0,
+            "heading_deg": 90.0
+          },
+          {
+            "utc": "2026-04-09T14:08:49.000Z",
+            "lat": 18.4673,
+            "lon": -66.1047,
+            "altitude_ft": 1050.0,
+            "speed_kt": 121.0,
+            "heading_deg": 91.0
+          },
+          {
+            "utc": "2026-04-09T14:08:59.000Z",
+            "lat": 18.4683,
+            "lon": -66.1037,
+            "altitude_ft": 1100.0,
+            "speed_kt": 122.0,
+            "heading_deg": 92.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "SYNTHETIC: Position without a space after the comma",
+      "csv": "Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction\n1775743719,2026-04-09T14:08:39Z,N0SYN,\"18.4663,-66.1057\",1000,120,90\n1775743729,2026-04-09T14:08:49Z,N0SYN,\"18.4673,-66.1047\",1050,121,91\n1775743739,2026-04-09T14:08:59Z,N0SYN,\"18.4683,-66.1037\",1100,122,92\n",
+      "skywatcher": {
+        "points": [
+          {
+            "utc": "2026-04-09T14:08:39.000Z",
+            "lat": 18.4663,
+            "lon": -66.1057,
+            "altitude_ft": 1000.0,
+            "speed_kt": 120.0,
+            "heading_deg": 90.0
+          },
+          {
+            "utc": "2026-04-09T14:08:49.000Z",
+            "lat": 18.4673,
+            "lon": -66.1047,
+            "altitude_ft": 1050.0,
+            "speed_kt": 121.0,
+            "heading_deg": 91.0
+          },
+          {
+            "utc": "2026-04-09T14:08:59.000Z",
+            "lat": 18.4683,
+            "lon": -66.1037,
+            "altitude_ft": 1100.0,
+            "speed_kt": 122.0,
+            "heading_deg": 92.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "SYNTHETIC: Position in parentheses",
+      "csv": "Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction\n1775743719,2026-04-09T14:08:39Z,N0SYN,\"(18.4663, -66.1057)\",1000,120,90\n1775743729,2026-04-09T14:08:49Z,N0SYN,\"(18.4673, -66.1047)\",1050,121,91\n1775743739,2026-04-09T14:08:59Z,N0SYN,\"(18.4683, -66.1037)\",1100,122,92\n",
+      "skywatcher": {
+        "points": [
+          {
+            "utc": "2026-04-09T14:08:39.000Z",
+            "lat": 18.4663,
+            "lon": -66.1057,
+            "altitude_ft": 1000.0,
+            "speed_kt": 120.0,
+            "heading_deg": 90.0
+          },
+          {
+            "utc": "2026-04-09T14:08:49.000Z",
+            "lat": 18.4673,
+            "lon": -66.1047,
+            "altitude_ft": 1050.0,
+            "speed_kt": 121.0,
+            "heading_deg": 91.0
+          },
+          {
+            "utc": "2026-04-09T14:08:59.000Z",
+            "lat": 18.4683,
+            "lon": -66.1037,
+            "altitude_ft": 1100.0,
+            "speed_kt": 122.0,
+            "heading_deg": 92.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "SYNTHETIC: Position in square brackets",
+      "csv": "Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction\n1775743719,2026-04-09T14:08:39Z,N0SYN,\"[18.4663, -66.1057]\",1000,120,90\n1775743729,2026-04-09T14:08:49Z,N0SYN,\"[18.4673, -66.1047]\",1050,121,91\n1775743739,2026-04-09T14:08:59Z,N0SYN,\"[18.4683, -66.1037]\",1100,122,92\n",
+      "skywatcher": {
+        "points": [
+          {
+            "utc": "2026-04-09T14:08:39.000Z",
+            "lat": 18.4663,
+            "lon": -66.1057,
+            "altitude_ft": 1000.0,
+            "speed_kt": 120.0,
+            "heading_deg": 90.0
+          },
+          {
+            "utc": "2026-04-09T14:08:49.000Z",
+            "lat": 18.4673,
+            "lon": -66.1047,
+            "altitude_ft": 1050.0,
+            "speed_kt": 121.0,
+            "heading_deg": 91.0
+          },
+          {
+            "utc": "2026-04-09T14:08:59.000Z",
+            "lat": 18.4683,
+            "lon": -66.1037,
+            "altitude_ft": 1100.0,
+            "speed_kt": 122.0,
+            "heading_deg": 92.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "SYNTHETIC: byte-order mark",
+      "csv": "﻿Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction\n1775743719,2026-04-09T14:08:39Z,N0SYN,\"18.4663, -66.1057\",1000,120,90\n1775743729,2026-04-09T14:08:49Z,N0SYN,\"18.4673, -66.1047\",1050,121,91\n1775743739,2026-04-09T14:08:59Z,N0SYN,\"18.4683, -66.1037\",1100,122,92\n",
+      "skywatcher": {
+        "points": [
+          {
+            "utc": "2026-04-09T14:08:39.000Z",
+            "lat": 18.4663,
+            "lon": -66.1057,
+            "altitude_ft": 1000.0,
+            "speed_kt": 120.0,
+            "heading_deg": 90.0
+          },
+          {
+            "utc": "2026-04-09T14:08:49.000Z",
+            "lat": 18.4673,
+            "lon": -66.1047,
+            "altitude_ft": 1050.0,
+            "speed_kt": 121.0,
+            "heading_deg": 91.0
+          },
+          {
+            "utc": "2026-04-09T14:08:59.000Z",
+            "lat": 18.4683,
+            "lon": -66.1037,
+            "altitude_ft": 1100.0,
+            "speed_kt": 122.0,
+            "heading_deg": 92.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "SYNTHETIC: CRLF line endings",
+      "csv": "Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction\r\n1775743719,2026-04-09T14:08:39Z,N0SYN,\"18.4663, -66.1057\",1000,120,90\r\n1775743729,2026-04-09T14:08:49Z,N0SYN,\"18.4673, -66.1047\",1050,121,91\r\n1775743739,2026-04-09T14:08:59Z,N0SYN,\"18.4683, -66.1037\",1100,122,92\r\n",
+      "skywatcher": {
+        "points": [
+          {
+            "utc": "2026-04-09T14:08:39.000Z",
+            "lat": 18.4663,
+            "lon": -66.1057,
+            "altitude_ft": 1000.0,
+            "speed_kt": 120.0,
+            "heading_deg": 90.0
+          },
+          {
+            "utc": "2026-04-09T14:08:49.000Z",
+            "lat": 18.4673,
+            "lon": -66.1047,
+            "altitude_ft": 1050.0,
+            "speed_kt": 121.0,
+            "heading_deg": 91.0
+          },
+          {
+            "utc": "2026-04-09T14:08:59.000Z",
+            "lat": 18.4683,
+            "lon": -66.1037,
+            "altitude_ft": 1100.0,
+            "speed_kt": 122.0,
+            "heading_deg": 92.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "SYNTHETIC: fractional seconds in UTC",
+      "csv": "Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction\n1775743719,2026-04-09T14:08:39.500Z,N0SYN,\"18.4663, -66.1057\",1000,120,90\n1775743729,2026-04-09T14:08:49.500Z,N0SYN,\"18.4673, -66.1047\",1050,121,91\n1775743739,2026-04-09T14:08:59.500Z,N0SYN,\"18.4683, -66.1037\",1100,122,92\n",
+      "skywatcher": {
+        "points": [
+          {
+            "utc": "2026-04-09T14:08:39.500Z",
+            "lat": 18.4663,
+            "lon": -66.1057,
+            "altitude_ft": 1000.0,
+            "speed_kt": 120.0,
+            "heading_deg": 90.0
+          },
+          {
+            "utc": "2026-04-09T14:08:49.500Z",
+            "lat": 18.4673,
+            "lon": -66.1047,
+            "altitude_ft": 1050.0,
+            "speed_kt": 121.0,
+            "heading_deg": 91.0
+          },
+          {
+            "utc": "2026-04-09T14:08:59.500Z",
+            "lat": 18.4683,
+            "lon": -66.1037,
+            "altitude_ft": 1100.0,
+            "speed_kt": 122.0,
+            "heading_deg": 92.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "SYNTHETIC: UTC with an explicit +00:00 offset",
+      "csv": "Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction\n1775743719,2026-04-09T14:08:39+00:00,N0SYN,\"18.4663, -66.1057\",1000,120,90\n1775743729,2026-04-09T14:08:49+00:00,N0SYN,\"18.4673, -66.1047\",1050,121,91\n1775743739,2026-04-09T14:08:59+00:00,N0SYN,\"18.4683, -66.1037\",1100,122,92\n",
+      "skywatcher": {
+        "points": [
+          {
+            "utc": "2026-04-09T14:08:39.000Z",
+            "lat": 18.4663,
+            "lon": -66.1057,
+            "altitude_ft": 1000.0,
+            "speed_kt": 120.0,
+            "heading_deg": 90.0
+          },
+          {
+            "utc": "2026-04-09T14:08:49.000Z",
+            "lat": 18.4673,
+            "lon": -66.1047,
+            "altitude_ft": 1050.0,
+            "speed_kt": 121.0,
+            "heading_deg": 91.0
+          },
+          {
+            "utc": "2026-04-09T14:08:59.000Z",
+            "lat": 18.4683,
+            "lon": -66.1037,
+            "altitude_ft": 1100.0,
+            "speed_kt": 122.0,
+            "heading_deg": 92.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "SYNTHETIC: UTC with no zone designator",
+      "csv": "Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction\n1775743719,2026-04-09T14:08:39,N0SYN,\"18.4663, -66.1057\",1000,120,90\n1775743729,2026-04-09T14:08:49,N0SYN,\"18.4673, -66.1047\",1050,121,91\n1775743739,2026-04-09T14:08:59,N0SYN,\"18.4683, -66.1037\",1100,122,92\n",
+      "skywatcher": {
+        "points": [
+          {
+            "utc": "2026-04-09T14:08:39.000Z",
+            "lat": 18.4663,
+            "lon": -66.1057,
+            "altitude_ft": 1000.0,
+            "speed_kt": 120.0,
+            "heading_deg": 90.0
+          },
+          {
+            "utc": "2026-04-09T14:08:49.000Z",
+            "lat": 18.4673,
+            "lon": -66.1047,
+            "altitude_ft": 1050.0,
+            "speed_kt": 121.0,
+            "heading_deg": 91.0
+          },
+          {
+            "utc": "2026-04-09T14:08:59.000Z",
+            "lat": 18.4683,
+            "lon": -66.1037,
+            "altitude_ft": 1100.0,
+            "speed_kt": 122.0,
+            "heading_deg": 92.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "SYNTHETIC: UTC with a space instead of T",
+      "csv": "Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction\n1775743719,2026-04-09 14:08:39Z,N0SYN,\"18.4663, -66.1057\",1000,120,90\n1775743729,2026-04-09 14:08:49Z,N0SYN,\"18.4673, -66.1047\",1050,121,91\n1775743739,2026-04-09 14:08:59Z,N0SYN,\"18.4683, -66.1037\",1100,122,92\n",
+      "skywatcher": {
+        "points": [
+          {
+            "utc": "2026-04-09T14:08:39.000Z",
+            "lat": 18.4663,
+            "lon": -66.1057,
+            "altitude_ft": 1000.0,
+            "speed_kt": 120.0,
+            "heading_deg": 90.0
+          },
+          {
+            "utc": "2026-04-09T14:08:49.000Z",
+            "lat": 18.4673,
+            "lon": -66.1047,
+            "altitude_ft": 1050.0,
+            "speed_kt": 121.0,
+            "heading_deg": 91.0
+          },
+          {
+            "utc": "2026-04-09T14:08:59.000Z",
+            "lat": 18.4683,
+            "lon": -66.1037,
+            "altitude_ft": 1100.0,
+            "speed_kt": 122.0,
+            "heading_deg": 92.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "SYNTHETIC: Timestamp disagrees with UTC by 5 s",
+      "csv": "Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction\n1775743724,2026-04-09T14:08:39Z,N0SYN,\"18.4663, -66.1057\",1000,120,90\n1775743734,2026-04-09T14:08:49Z,N0SYN,\"18.4673, -66.1047\",1050,121,91\n1775743744,2026-04-09T14:08:59Z,N0SYN,\"18.4683, -66.1037\",1100,122,92\n",
+      "skywatcher": {
+        "points": [
+          {
+            "utc": "2026-04-09T14:08:39.000Z",
+            "lat": 18.4663,
+            "lon": -66.1057,
+            "altitude_ft": 1000.0,
+            "speed_kt": 120.0,
+            "heading_deg": 90.0
+          },
+          {
+            "utc": "2026-04-09T14:08:49.000Z",
+            "lat": 18.4673,
+            "lon": -66.1047,
+            "altitude_ft": 1050.0,
+            "speed_kt": 121.0,
+            "heading_deg": 91.0
+          },
+          {
+            "utc": "2026-04-09T14:08:59.000Z",
+            "lat": 18.4683,
+            "lon": -66.1037,
+            "altitude_ft": 1100.0,
+            "speed_kt": 122.0,
+            "heading_deg": 92.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "SYNTHETIC: Timestamp is not an epoch time (1, 2, 3)",
+      "csv": "Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction\n1,2026-04-09T14:08:39Z,N0SYN,\"18.4663, -66.1057\",1000,120,90\n2,2026-04-09T14:08:49Z,N0SYN,\"18.4673, -66.1047\",1050,121,91\n3,2026-04-09T14:08:59Z,N0SYN,\"18.4683, -66.1037\",1100,122,92\n",
+      "skywatcher": {
+        "points": [
+          {
+            "utc": "2026-04-09T14:08:39.000Z",
+            "lat": 18.4663,
+            "lon": -66.1057,
+            "altitude_ft": 1000.0,
+            "speed_kt": 120.0,
+            "heading_deg": 90.0
+          },
+          {
+            "utc": "2026-04-09T14:08:49.000Z",
+            "lat": 18.4673,
+            "lon": -66.1047,
+            "altitude_ft": 1050.0,
+            "speed_kt": 121.0,
+            "heading_deg": 91.0
+          },
+          {
+            "utc": "2026-04-09T14:08:59.000Z",
+            "lat": 18.4683,
+            "lon": -66.1037,
+            "altitude_ft": 1100.0,
+            "speed_kt": 122.0,
+            "heading_deg": 92.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "SYNTHETIC: UTC empty, Timestamp a valid epoch",
+      "csv": "Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction\n1775743719,,N0SYN,\"18.4663, -66.1057\",1000,120,90\n1775743729,,N0SYN,\"18.4673, -66.1047\",1050,121,91\n1775743739,,N0SYN,\"18.4683, -66.1037\",1100,122,92\n",
+      "skywatcher": {
+        "points": [
+          {
+            "utc": "2026-04-09T14:08:39.000Z",
+            "lat": 18.4663,
+            "lon": -66.1057,
+            "altitude_ft": 1000.0,
+            "speed_kt": 120.0,
+            "heading_deg": 90.0
+          },
+          {
+            "utc": "2026-04-09T14:08:49.000Z",
+            "lat": 18.4673,
+            "lon": -66.1047,
+            "altitude_ft": 1050.0,
+            "speed_kt": 121.0,
+            "heading_deg": 91.0
+          },
+          {
+            "utc": "2026-04-09T14:08:59.000Z",
+            "lat": 18.4683,
+            "lon": -66.1037,
+            "altitude_ft": 1100.0,
+            "speed_kt": 122.0,
+            "heading_deg": 92.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "SYNTHETIC: latitude out of range",
+      "csv": "Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction\n1775743719,2026-04-09T14:08:39Z,N0SYN,\"18.4663, -66.1\",1000,120,90\n1775743729,2026-04-09T14:08:49Z,N0SYN,\"91.0, -66.1\",1050,121,91\n1775743739,2026-04-09T14:08:59Z,N0SYN,\"18.4683, -66.1\",1100,122,92\n",
+      "skywatcher": {
+        "points": [
+          {
+            "utc": "2026-04-09T14:08:39.000Z",
+            "lat": 18.4663,
+            "lon": -66.1,
+            "altitude_ft": 1000.0,
+            "speed_kt": 120.0,
+            "heading_deg": 90.0
+          },
+          {
+            "utc": "2026-04-09T14:08:59.000Z",
+            "lat": 18.4683,
+            "lon": -66.1,
+            "altitude_ft": 1100.0,
+            "speed_kt": 122.0,
+            "heading_deg": 92.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "SYNTHETIC: longitude out of range",
+      "csv": "Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction\n1775743719,2026-04-09T14:08:39Z,N0SYN,\"18.5, -66.1000\",1000,120,90\n1775743729,2026-04-09T14:08:49Z,N0SYN,\"18.5, -181.0\",1050,121,91\n1775743739,2026-04-09T14:08:59Z,N0SYN,\"18.5, -66.0980\",1100,122,92\n",
+      "skywatcher": {
+        "points": [
+          {
+            "utc": "2026-04-09T14:08:39.000Z",
+            "lat": 18.5,
+            "lon": -66.1,
+            "altitude_ft": 1000.0,
+            "speed_kt": 120.0,
+            "heading_deg": 90.0
+          },
+          {
+            "utc": "2026-04-09T14:08:59.000Z",
+            "lat": 18.5,
+            "lon": -66.098,
+            "altitude_ft": 1100.0,
+            "speed_kt": 122.0,
+            "heading_deg": 92.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "SYNTHETIC: altitude empty on the middle row",
+      "csv": "Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction\n1775743719,2026-04-09T14:08:39Z,N0SYN,\"18.4663, -66.1057\",1000,120,90\n1775743729,2026-04-09T14:08:49Z,N0SYN,\"18.4673, -66.1047\",,121,91\n1775743739,2026-04-09T14:08:59Z,N0SYN,\"18.4683, -66.1037\",1100,122,92\n",
+      "skywatcher": {
+        "points": [
+          {
+            "utc": "2026-04-09T14:08:39.000Z",
+            "lat": 18.4663,
+            "lon": -66.1057,
+            "altitude_ft": 1000.0,
+            "speed_kt": 120.0,
+            "heading_deg": 90.0
+          },
+          {
+            "utc": "2026-04-09T14:08:49.000Z",
+            "lat": 18.4673,
+            "lon": -66.1047,
+            "altitude_ft": null,
+            "speed_kt": 121.0,
+            "heading_deg": 91.0
+          },
+          {
+            "utc": "2026-04-09T14:08:59.000Z",
+            "lat": 18.4683,
+            "lon": -66.1037,
+            "altitude_ft": 1100.0,
+            "speed_kt": 122.0,
+            "heading_deg": 92.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "SYNTHETIC: altitude not a number on the middle row",
+      "csv": "Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction\n1775743719,2026-04-09T14:08:39Z,N0SYN,\"18.4663, -66.1057\",1000,120,90\n1775743729,2026-04-09T14:08:49Z,N0SYN,\"18.4673, -66.1047\",ground,121,91\n1775743739,2026-04-09T14:08:59Z,N0SYN,\"18.4683, -66.1037\",1100,122,92\n",
+      "skywatcher": {
+        "points": [
+          {
+            "utc": "2026-04-09T14:08:39.000Z",
+            "lat": 18.4663,
+            "lon": -66.1057,
+            "altitude_ft": 1000.0,
+            "speed_kt": 120.0,
+            "heading_deg": 90.0
+          },
+          {
+            "utc": "2026-04-09T14:08:49.000Z",
+            "lat": 18.4673,
+            "lon": -66.1047,
+            "altitude_ft": null,
+            "speed_kt": 121.0,
+            "heading_deg": 91.0
+          },
+          {
+            "utc": "2026-04-09T14:08:59.000Z",
+            "lat": 18.4683,
+            "lon": -66.1037,
+            "altitude_ft": 1100.0,
+            "speed_kt": 122.0,
+            "heading_deg": 92.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "SYNTHETIC: Position with three parts",
+      "csv": "Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction\n1775743719,2026-04-09T14:08:39Z,N0SYN,\"18.4663, -66.1\",1000,120,90\n1775743729,2026-04-09T14:08:49Z,N0SYN,\"18.5, -66.1, 100\",1050,121,91\n1775743739,2026-04-09T14:08:59Z,N0SYN,\"18.4683, -66.1\",1100,122,92\n",
+      "skywatcher": {
+        "points": [
+          {
+            "utc": "2026-04-09T14:08:39.000Z",
+            "lat": 18.4663,
+            "lon": -66.1,
+            "altitude_ft": 1000.0,
+            "speed_kt": 120.0,
+            "heading_deg": 90.0
+          },
+          {
+            "utc": "2026-04-09T14:08:49.000Z",
+            "lat": 18.5,
+            "lon": -66.1,
+            "altitude_ft": 1050.0,
+            "speed_kt": 121.0,
+            "heading_deg": 91.0
+          },
+          {
+            "utc": "2026-04-09T14:08:59.000Z",
+            "lat": 18.4683,
+            "lon": -66.1,
+            "altitude_ft": 1100.0,
+            "speed_kt": 122.0,
+            "heading_deg": 92.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "SYNTHETIC: Position missing on the middle row",
+      "csv": "Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction\n1775743719,2026-04-09T14:08:39Z,N0SYN,\"18.4663, -66.1\",1000,120,90\n1775743729,2026-04-09T14:08:49Z,N0SYN,\"\",1050,121,91\n1775743739,2026-04-09T14:08:59Z,N0SYN,\"18.4683, -66.1\",1100,122,92\n",
+      "skywatcher": {
+        "points": [
+          {
+            "utc": "2026-04-09T14:08:39.000Z",
+            "lat": 18.4663,
+            "lon": -66.1,
+            "altitude_ft": 1000.0,
+            "speed_kt": 120.0,
+            "heading_deg": 90.0
+          },
+          {
+            "utc": "2026-04-09T14:08:59.000Z",
+            "lat": 18.4683,
+            "lon": -66.1,
+            "altitude_ft": 1100.0,
+            "speed_kt": 122.0,
+            "heading_deg": 92.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "SYNTHETIC: a blank line between rows",
+      "csv": "Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction\n1775743719,2026-04-09T14:08:39Z,N0SYN,\"18.4663, -66.1057\",1000,120,90\n\n1775743729,2026-04-09T14:08:49Z,N0SYN,\"18.4673, -66.1047\",1050,121,91\n1775743739,2026-04-09T14:08:59Z,N0SYN,\"18.4683, -66.1037\",1100,122,92\n",
+      "skywatcher": {
+        "points": [
+          {
+            "utc": "2026-04-09T14:08:39.000Z",
+            "lat": 18.4663,
+            "lon": -66.1057,
+            "altitude_ft": 1000.0,
+            "speed_kt": 120.0,
+            "heading_deg": 90.0
+          },
+          {
+            "utc": "2026-04-09T14:08:49.000Z",
+            "lat": 18.4673,
+            "lon": -66.1047,
+            "altitude_ft": 1050.0,
+            "speed_kt": 121.0,
+            "heading_deg": 91.0
+          },
+          {
+            "utc": "2026-04-09T14:08:59.000Z",
+            "lat": 18.4683,
+            "lon": -66.1037,
+            "altitude_ft": 1100.0,
+            "speed_kt": 122.0,
+            "heading_deg": 92.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "SYNTHETIC: rows out of time order",
+      "csv": "Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction\n1775743739,2026-04-09T14:08:59Z,N0SYN,\"18.4683, -66.1037\",1100,122,92\n1775743729,2026-04-09T14:08:49Z,N0SYN,\"18.4673, -66.1047\",1050,121,91\n1775743719,2026-04-09T14:08:39Z,N0SYN,\"18.4663, -66.1057\",1000,120,90\n",
+      "skywatcher": {
+        "points": [
+          {
+            "utc": "2026-04-09T14:08:39.000Z",
+            "lat": 18.4663,
+            "lon": -66.1057,
+            "altitude_ft": 1000.0,
+            "speed_kt": 120.0,
+            "heading_deg": 90.0
+          },
+          {
+            "utc": "2026-04-09T14:08:49.000Z",
+            "lat": 18.4673,
+            "lon": -66.1047,
+            "altitude_ft": 1050.0,
+            "speed_kt": 121.0,
+            "heading_deg": 91.0
+          },
+          {
+            "utc": "2026-04-09T14:08:59.000Z",
+            "lat": 18.4683,
+            "lon": -66.1037,
+            "altitude_ft": 1100.0,
+            "speed_kt": 122.0,
+            "heading_deg": 92.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "SYNTHETIC: two reports at the same instant",
+      "csv": "Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction\n1775743719,2026-04-09T14:08:39Z,N0SYN,\"18.4663, -66.1057\",1000,120,90\n1775743719,2026-04-09T14:08:39Z,N0SYN,\"18.4663, -66.1057\",1000,120,90\n1775743729,2026-04-09T14:08:49Z,N0SYN,\"18.4673, -66.1047\",1050,121,91\n",
+      "skywatcher": {
+        "points": [
+          {
+            "utc": "2026-04-09T14:08:39.000Z",
+            "lat": 18.4663,
+            "lon": -66.1057,
+            "altitude_ft": 1000.0,
+            "speed_kt": 120.0,
+            "heading_deg": 90.0
+          },
+          {
+            "utc": "2026-04-09T14:08:39.000Z",
+            "lat": 18.4663,
+            "lon": -66.1057,
+            "altitude_ft": 1000.0,
+            "speed_kt": 120.0,
+            "heading_deg": 90.0
+          },
+          {
+            "utc": "2026-04-09T14:08:49.000Z",
+            "lat": 18.4673,
+            "lon": -66.1047,
+            "altitude_ft": 1050.0,
+            "speed_kt": 121.0,
+            "heading_deg": 91.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "SYNTHETIC: an extra column",
+      "csv": "Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction,Squawk\n1775743719,2026-04-09T14:08:39Z,N0SYN,\"18.4663, -66.1057\",1000,120,90,SYN-SQUAWK\n1775743729,2026-04-09T14:08:49Z,N0SYN,\"18.4673, -66.1047\",1050,121,91,SYN-SQUAWK\n1775743739,2026-04-09T14:08:59Z,N0SYN,\"18.4683, -66.1037\",1100,122,92,SYN-SQUAWK\n",
+      "skywatcher": {
+        "points": [
+          {
+            "utc": "2026-04-09T14:08:39.000Z",
+            "lat": 18.4663,
+            "lon": -66.1057,
+            "altitude_ft": 1000.0,
+            "speed_kt": 120.0,
+            "heading_deg": 90.0
+          },
+          {
+            "utc": "2026-04-09T14:08:49.000Z",
+            "lat": 18.4673,
+            "lon": -66.1047,
+            "altitude_ft": 1050.0,
+            "speed_kt": 121.0,
+            "heading_deg": 91.0
+          },
+          {
+            "utc": "2026-04-09T14:08:59.000Z",
+            "lat": 18.4683,
+            "lon": -66.1037,
+            "altitude_ft": 1100.0,
+            "speed_kt": 122.0,
+            "heading_deg": 92.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "SYNTHETIC: lower-case header",
+      "csv": "timestamp,utc,callsign,position,altitude,speed,direction\n1775743719,2026-04-09T14:08:39Z,N0SYN,\"18.4663, -66.1057\",1000,120,90\n1775743729,2026-04-09T14:08:49Z,N0SYN,\"18.4673, -66.1047\",1050,121,91\n1775743739,2026-04-09T14:08:59Z,N0SYN,\"18.4683, -66.1037\",1100,122,92\n",
+      "skywatcher": {
+        "points": [
+          {
+            "utc": "2026-04-09T14:08:39.000Z",
+            "lat": 18.4663,
+            "lon": -66.1057,
+            "altitude_ft": 1000.0,
+            "speed_kt": 120.0,
+            "heading_deg": null
+          },
+          {
+            "utc": "2026-04-09T14:08:49.000Z",
+            "lat": 18.4673,
+            "lon": -66.1047,
+            "altitude_ft": 1050.0,
+            "speed_kt": 121.0,
+            "heading_deg": null
+          },
+          {
+            "utc": "2026-04-09T14:08:59.000Z",
+            "lat": 18.4683,
+            "lon": -66.1037,
+            "altitude_ft": 1100.0,
+            "speed_kt": 122.0,
+            "heading_deg": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "SYNTHETIC: spaces after the commas of the header",
+      "csv": "Timestamp, UTC, Callsign, Position, Altitude, Speed, Direction\n1775743719,2026-04-09T14:08:39Z,N0SYN,\"18.4663, -66.1057\",1000,120,90\n1775743729,2026-04-09T14:08:49Z,N0SYN,\"18.4673, -66.1047\",1050,121,91\n1775743739,2026-04-09T14:08:59Z,N0SYN,\"18.4683, -66.1037\",1100,122,92\n",
+      "skywatcher": {
+        "points": []
+      }
+    },
+    {
+      "name": "SYNTHETIC: a negative altitude",
+      "csv": "Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction\n1775743719,2026-04-09T14:08:39Z,N0SYN,\"18.4663, -66.1057\",-50,120,90\n1775743729,2026-04-09T14:08:49Z,N0SYN,\"18.4673, -66.1047\",-49,121,91\n1775743739,2026-04-09T14:08:59Z,N0SYN,\"18.4683, -66.1037\",-48,122,92\n",
+      "skywatcher": {
+        "points": [
+          {
+            "utc": "2026-04-09T14:08:39.000Z",
+            "lat": 18.4663,
+            "lon": -66.1057,
+            "altitude_ft": -50.0,
+            "speed_kt": 120.0,
+            "heading_deg": 90.0
+          },
+          {
+            "utc": "2026-04-09T14:08:49.000Z",
+            "lat": 18.4673,
+            "lon": -66.1047,
+            "altitude_ft": -49.0,
+            "speed_kt": 121.0,
+            "heading_deg": 91.0
+          },
+          {
+            "utc": "2026-04-09T14:08:59.000Z",
+            "lat": 18.4683,
+            "lon": -66.1037,
+            "altitude_ft": -48.0,
+            "speed_kt": 122.0,
+            "heading_deg": 92.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "SYNTHETIC: an altitude no aircraft has (2,000,000 ft)",
+      "csv": "Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction\n1775743719,2026-04-09T14:08:39Z,N0SYN,\"18.4663, -66.1057\",1000,120,90\n1775743729,2026-04-09T14:08:49Z,N0SYN,\"18.4673, -66.1047\",2000000,121,91\n1775743739,2026-04-09T14:08:59Z,N0SYN,\"18.4683, -66.1037\",1100,122,92\n",
+      "skywatcher": {
+        "points": [
+          {
+            "utc": "2026-04-09T14:08:39.000Z",
+            "lat": 18.4663,
+            "lon": -66.1057,
+            "altitude_ft": 1000.0,
+            "speed_kt": 120.0,
+            "heading_deg": 90.0
+          },
+          {
+            "utc": "2026-04-09T14:08:49.000Z",
+            "lat": 18.4673,
+            "lon": -66.1047,
+            "altitude_ft": 2000000.0,
+            "speed_kt": 121.0,
+            "heading_deg": 91.0
+          },
+          {
+            "utc": "2026-04-09T14:08:59.000Z",
+            "lat": 18.4683,
+            "lon": -66.1037,
+            "altitude_ft": 1100.0,
+            "speed_kt": 122.0,
+            "heading_deg": 92.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "SYNTHETIC: position at 0, 0",
+      "csv": "Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction\n1775743719,2026-04-09T14:08:39Z,N0SYN,\"0.0, 0.0\",1000,120,90\n1775743729,2026-04-09T14:08:49Z,N0SYN,\"0.0, 0.0\",1050,121,91\n1775743739,2026-04-09T14:08:59Z,N0SYN,\"0.0, 0.0\",1100,122,92\n",
+      "skywatcher": {
+        "points": [
+          {
+            "utc": "2026-04-09T14:08:39.000Z",
+            "lat": 0.0,
+            "lon": 0.0,
+            "altitude_ft": 1000.0,
+            "speed_kt": 120.0,
+            "heading_deg": 90.0
+          },
+          {
+            "utc": "2026-04-09T14:08:49.000Z",
+            "lat": 0.0,
+            "lon": 0.0,
+            "altitude_ft": 1050.0,
+            "speed_kt": 121.0,
+            "heading_deg": 91.0
+          },
+          {
+            "utc": "2026-04-09T14:08:59.000Z",
+            "lat": 0.0,
+            "lon": 0.0,
+            "altitude_ft": 1100.0,
+            "speed_kt": 122.0,
+            "heading_deg": 92.0
+          }
+        ]
+      }
+    }
+  ]
+}
