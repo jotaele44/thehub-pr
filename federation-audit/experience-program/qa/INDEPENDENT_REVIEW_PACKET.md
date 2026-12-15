@@ -35,6 +35,17 @@ Item 1: `federation-design/packages/react/src/controls` in thehub-pr (author's c
 `rc3/design_controls_followup.json`). Item 2: skywatcher-pr#441 (the `Layout.jsx` toggle follow-up is
 not yet filed). Item 3: aguayluz-pr#520. Once each merges, re-check it at the merged head.
 
+**Items 1-3 re-review (2026-12-15):** thehub-pr#538, skywatcher-pr#441 and aguayluz-pr#520 merged.
+Item 1 at thehub-pr `main` `7a9caaa` was accepted with changes (`independent_review_20261215_item1b.json`):
+where buttons do not take focus on click (macOS Firefox and Safari), a press inside the menu moved focus
+out of it and the new focusout close shut the menu before the click. The change is in this repository
+(`rc3/design_menu_pointer_fix.json`); re-check it with the runtime check
+`menu_works_when_press_does_not_focus` and in Firefox with `accessibility.mouse_focuses_formcontrol=0`.
+Item 2 at skywatcher-pr `main` `45c4478` was accepted with changes (`independent_review_20261215_item2b.json`):
+a box that stops scrolling while focused keeps its role, name and tab stop after blur. The change is in
+skywatcher-pr#445; the `Layout.jsx` toggle is tracked in skywatcher-pr#444. Item 3: review-bot findings on
+#520 are addressed in aguayluz-pr#521; re-check item 3 once it merges.
+
 Review each pull request at the head named below; if a
 head has moved, review the new head and say which one you reviewed.
 

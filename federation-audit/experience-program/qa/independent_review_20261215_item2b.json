@@ -1,0 +1,70 @@
+{
+ "schema": "federation.experience-program.independent-review/1",
+ "packet": "qa/INDEPENDENT_REVIEW_PACKET.md",
+ "reviewer": {
+  "name": "Claude review agent (one fresh agent with no prior session context)",
+  "designated_by": "repository owner (jotaele44), 2026-12-01; the same designation as qa/independent_review_20261201.json",
+  "relationship_to_work": "Not the author of the fix; same model family as the authoring session. Given the code, the 2026-12-01 review record and issue skywatcher-pr#444 as claims to test, not the author's conclusions. Not a human review.",
+  "date": "2026-12-15",
+  "method": "Worktree at skywatcher-pr main 45c4478 after a fresh npm ci; vitest and eslint; four mutation checks, each restored afterwards. A harness page served by vite rendered the real SideDrawer and scrollRegion with the app CSS, driven by Playwright 1.63 with Chromium; names and roles read with CDP Accessibility.getPartialAXTree. vite processes stopped by PID and the worktree removed."
+ },
+ "items": {
+  "2": {
+   "scope": "skywatcher-pr frontend (components/skywatcher/SideDrawer.jsx, lib/scrollRegion.js and its call sites, Layout.jsx mobile toggle), re-review of the 2026-12-01 ACCEPT WITH CHANGES after skywatcher-pr#441",
+   "head": "skywatcher-pr@45c4478 (main, after skywatcher-pr#441 merged as c30bce9)",
+   "engines": {
+    "playwright": "1.63",
+    "chromium": "157.0.8103.78"
+   },
+   "verdict": "ACCEPT WITH CHANGES",
+   "previous_findings": {
+    "Name the SideDrawer close button": "MET. Chromium AX names: title 'N123AB' gives 'Close N123AB'; 'Route seg' gives 'Close Route seg'; a JSX title or an empty title gives 'Close details'. SideDrawer.test.jsx fails when the label is reverted.",
+    "Correct or implement 'named only while it scrolls'": "PARTIAL. Correct for overflowing boxes (role=group, named, tabindex 0), for non-overflowing boxes (generic, unnamed, not a tab stop) and while focused. After blur, a box that no longer scrolls keeps role=group, its name and tabindex -1 until something re-renders it (scrollRegion.js:48-54).",
+    "Track the hidden open-state toggle as a follow-up": "MET. Issue skywatcher-pr#444 is open and covers the covered toggle, focus containment, Escape and focus return, with a test, for Layout.jsx:150-170. The code is unchanged.",
+    "Unnamed tab stop on the SideDrawer content div": "MET. The overflowing drawer body is group '<title> content' (or 'details content'), tabindex 0, the second tab stop after the close button.",
+    "Late children, attributes, focus loss and per-render observer rebuild": "PARTIAL. Late children and attributes are covered by tests that fail when mutated; focus stays on a focused box that stops scrolling; observers are still rebuilt on every render (scrollRegion.js:38-43)."
+   },
+   "required_before_pass_met": {
+    "1": "Met (close button name).",
+    "2": "Partly met (stale after blur).",
+    "3": "Met (issue skywatcher-pr#444)."
+   },
+   "findings": [
+    {
+     "severity": "minor",
+     "where": "frontend/src/lib/scrollRegion.js:48-54",
+     "what": "Focused-only state persists after blur: a box that stopped overflowing while focused keeps tabindex -1 and is still announced as a named group after focus leaves, until an unrelated re-render.",
+     "evidence": "Chromium harness: after blur {role: group, label: 'Over box', tabindex: '-1', scrollHeight 100, clientHeight 100}; after a forced re-render all null."
+    },
+    {
+     "severity": "minor",
+     "where": "frontend/src/lib/scrollRegion.js:38-43,85",
+     "what": "Observers are rebuilt on every render because scrollRegion(label) returns a new ref each render. No attribute churn (setAttr), so the cost is work only; the rebuild also hides the blur defect whenever a parent re-renders.",
+     "evidence": "Chromium: 0 attribute mutations over PageDown x5 and over a forced re-render."
+    },
+    {
+     "severity": "nit",
+     "where": "frontend/src/components/skywatcher/SideDrawer.jsx:16-18",
+     "what": "Pre-existing and outside the original findings: the drawer has no dialog semantics or focus containment; in a non-scrolling drawer the second Tab leaves for body.",
+     "evidence": "Chromium tab order in a short drawer: close button, body."
+    }
+   ],
+   "required_before_pass": [
+    "Clear the focused-only state on blur (re-measure on focusout) and add a test that asserts no role, aria-label or tabindex after blur on a box that no longer scrolls."
+   ],
+   "tests": "vitest 39 files, 250/250; eslint --quiet clean. Mutation checks: reverting the close label fails 2 SideDrawer tests; a permanent role and label fail 2 scrollRegion tests; dropping tabindex -1 fails 1; disabling the MutationObserver fails 1. vite build not run.",
+   "not_checked": [
+    "Firefox and WebKit (Chromium only)",
+    "screen-reader output (names read from the Chromium AX tree)",
+    "touch input",
+    "the full application (a harness page rendered the real components)"
+   ],
+   "console": "Not reported as a finding by the reviewer."
+  }
+ },
+ "summary": {
+  "ACCEPT WITH CHANGES": [
+   "2"
+  ]
+ }
+}

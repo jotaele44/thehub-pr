@@ -30,12 +30,14 @@ export function FederationMenu({
   className,
   children,
   onBlur,
+  onPointerDown,
   ...props
 }) {
   if (!label && !ariaLabel) throw new Error('FederationMenu requires label or aria-label')
   const menuId = useId()
   const [open, setOpen] = useState(false)
   const rootRef = useRef(null)
+  const pressRef = useRef(false)
   const triggerRef = useRef(null)
   const listRef = useRef(null)
   // Which action takes focus when the menu opens: 'first' or 'last'.
@@ -105,9 +107,26 @@ export function FederationMenu({
   // Focus that leaves both the button and the menu closes it. Checked after
   // the event: a window losing focus also fires this, but leaves the active
   // element where it was, inside the menu.
+  //
+  // A press inside the menu is left to the click. Where pressing a button
+  // does not focus it (Safari, and Firefox on macOS), mousedown moves focus
+  // to an ancestor outside the menu; closing then would swallow the click
+  // that chooses an item or closes the menu. Presses outside are handled by
+  // the pointerdown listener above.
+  const onPress = (event) => {
+    onPointerDown?.(event)
+    pressRef.current = true
+    const release = () => {
+      pressRef.current = false
+      document.removeEventListener('pointerup', release, true)
+      document.removeEventListener('pointercancel', release, true)
+    }
+    document.addEventListener('pointerup', release, true)
+    document.addEventListener('pointercancel', release, true)
+  }
   const onFocusOut = (event) => {
     onBlur?.(event)
-    if (!open) return
+    if (!open || pressRef.current) return
     setTimeout(() => {
       const root = rootRef.current
       if (root && !root.contains(document.activeElement)) setOpen(false)
@@ -151,7 +170,7 @@ export function FederationMenu({
   }
 
   return (
-    <span ref={rootRef} className={cx('fd-menu', className)} onBlur={onFocusOut} {...props}>
+    <span ref={rootRef} className={cx('fd-menu', className)} onBlur={onFocusOut} onPointerDown={onPress} {...props}>
       <button
         ref={triggerRef}
         type="button"
