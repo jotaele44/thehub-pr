@@ -2138,6 +2138,26 @@
       ]
     },
     {
+      "pattern": "federation-design/packages/react/src/overlay/OverlayPanel\\.jsx:[0-9]+:×",
+      "classification": "CLIENT_STATE",
+      "rationale": "The overlay panel's close control calls the host's onClose and returns focus to the panel's toggle; the design-system component holds no data and makes no backend request. Exercised in three browsers by the fixture matrix's overlay suite.",
+      "evidence": [
+        "federation-design/packages/react/src/overlay/OverlayPanel.jsx",
+        "federation-design/packages/react/tests/overlay-contracts.test.mjs",
+        "federation-design/fixture-lab/tests/runtime-matrix.mjs"
+      ]
+    },
+    {
+      "pattern": "federation-design/packages/react/src/overlay/OverlayToggle\\.jsx:[0-9]+:unlabeled-control",
+      "classification": "CLIENT_STATE",
+      "rationale": "The overlay toggle calls the host's onToggle to show or hide a client-side panel over the map; its label is a required prop and it makes no backend request. Exercised in three browsers by the fixture matrix's overlay suite.",
+      "evidence": [
+        "federation-design/packages/react/src/overlay/OverlayToggle.jsx",
+        "federation-design/packages/react/tests/overlay-contracts.test.mjs",
+        "federation-design/fixture-lab/tests/runtime-matrix.mjs"
+      ]
+    },
+    {
       "pattern": "federation-design/packages/react/src/shell/parts\\.jsx:[0-9]+:unlabeled-control",
       "classification": "CLIENT_STATE",
       "rationale": "A state-driven navigation entry calls the host's onSelect; the design-system component performs no backend request and the host application binds the behaviour. Exercised by the fixture matrix (sidebar_click_moves_current, sheet_entry_navigates).",
