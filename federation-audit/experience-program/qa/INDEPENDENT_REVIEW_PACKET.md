@@ -23,6 +23,18 @@ the tabs of full-width wrapping bars to the left. Both are changed in commit `41
 `rc4/thehub_tabs_followup.json`). Once that is merged, re-check those two findings; item 6 stays OPEN
 until then.
 
+**Item 6 re-review (2026-12-15):** `41300b3` merged (thehub-pr#503). At `main` `3222359` the reviewer
+accepted the tab bar with changes again (`independent_review_20261215_item6b.json`). Both 2026-12-09
+findings are fixed and both original `required_before_pass` entries still hold. Two new minor
+findings remain: after the person scrolls the bar, a resize or any label change pulls it back to the
+focused tab; and the wrapping inline-flex bars on ResearchHub and ResearchAssistant are left-aligned
+per row. Once those are changed, re-check them; item 6 stays OPEN until then.
+
+**Items 1-3 follow-up (2026-12-15):** the `required_before_pass` changes are in draft pull requests.
+Item 1: `federation-design/packages/react/src/controls` in thehub-pr (author's check
+`rc3/design_controls_followup.json`). Item 2: skywatcher-pr#441 (the `Layout.jsx` toggle follow-up is
+not yet filed). Item 3: aguayluz-pr#520. Once each merges, re-check it at the merged head.
+
 Review each pull request at the head named below; if a
 head has moved, review the new head and say which one you reviewed.
 
