@@ -33,6 +33,14 @@ always-visible column. Tokens stay at 2.0.0; the token file gains `glass`,
 - The sidebar no longer takes a grid column: the shell pads its content by
   the panel's width while it is open.
 
+### Fixed
+
+- Under React 19 the content behind the open full-screen sidebar overlay
+  (header, status bar, main and inspector) stayed focusable: the shell set
+  `inert=""`, which React 19 treats as false and removes. The shell now passes
+  `true` to React 19 and keeps the empty string for React 18, which drops a
+  boolean. Both render `inert=""`.
+
 ## 0.6.0-rc.1 (unreleased)
 
 Impact: **minor, additive.** No export, class name or custom property is
