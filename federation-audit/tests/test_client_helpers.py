@@ -348,6 +348,69 @@ def test_comments_in_fetch_options_neither_hide_nor_invent_a_method(tmp_path: Pa
     assert controls["Punctuated"].observations["resolved_target"] == "GET /api/runs/template"
 
 
+def test_a_comment_that_depends_on_how_a_less_than_sign_is_read_leaves_the_method_unknown(
+    tmp_path: Path,
+):
+    # Options text can join fragments from several files, so its dialect is not
+    # known. A "<" read as JSX (JavaScript), type parameters (.tsx) or a type
+    # assertion (.ts) can each hide the comment in front of ``method``. Read the
+    # wrong way, the hidden POST below is taken as GET and matches the GET route
+    # on /runs/template; since no reading can be preferred, nothing is assumed.
+    from federation_audit.client_helpers import _method
+
+    root = tmp_path / "fixture-pr"
+    _backend(root)
+    _write(
+        root,
+        "frontend/src/api/runs.js",
+        "async function request(path, init) {\n"
+        "  const response = await fetch(`${apiBase}${path}`, init);\n"
+        "  return response.json();\n"
+        "}\n"
+        "export const runsClient = { request };\n",
+    )
+    _write(
+        root,
+        "frontend/src/Generic.tsx",
+        'import { runsClient } from "./api/runs";\n'
+        "export default function Generic({ b }) {\n"
+        "  const generic = async () => {\n"
+        '    await runsClient.request("/runs/template", {\n'
+        '      headers: (<T,>(x: T) => x)({}), /* override */ method: "POST",\n'
+        "    });\n"
+        "  };\n"
+        "  const bounded = async () => {\n"
+        '    await runsClient.request("/runs/template", {\n'
+        "      headers: (<T extends object>(x: T) => x)({}),\n"
+        "      // the verb\n"
+        '      method: "POST",\n'
+        "    });\n"
+        "  };\n"
+        "  const element = async () => {\n"
+        '    await runsClient.request("/runs/template", {\n'
+        '      body: <Badge extends={b}>x</Badge>, /* override */ method: "POST",\n'
+        "    });\n"
+        "  };\n"
+        "  return <>\n"
+        "    <button onClick={generic}>Generic</button>\n"
+        "    <button onClick={bounded}>Bounded</button>\n"
+        "    <button onClick={element}>Element</button>\n"
+        "  </>;\n"
+        "}\n",
+    )
+
+    controls = _controls(root)
+
+    for label in ("Generic", "Bounded", "Element"):
+        assert "resolved_target" not in controls[label].observations, label
+    assert _method("{ headers: (<T,>(x: T) => x)({}), /* override */ method: 'POST' }") is None
+    assert _method("{ body: <Badge extends={b}>x</Badge>, /* override */ method: 'POST' }") is None
+    assert _method("{ el: <HTMLElement>node, /* override */ method: 'POST' }") is None
+    # Without a "<", every reading finds the same comments and they are removed.
+    assert _method("{ /* verb */ method: 'POST' }") == "POST"
+    assert _method("{ headers: { a: 1 < 2 }, /* verb */ method: 'PUT' }") == "PUT"
+
+
 def test_string_literal_patterns_stay_linear_on_backslash_runs():
     # A backslash used to be matchable both as an escape and as an ordinary
     # character, so a run of "\a" pairs had exponentially many parses (CodeQL

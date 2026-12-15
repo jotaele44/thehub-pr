@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
-from .jsx_text import comment_spans
+from .jsx_text import Dialect, comment_spans
 from .resolver import ResolutionIndex, ResolvedRoute
 
 IDENT = r"[A-Za-z_$][\w$]*"
@@ -445,15 +445,25 @@ HTTP_METHODS = frozenset({"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTI
 METHOD_KEY = re.compile(r"(['\"]?)method\1")
 
 
-def _strip_comments(text: str) -> str:
-    """``text`` with every comment replaced by a space.
+# Every way a source can read "<": options text may join a caller's fragment
+# from one file to a helper's from another, so its own dialect is not known.
+_DIALECTS: tuple[Dialect, ...] = ("js", "tsx", "ts")
+
+
+def _strip_comments(text: str) -> str | None:
+    """``text`` with every comment replaced by a space, or None if that depends on the dialect.
 
     A comment in front of a key or a spread would otherwise hide it, and a
     comma, colon or brace inside one would split or nest the object literal.
     The lexer knows strings, templates and regular expressions, so ``//`` or
-    ``/*`` inside one of those is left alone.
+    ``/*`` inside one of those is left alone. A ``<`` can open JSX, TypeScript
+    type parameters or a type assertion, and each reading can hide or reveal
+    the comments after it, so when the readings disagree nothing is stripped.
     """
-    spans = comment_spans(text)
+    readings = {tuple(comment_spans(text, dialect=dialect)) for dialect in _DIALECTS}
+    if len(readings) != 1:
+        return None
+    spans = readings.pop()
     if not spans:
         return text
     parts: list[str] = []
@@ -545,9 +555,13 @@ def _options_method(expression: str) -> str | None:
     identifier, a call or a spread of one, may carry any method, so nothing is
     assumed. Properties apply in order, as in JavaScript: a later spread or
     ``method`` replaces an earlier one. Comments are not code and are removed
-    first.
+    first; when what counts as a comment depends on how a ``<`` is read, the
+    method is unknown.
     """
-    value = _unwrap(_strip_comments(expression))
+    stripped = _strip_comments(expression)
+    if stripped is None:
+        return None
+    value = _unwrap(stripped)
     if value in ("", "undefined", "null"):
         return ""
     if not value.startswith("{") or _matching(_mask(value), 0) != len(value) - 1:
