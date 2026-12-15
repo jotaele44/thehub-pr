@@ -173,6 +173,36 @@ function Tracks({ aircraft }) {
   );
 }
 
+// How the tracks file was read, when that has something to say: the layout (a provider playback export is read from its own columns) and every row
+// that was not read, with its row number and reason. It is the section the receipt carries, so the page and the receipt say the same.
+function TracksFile({ info }) {
+  if (!info) return null;
+  const { rejected } = info;
+  const geo = info.format === 'GeoJSON';
+  const unit = geo ? 'Feature' : 'Row';
+  return (
+    <section data-tracks-file className="space-y-1 rounded-md border border-border p-2 text-xs" aria-labelledby="tracks-file-heading">
+      <h5 id="tracks-file-heading" className="text-sm font-semibold">How the tracks file was read</h5>
+      {info.note ? <p data-tracks-file-note>{info.note}</p> : null}
+      <p data-tracks-file-count>
+        {info.rows} {geo ? 'positions' : 'rows'} in the file; {rejected.count === 0 ? `every ${geo ? 'position' : 'row'} was read.` : `${rejected.count} ${geo ? (rejected.count === 1 ? 'entry was' : 'entries were') : (rejected.count === 1 ? 'was' : 'were')} not read${rejected.listedCount < rejected.count ? ` (the first ${rejected.listedCount} are listed)` : ''}.`}
+      </p>
+      {rejected.count ? (
+        <>
+          {geo ? (
+            <p className="text-muted-foreground">
+              A position is a Point or one coordinate of a LineString. Feature 1.3 is the third coordinate of the first feature; Feature 1 alone is the whole feature, and a whole feature set aside counts once here, whatever its coordinates.
+            </p>
+          ) : <p className="text-muted-foreground">Row numbers are the file's: the first line is row 1, and a blank line is a row.</p>}
+          <ul data-tracks-file-rejected className="list-disc pl-4">
+            {rejected.listed.map((r, i) => <li key={`${r.index}-${i}`}>{unit} {r.index}: {r.reason}</li>)}
+          </ul>
+        </>
+      ) : null}
+    </section>
+  );
+}
+
 function Result({ run, onDownload }) {
   const { receipt, observation, reconstruction: reported } = run;
   // The scrubber moves the chart through the observation window and nothing else: the receipt and its candidates are of the whole window.
@@ -205,6 +235,7 @@ function Result({ run, onDownload }) {
         </div>
       ) : null}
       <Tracks aircraft={run.aircraft} />
+      <TracksFile info={receipt.tracksFile} />
       {run.alignment ? <AlignmentResult alignment={run.alignment} coverage={run.alignmentCoverage} window={observation.window} /> : null}
       <ScrubPanel scrubber={scrubber} observation={observation} reconstruction={reconstruction} index={index} onIndex={setIndex} playing={playing} onPlaying={setPlaying} />
       <Overlay geometry={geometry} observation={observation} candidates={receipt.candidates} shownMs={shownMs} />
@@ -391,9 +422,11 @@ export default function ExclusionPanel({ observer, instant, satelliteData }) {
 
         <fieldset className="space-y-2 rounded-xl border border-border p-3">
           <legend className="px-1 text-sm font-semibold">Aircraft tracks (optional)</legend>
-          <p className="text-xs text-muted-foreground">
-            A CSV with the columns time, lat, lon, altitude (and optionally id, callsign) or a GeoJSON file. It is read in this browser and never uploaded. Say where it came from and what its altitudes are:
-            a height is not guessed, and a row without one is rejected. A callsign is a label, not an identity.
+          <p data-exclusion-tracks-note className="text-xs text-muted-foreground">
+            A CSV with the columns time, lat, lon, altitude (and optionally id, callsign), a provider playback export as it is (the columns Timestamp, UTC, Callsign, Position,
+            Altitude, Speed, Direction) or a GeoJSON file. It is read in this browser and never uploaded. Say where it came from and what its altitudes are:
+            a height is not guessed (a provider export does not say whether its altitude is in feet or metres, or what it is measured from, so you declare that),
+            and a row without one is rejected. A callsign is a label, not an identity.
           </p>
           <Field id="ex-file" label="Tracks file" error={fileError || errorFor('tracks')}><input id="ex-file" ref={fileInput} type="file" accept=".csv,.geojson,.json,text/csv,application/json,application/geo+json" className={field} onChange={onFile} aria-describedby={fileError ? 'ex-file-error' : undefined} /></Field>
           {file ? <p data-exclusion-file className="text-xs">Loaded <Mono>{file.name}</Mono>, {(file.size / 1024).toFixed(1)} KB, held in memory only.</p> : null}

@@ -17,8 +17,8 @@ SPEC.loader.exec_module(mod)
 
 META = {
     "schema_version": "spiderweb.jp-flood-live-receipt/v1",
-    "source_main_sha": "fcc340585c851b9bb568a38098c2c9585c83c7f3",
-    "workflow_run_id": 35688020606,
+    "source_main_sha": "5af313a6dec302b2c0af22b53e7b4bea02228cf7",
+    "workflow_run_id": 49098021018,
     "transition_status": "PASS",
     "transition_listed_count": 77,
     "transition_count": 0,
@@ -31,8 +31,8 @@ META = {
 
 RECEIPT = {
     "schema_version": "spiderweb.jp-flood-live-receipt/v1",
-    "source_main_sha": "fcc340585c851b9bb568a38098c2c9585c83c7f3",
-    "workflow_run_id": 35688020606,
+    "source_main_sha": "5af313a6dec302b2c0af22b53e7b4bea02228cf7",
+    "workflow_run_id": 49098021018,
     "certification_invariant": "live observations never auto-promote frozen source_state",
     "transition": {
         "status": "PASS",

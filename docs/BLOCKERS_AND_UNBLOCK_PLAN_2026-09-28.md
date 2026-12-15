@@ -14,6 +14,10 @@
   - The template is fixed in thehub #323 (`f646398`). centinelas #165, ovnis #166, skywatcher #333 and spiderweb #397 re-render it, and aguayluz follows after its maplibre-gl 6 PR.
   - A scan that cannot run now fails the job, while findings stay report-only.
 
+**Resolution update (2026-12-15):**
+
+- **X-04 part (b) is resolved.** The JP-flood capability receipt is now pinned to spiderweb run `49098021018` (receipt commit `9257434`, source main `5af313a`), the latest PASS on `jp-flood-v3-receipts`. Its transition and reproducibility counts match the old pin, so the freshness check reads `CURRENT_EQUIVALENT` and nothing needed readjudication. The test fixtures named in X-04 moved with the pin, and `scripts/federation_reconcile_remote_receipts.py` passes. Part (a), re-pinning the producer receipts, is not covered by this update.
+
 This document lists every blocker the repositories, their CI, and their GitHub issues and pull requests recorded as of the audit date, then gives an ordered plan to clear them. It changes no code, gate, ledger, pin, or status file. It has two parts:
 
 - **Part A** covers blockers that span the federation (`X-nn`). Producer documents point here for them.
