@@ -3,7 +3,7 @@ export const utcText = (ms) => `${new Date(ms).toISOString().replace('T', ' ').s
 
 // How long between two instants, in the largest two units that matter: "3 h 12 min", "45 min", "2 days 4 h".
 export function spanText(ms) {
-  const minutes = Math.floor(Math.max(0, ms) / 60_000);
+  const minutes = Math.floor(ms / 60_000); // a span below zero is under a minute too
   if (minutes < 1) return 'less than a minute';
   const days = Math.floor(minutes / 1440);
   const hours = Math.floor((minutes % 1440) / 60);

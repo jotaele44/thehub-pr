@@ -108,6 +108,13 @@ describe('the form\'s values', () => {
     expect(parseSeismicRequest({ ...DEFAULT_REQUEST, ...change })).toMatchObject({ ok: false, field });
   });
 
+  it('holds the limits as numbers, not only as the constants that carry them: 30 days, and half the Earth\'s circumference as the service counts it', () => {
+    expect(parseSeismicRequest({ ...DEFAULT_REQUEST, days: 30 }).ok).toBe(true);
+    expect(parseSeismicRequest({ ...DEFAULT_REQUEST, days: 31 })).toMatchObject({ ok: false, field: 'days' });
+    expect(parseSeismicRequest({ ...DEFAULT_REQUEST, radiusKm: 20001.6 }).ok).toBe(true);
+    expect(parseSeismicRequest({ ...DEFAULT_REQUEST, radiusKm: 20001.7 })).toMatchObject({ ok: false, field: 'radiusKm' });
+  });
+
   it('takes the limits themselves', () => {
     expect(parseSeismicRequest({ ...DEFAULT_REQUEST, latitude: -90, longitude: 180, radiusKm: MAX_RADIUS_KM, days: MAX_DAYS, minMagnitude: 10 }).ok).toBe(true);
     expect(parseSeismicRequest({ ...DEFAULT_REQUEST, latitude: 90, longitude: -180, radiusKm: 0.001, days: 1, minMagnitude: -1 }).ok).toBe(true);
@@ -167,6 +174,20 @@ describe('the list of events', () => {
     expect(rejected).toBe(4);
   });
 
+  it('counts an event with a time and a latitude but no longitude as not read (each coordinate is checked on its own)', () => {
+    const f = (coordinates) => ({ id: 'x', properties: { time: 1000 }, geometry: { coordinates } });
+    for (const coordinates of [[null, 18], [undefined, 18], ['-66', 18], [-66, null], [-66, 'north']]) {
+      expect(parseEvents({ features: [f(coordinates)] })).toMatchObject({ events: [], rejected: 1 });
+    }
+    expect(parseEvents({ features: [f([-66, 18])] })).toMatchObject({ rejected: 0 });
+  });
+
+  it('reads a link only when it is text, and names an event by its code when the service gives it no id', () => {
+    const f = (id, properties) => ({ ...(id === undefined ? {} : { id }), properties: { time: 1000, ...properties }, geometry: { coordinates: [-66, 18] } });
+    const { events } = parseEvents({ features: [f('a', { url: 42 }), f('b', { url: { href: 'https://earthquake.usgs.gov/x' } }), f(undefined, { code: 'pr2026abcd' }), f(undefined, {})] });
+    expect(events.map((e) => [e.id, e.url])).toEqual([['a', null], ['b', null], [null, null], ['pr2026abcd', null]]); // same instant, so by id as text: 'a', 'b', 'null', 'pr2026abcd'
+  });
+
   it('keeps a missing magnitude or depth missing (null), never 0', () => {
     const { events } = parseEvents({ features: [{ id: 'a', properties: { time: 1000, mag: null }, geometry: { coordinates: [-66, 18] } }] });
     expect(events[0]).toMatchObject({ magnitude: null, depthKm: null, place: null, status: null, type: null, url: null });
@@ -218,6 +239,14 @@ describe('what the events say', () => {
     expect(s.strongest.id).toBe('newer');
     const none = summarise([at(start + 5, null, 'x')], request, now);
     expect(none.strongest).toBeNull();
+  });
+
+  it('reads the latest in the window: an event the service lists after the window ends is not "the latest"', () => {
+    const s = summarise([at(end + 5000, 2, 'after'), at(start + 3 * 3600e3, 2, 'inside')], request, now);
+    expect(s.latest.id).toBe('inside');
+    expect(s.count).toBe(1);
+    const only = summarise([at(end + 5000, 2, 'after')], request, now);
+    expect(only.latest).toBeNull();
   });
 
   it('has nothing for no events: zero, no latest, no strongest, and every bin zero', () => {
@@ -299,6 +328,15 @@ describe('one read', () => {
     const r = await loadEarthquakes(REQUEST, { fetchImpl: fakeFetch({ [URL_COUNT_FLOOR]: { count: EVENT_LIMIT + 500 } }), now: NOW });
     expect(r.state).toBe('TRUNCATED');
     expect(r.counts.withFloor).toBe(EVENT_LIMIT + 500);
+  });
+
+  it('is OK when the catalogue holds exactly as many events as the list can hold, and TRUNCATED from one more', async () => {
+    const make = (n) => ({ features: Array.from({ length: n }, (_, i) => ({ id: `e${i}`, properties: { time: START + i * 1000, mag: 3 }, geometry: { coordinates: [-66, 18, 10] } })) });
+    const exact = await loadEarthquakes(REQUEST, { fetchImpl: fakeFetch({ [URL_COUNT_FLOOR]: { count: 2000 }, [URL_LIST_FLOOR]: make(2000) }), now: NOW });
+    expect(exact.state).toBe('OK');
+    expect(exact.counts).toMatchObject({ withFloor: 2000, listed: 2000 });
+    const over = await loadEarthquakes(REQUEST, { fetchImpl: fakeFetch({ [URL_COUNT_FLOOR]: { count: 2001 }, [URL_LIST_FLOOR]: make(2000) }), now: NOW });
+    expect(over.state).toBe('TRUNCATED');
   });
 
   it('counts an unreadable event as listed, so a list with one in it is not called inconsistent', async () => {

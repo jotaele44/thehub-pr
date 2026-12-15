@@ -130,6 +130,30 @@ describe('the answer', () => {
     expect(screen.getByText(/The newest 25 of 30 are listed; the count and the chart cover all 30\./)).toBeInTheDocument();
   });
 
+  it('says "the newest 25 of N" only when there are more than 25: exactly 25 are all listed, with nothing said', async () => {
+    const real = await realResult();
+    const withEvents = (n) => ({ ...real, events: Array.from({ length: n }, (_, i) => ({ ...real.events[i % real.events.length], id: `x${i}` })) });
+    const { unmount } = render(<SeismicPanel load={async () => withEvents(25)} clock={clock} />);
+    await screen.findByText(/earthquakes of magnitude/);
+    expect(document.querySelectorAll('[data-seismic-events] tbody tr')).toHaveLength(25);
+    expect(screen.queryByText(/The newest 25 of/)).toBeNull();
+    unmount();
+    render(<SeismicPanel load={async () => withEvents(26)} clock={clock} />);
+    expect(await screen.findByText(/The newest 25 of 26 are listed; the count and the chart cover all 26\./)).toBeInTheDocument();
+  });
+
+  it('says how long before the read the latest earthquake was, in the right direction, and says so when a place is not given', async () => {
+    const real = await realResult();
+    const latest = { ...real.summary.latest, time: NOW.getTime() - (3 * 60 + 12) * 60_000, place: null };
+    const strongest = { ...real.summary.strongest, place: null };
+    render(<SeismicPanel load={async () => ({ ...real, summary: { ...real.summary, latest, strongest } })} clock={clock} />);
+    await screen.findByText(/earthquakes of magnitude/);
+    expect(document.querySelector('[data-seismic-latest]')).toHaveTextContent('place not given');
+    expect(document.querySelector('[data-seismic-latest]')).toHaveTextContent('(3 h 12 min before it was read)');
+    expect(document.querySelector('[data-seismic-strongest]')).toHaveTextContent('place not given');
+    expect(document.querySelector('[data-seismic-strongest]')).not.toHaveTextContent('null');
+  });
+
   it('says that zero is an answer when the service gave one, with nothing latest and nothing strongest', async () => {
     const load = async () => realResult({ [URL_COUNT_FLOOR]: { count: 0 }, [URL_LIST_FLOOR]: { features: [] } });
     render(<SeismicPanel load={load} clock={clock} />);
@@ -191,6 +215,48 @@ describe('the form', () => {
     expect(screen.getByText(/23 earthquakes of magnitude 2.5 or more within 300 km/)).toBeInTheDocument();
   });
 
+  const real = (values, options) => loadEarthquakes(values, { fetchImpl: answerFor(), now: NOW, signal: options?.signal });
+
+  it.each([
+    ['Centre latitude (°)', '95', /latitude must be a number from -90 to 90/],
+    ['Centre longitude (°)', '181', /longitude must be a number from -180 to 180/],
+    ['Radius (km)', '0', /false all-clear/],
+    ['Window (days)', '31', /whole number of days from 1 to 30/],
+  ])('refuses a bad value at %s, in words at that field, and moves focus there', async (label, value, message) => {
+    render(<SeismicPanel load={real} clock={clock} />);
+    await screen.findByText(/23 earthquakes/);
+    fireEvent.change(field(label), { target: { value } });
+    fireEvent.click(readButton());
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(message));
+    expect(field(label)).toHaveAttribute('aria-invalid', 'true');
+    expect(field(label)).toHaveFocus();
+  });
+
+  it('does not let the browser submit the form (which would reload the page)', async () => {
+    render(<SeismicPanel load={fixtureLoad()} clock={clock} />);
+    await screen.findByText(/23 earthquakes/);
+    expect(fireEvent.submit(document.querySelector('form'))).toBe(false);
+  });
+
+  it('takes a refusal away as soon as another read is asked, and does not show "Reading…" over the answer already on the page', async () => {
+    let held = false;
+    const load = vi.fn((values, options) => (held ? new Promise(() => {}) : real(values, options)));
+    render(<SeismicPanel load={load} clock={clock} />);
+    await screen.findByText(/23 earthquakes/);
+    fireEvent.change(field('Radius (km)'), { target: { value: '0' } });
+    fireEvent.click(readButton());
+    await screen.findByText(/false all-clear/);
+    held = true;
+    fireEvent.change(field('Radius (km)'), { target: { value: '50' } });
+    fireEvent.click(readButton());
+    expect(screen.queryByText(/false all-clear/)).toBeNull();
+    expect(field('Radius (km)')).not.toHaveAttribute('aria-invalid', 'true');
+    // the answer from before is still there, and the button says a read is out, instead of a line above the answer
+    expect(screen.getByText(/23 earthquakes of magnitude 2.5 or more/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reading… (read again)' })).toBeInTheDocument();
+    expect(screen.queryByText('Reading the catalogue…')).toBeNull();
+  });
+
   it('reads again with what the form holds, and replaces the answer', async () => {
     const calls = [];
     const load = async (values) => { calls.push(values); return loadEarthquakes(values, { fetchImpl: answerFor({ [eventsUrl('count', { latitude: 18.2, longitude: -66.5, radiusKm: 150, days: 7, minMagnitude: null }, NOW)]: { count: 7 }, [eventsUrl('query', { latitude: 18.2, longitude: -66.5, radiusKm: 150, days: 7, minMagnitude: null }, NOW)]: { features: [] } }), now: NOW }); };
@@ -247,6 +313,20 @@ describe('reads that overlap, and a panel that goes away', () => {
     expect(await screen.findByText(/^24 earthquakes/)).toBeInTheDocument();
     expect(screen.queryByText(/^23 earthquakes/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Read the catalogue' })).toBeEnabled();
+  });
+
+  it('keeps saying a read is out while a newer one is, when the older one ends first', async () => {
+    const pending = [];
+    const load = vi.fn((values, options) => new Promise((resolve, reject) => { pending.push({ options, resolve, reject }); }));
+    render(<SeismicPanel load={load} clock={clock} />);
+    fireEvent.click(readButton());
+    expect(pending).toHaveLength(2);
+    await act(async () => { pending[0].resolve(await realResult()); });
+    expect(screen.getByRole('button', { name: 'Reading… (read again)' })).toBeInTheDocument();
+    expect(document.querySelector('[data-seismic-result]')).toBeNull();
+    await act(async () => { pending[1].resolve(await realResult()); });
+    expect(await screen.findByRole('button', { name: 'Read the catalogue' })).toBeInTheDocument();
+    expect(await screen.findByText(/23 earthquakes/)).toBeInTheDocument();
   });
 
   it('under StrictMode, where the opening read is made twice, keeps the second and cancels the first', async () => {

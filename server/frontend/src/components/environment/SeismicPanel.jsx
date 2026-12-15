@@ -139,7 +139,8 @@ export default function SeismicPanel({ load = loadEarthquakes, clock = () => new
         setResult(answer);
       }
     } catch (error) {
-      if (mine !== runId.current || mineController.signal.aborted) return;
+      // every newer read, and the panel going away, aborts the controller of the read before it: an aborted read is a read nobody is waiting for
+      if (mineController.signal.aborted) return;
       setResult({ state: 'UNAVAILABLE', reason: error?.message ?? 'The earthquakes could not be read.', retrievedAt: clock().toISOString() });
     } finally {
       if (mine === runId.current) setReading(false);

@@ -22,6 +22,11 @@ describe('times', () => {
     expect(spanText(26 * 3600_000)).toBe('1 day 2 h');
     expect(spanText((2 * 24 + 4) * 3600_000)).toBe('2 days 4 h');
     expect(spanText(-5)).toBe('less than a minute');
+    // a day is 1440 minutes: 23 h 40 min is not yet a day, and 23 h 59 min is the last minute before one
+    expect(spanText((23 * 60 + 40) * 60_000)).toBe('23 h 40 min');
+    expect(spanText(1439 * 60_000)).toBe('23 h 59 min');
+    expect(spanText(1440 * 60_000)).toBe('1 day');
+    expect(spanText(-3 * 3600_000)).toBe('less than a minute');
   });
 });
 
