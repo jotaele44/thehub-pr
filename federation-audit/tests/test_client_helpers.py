@@ -295,6 +295,59 @@ def test_forwarded_fetch_options_assume_get_only_when_provably_absent(tmp_path: 
     assert controls["Pinned"].observations["resolved_target"] == "GET /api/runs/template"
 
 
+def test_comments_in_fetch_options_neither_hide_nor_invent_a_method(tmp_path: Path):
+    # Comments are not code. One in front of a key or a spread must not hide
+    # it (a hidden POST, or a hidden opaque spread, would read as GET), and
+    # punctuation inside one must not split or nest the object literal.
+    root = tmp_path / "fixture-pr"
+    _backend(root)
+    _write(
+        root,
+        "frontend/src/api/runs.js",
+        "async function request(path, init) {\n"
+        "  const response = await fetch(`${apiBase}${path}`, init);\n"
+        "  return response.json();\n"
+        "}\n"
+        "export const runsClient = { request };\n",
+    )
+    _write(
+        root,
+        "frontend/src/Commented.jsx",
+        'import { runsClient } from "./api/runs";\n'
+        "export default function Commented({ init }) {\n"
+        "  const block = async () => {\n"
+        '    await runsClient.request("/runs/r1/control", { /* request verb */ method: "POST" });\n'
+        "  };\n"
+        "  const line = async () => {\n"
+        '    await runsClient.request("/runs/r1/control", {\n'
+        "      // the verb\n"
+        '      method: "POST",\n'
+        "    });\n"
+        "  };\n"
+        "  const spread = async () => {\n"
+        '    await runsClient.request("/runs/template", { /* caller options */ ...init });\n'
+        "  };\n"
+        "  const punctuated = async () => {\n"
+        '    await runsClient.request("/runs/template", { method: "GET" /* not: {POST, PUT */ });\n'
+        "  };\n"
+        "  return <>\n"
+        "    <button onClick={block}>Block</button>\n"
+        "    <button onClick={line}>Line</button>\n"
+        "    <button onClick={spread}>Spread</button>\n"
+        "    <button onClick={punctuated}>Punctuated</button>\n"
+        "  </>;\n"
+        "}\n",
+    )
+
+    controls = _controls(root)
+
+    for label in ("Block", "Line"):
+        target = controls[label].observations.get("resolved_target")
+        assert target == "POST /api/runs/{run_id}/control", (label, target)
+    assert "resolved_target" not in controls["Spread"].observations
+    assert controls["Punctuated"].observations["resolved_target"] == "GET /api/runs/template"
+
+
 def test_string_literal_patterns_stay_linear_on_backslash_runs():
     # A backslash used to be matchable both as an escape and as an ordinary
     # character, so a run of "\a" pairs had exponentially many parses (CodeQL

@@ -30,6 +30,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
+from .jsx_text import comment_spans
 from .resolver import ResolutionIndex, ResolvedRoute
 
 IDENT = r"[A-Za-z_$][\w$]*"
@@ -444,6 +445,27 @@ HTTP_METHODS = frozenset({"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTI
 METHOD_KEY = re.compile(r"(['\"]?)method\1")
 
 
+def _strip_comments(text: str) -> str:
+    """``text`` with every comment replaced by a space.
+
+    A comment in front of a key or a spread would otherwise hide it, and a
+    comma, colon or brace inside one would split or nest the object literal.
+    The lexer knows strings, templates and regular expressions, so ``//`` or
+    ``/*`` inside one of those is left alone.
+    """
+    spans = comment_spans(text)
+    if not spans:
+        return text
+    parts: list[str] = []
+    last = 0
+    for start, end in spans:
+        parts.append(text[last:start])
+        parts.append(" ")
+        last = end
+    parts.append(text[last:])
+    return "".join(parts)
+
+
 def _unwrap(expression: str) -> str:
     """Drop parentheses that enclose the whole expression."""
     value = expression.strip()
@@ -522,9 +544,10 @@ def _options_method(expression: str) -> str | None:
     arguments as ``undefined``. Anything still opaque, such as a bare
     identifier, a call or a spread of one, may carry any method, so nothing is
     assumed. Properties apply in order, as in JavaScript: a later spread or
-    ``method`` replaces an earlier one.
+    ``method`` replaces an earlier one. Comments are not code and are removed
+    first.
     """
-    value = _unwrap(expression)
+    value = _unwrap(_strip_comments(expression))
     if value in ("", "undefined", "null"):
         return ""
     if not value.startswith("{") or _matching(_mask(value), 0) != len(value) - 1:
