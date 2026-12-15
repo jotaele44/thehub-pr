@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/thehub-pr",
-  "source_commit": "2485f158d9296b76f9194087c0360b60071c578a",
+  "source_commit": "3a5a3bd5312b1a9b8a30079cf5d21418fe50952d",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -671,27 +671,27 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/pages/Operations.jsx:30:!disabled && onSelect(operation)} disabled= aria-disabled= data-operation-id= className= > · writes )}",
+      "pattern": "server/frontend/src/pages/Operations.jsx:32:!disabled && onSelect(operation)} disabled= aria-disabled= data-operation-id= className= > · writes )}",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/pages/Operations.jsx:30"
+        "server/frontend/src/pages/Operations.jsx:32"
       ]
     },
     {
-      "pattern": "server/frontend/src/pages/Operations.jsx:330:Dry run",
+      "pattern": "server/frontend/src/pages/Operations.jsx:336:Dry run",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/pages/Operations.jsx:330"
+        "server/frontend/src/pages/Operations.jsx:336"
       ]
     },
     {
-      "pattern": "server/frontend/src/pages/Operations.jsx:333:Run",
+      "pattern": "server/frontend/src/pages/Operations.jsx:339:Run",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/pages/Operations.jsx:333"
+        "server/frontend/src/pages/Operations.jsx:339"
       ]
     },
     {
@@ -1263,51 +1263,51 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/components/manager/SecretPresencePanel.jsx:51:)); }} > Store",
+      "pattern": "server/frontend/src/components/manager/SecretPresencePanel.jsx:53:)); }} > Store",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/manager/SecretPresencePanel.jsx:51"
+        "server/frontend/src/components/manager/SecretPresencePanel.jsx:53"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/manager/SecretPresencePanel.jsx:65:onDelete?.(entry.secret_id)} >",
+      "pattern": "server/frontend/src/components/manager/SecretPresencePanel.jsx:67:onDelete?.(entry.secret_id)} >",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/manager/SecretPresencePanel.jsx:65"
+        "server/frontend/src/components/manager/SecretPresencePanel.jsx:67"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/manager/RunConsole.jsx:70:Cancel",
+      "pattern": "server/frontend/src/components/manager/RunConsole.jsx:72:unlabeled-control",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/manager/RunConsole.jsx:70"
+        "server/frontend/src/components/manager/RunConsole.jsx:72"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/manager/RunConsole.jsx:153:Dismiss",
+      "pattern": "server/frontend/src/components/manager/RunConsole.jsx:155:unlabeled-control",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/manager/RunConsole.jsx:153"
+        "server/frontend/src/components/manager/RunConsole.jsx:155"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/manager/RepositoryDataHealthPanel.jsx:86:operation && !disabled && onSelect(operation)} >",
+      "pattern": "server/frontend/src/components/manager/RepositoryDataHealthPanel.jsx:90:operation && !disabled && onSelect(operation)} >",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/manager/RepositoryDataHealthPanel.jsx:86"
+        "server/frontend/src/components/manager/RepositoryDataHealthPanel.jsx:90"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/manager/OperationForm.jsx:47:onPickFile?.(slot)} >",
+      "pattern": "server/frontend/src/components/manager/OperationForm.jsx:49:onPickFile?.(slot)} >",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/manager/OperationForm.jsx:47"
+        "server/frontend/src/components/manager/OperationForm.jsx:49"
       ]
     },
     {
@@ -1543,11 +1543,11 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/pages/Operations\\.jsx:30:!disabled\\ \\&\\&\\ onSelect\\(operation\\)\\}\\ disabled=\\ aria\\-disabled=\\ data\\-operation\\-id=\\ className=\\ >\\ ·\\ writes\\ \\)\\}",
+      "pattern": "server/frontend/src/pages/Operations\\.jsx:32:!disabled\\ \\&\\&\\ onSelect\\(operation\\)\\}\\ disabled=\\ aria\\-disabled=\\ data\\-operation\\-id=\\ className=\\ >\\ ·\\ writes\\ \\)\\}",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
       "evidence": [
-        "server/frontend/src/pages/Operations.jsx:30"
+        "server/frontend/src/pages/Operations.jsx:32"
       ]
     },
     {
@@ -1707,7 +1707,7 @@
       "classification": "PRESENTATION_ONLY",
       "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
       "evidence": [
-        "server/frontend/src/components/manager/SecretPresencePanel.jsx:51"
+        "server/frontend/src/components/manager/SecretPresencePanel.jsx:53"
       ]
     },
     {
@@ -1715,7 +1715,7 @@
       "classification": "PRESENTATION_ONLY",
       "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
       "evidence": [
-        "server/frontend/src/components/manager/SecretPresencePanel.jsx:65"
+        "server/frontend/src/components/manager/SecretPresencePanel.jsx:67"
       ]
     },
     {
@@ -1723,7 +1723,7 @@
       "classification": "PRESENTATION_ONLY",
       "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
       "evidence": [
-        "server/frontend/src/components/manager/RepositoryDataHealthPanel.jsx:86"
+        "server/frontend/src/components/manager/RepositoryDataHealthPanel.jsx:90"
       ]
     },
     {
@@ -1731,7 +1731,7 @@
       "classification": "PRESENTATION_ONLY",
       "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
       "evidence": [
-        "server/frontend/src/components/manager/OperationForm.jsx:47"
+        "server/frontend/src/components/manager/OperationForm.jsx:49"
       ]
     },
     {

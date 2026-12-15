@@ -197,18 +197,18 @@ export const GAP_CHIP = {
 export const MANAGER_GATE_STATUS = {
   passed: GREEN,
   failed: RED,
-  not_run: SLATE,
-  blocked_not_certified: AMBER,
-  deferred: NEUTRAL,
+  'not_run': SLATE,
+  'blocked_not_certified': AMBER,
+  'deferred': NEUTRAL,
 };
 
 export const RUN_STATUS = {
-  succeeded: GREEN,
+  'succeeded': GREEN,
   failed: RED,
-  cancelled: SLATE,
-  timed_out: AMBER,
-  rolled_back: VIOLET,
-  quarantined: RED,
+  'cancelled': SLATE,
+  'timed_out': AMBER,
+  'rolled_back': VIOLET,
+  'quarantined': RED,
   running: BLUE,
 };
 
@@ -223,7 +223,7 @@ export const RISK_CLASS = {
 
 export const SECRET_PRESENCE = {
   present: GREEN,
-  absent: AMBER,
+  'absent': AMBER,
   unavailable: RED,
 };
 

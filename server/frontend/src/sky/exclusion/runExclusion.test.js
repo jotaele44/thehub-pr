@@ -4,6 +4,7 @@ import { loadSatelliteElements } from '../satelliteElements';
 import { gpUrl } from '../satellites';
 import aircraftReference from './fixtures/aircraftReference.json';
 import { EMPTY_DECLARATION_DRAFT, EMPTY_OBSERVATION_DRAFT, DEFAULT_TERRAIN_DRAFT } from './exclusionForm';
+import { receiptJson } from './reconstruction';
 import { detectTrackFormat, runExclusion } from './runExclusion';
 
 const frozen = JSON.parse(elementsText).items;
@@ -17,6 +18,49 @@ const draft = (patch = {}) => ({
   ...EMPTY_OBSERVATION_DRAFT, time: new Date(EPOCH + 300000).toISOString(), timeUncertainty: '5',
   lat: String(aircraftReference.observer.lat), lon: String(aircraftReference.observer.lon), height: String(aircraftReference.observer.height),
   azimuth: '200', elevation: '60', azimuthReference: 'TRUE', tolerance: '0.5', ...patch,
+});
+
+// A provider-layout file (header Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction) made from the reference scenario's track A, so the
+// points are the reference's and only the layout is the provider's. SYNTHETIC: no real capture.
+describe('what the receipt says about how the tracks file was read', () => {
+  const trackA = aircraftReference.tracks.A;
+  const providerCsv = (rows = trackA.rows) => ['Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction',
+    ...rows.map((r) => `${Math.floor(Date.parse(r.time) / 1000)},${r.time},N0SYN,"${r.lat}, ${r.lon}",${r.altitude_m},100,90`)].join('\n');
+  const run = (text, name = 'tracks.csv') => runExclusion({ observationDraft: draft(), tracks: { text, name, declarationDraft: DECLARATION } });
+
+  it('adds a tracksFile section for a provider file, with the layout note and the row counts, and keeps it in the downloaded receipt', async () => {
+    const r = await run(providerCsv());
+    expect(r.ok).toBe(true);
+    expect(r.aircraft.denominator).toMatchObject({ tracks: 1, checked: 1 });
+    expect(r.receipt.tracksFile).toMatchObject({ format: 'CSV', layout: 'provider-playback', rows: trackA.rows.length, rejected: { count: 0, listed: [] } });
+    expect(r.receipt.tracksFile.note).toMatch(/provider playback layout/);
+    expect(JSON.parse(receiptJson(r.receipt)).tracksFile).toEqual(JSON.parse(JSON.stringify(r.receipt.tracksFile)));
+  });
+
+  it('lists the rows that were not read, with their row number and reason, in the receipt', async () => {
+    const rows = trackA.rows.map((row, i) => (i === 1 ? { ...row, altitude_m: '' } : row));
+    const r = await run(providerCsv(rows));
+    expect(r.ok).toBe(true);
+    expect(r.receipt.tracksFile.rejected.count).toBe(1);
+    expect(r.receipt.tracksFile.rejected.listed[0]).toEqual({ index: 3, track: 'track-1', reason: 'the altitude is missing (it is not assumed to be ground level)' });
+  });
+
+  it('adds the section for a plain file only when a row was not read, and leaves the receipt exactly as it was otherwise', async () => {
+    const clean = await run(csv);
+    expect(clean.ok).toBe(true);
+    expect('tracksFile' in clean.receipt).toBe(false);
+    const lines = csv.split('\n');
+    lines[2] = lines[2].replace(/,[^,]*,[^,]*$/, ',,A'); // the altitude of the second row left empty
+    const lossy = await run(lines.join('\n'));
+    expect(lossy.receipt.tracksFile).toMatchObject({ layout: 'plain', note: null, rejected: { count: 1 } });
+    expect(lossy.receipt.tracksFile.rejected.listed[0]).toMatchObject({ index: 3, reason: expect.stringMatching(/altitude is missing/) });
+    expect(clean.receipt.contentDigest).not.toBe(lossy.receipt.contentDigest);
+  });
+
+  it('adds nothing when no tracks were supplied', async () => {
+    const r = await runExclusion({ observationDraft: draft() });
+    expect('tracksFile' in r.receipt).toBe(false);
+  });
 });
 
 describe('runExclusion', () => {

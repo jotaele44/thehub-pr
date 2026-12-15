@@ -1390,7 +1390,7 @@ test.describe('sky workspace', () => {
 
   // The rule-out result for the reference scenario in which aircraft A passes through the sight line, reported three seconds AFTER the moment the
   // sight line is aimed at it: so A's closest approach (12:02:04) is inside the ±10 s window but is not the reported time (12:02:07).
-  async function openScrubResult(page, { reducedMotion = false } = {}) {
+  async function openScrubResult(page, { reducedMotion = false, tracksFile = null } = {}) {
     const requests = [];
     page.on('request', (request) => requests.push({ url: request.url(), method: request.method() }));
     // the repo's config asks for reduced motion in every test, so each case says which it wants: the one with Play needs it off
@@ -1413,16 +1413,73 @@ test.describe('sky workspace', () => {
     await panel.getByLabel('Sight line elevation (°)').fill(String(pass.elevation));
     await panel.getByLabel('Azimuth reference').selectOption('TRUE');
     await panel.getByLabel(/Tolerance/).fill(String(pass.tolerance_deg));
-    const csv = ['time,lat,lon,altitude,id', ...Object.values(AIRCRAFT_REFERENCE.tracks).flatMap((track) => track.rows.map((r) => `${r.time},${r.lat},${r.lon},${r.altitude_m},${track.id}`))].join('\n');
-    await panel.getByLabel('Tracks file').setInputFiles({ name: 'tracks.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
-    await expect(panel.locator('[data-exclusion-file]')).toContainText('tracks.csv');
+    // the plain layout of the reference tracks unless the case brings its own file (name, text, and the unit its altitude is declared in)
+    const csv = tracksFile?.csv ?? ['time,lat,lon,altitude,id', ...Object.values(AIRCRAFT_REFERENCE.tracks).flatMap((track) => track.rows.map((r) => `${r.time},${r.lat},${r.lon},${r.altitude_m},${track.id}`))].join('\n');
+    const fileName = tracksFile?.name ?? 'tracks.csv';
+    await panel.getByLabel('Tracks file').setInputFiles({ name: fileName, mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await expect(panel.locator('[data-exclusion-file]')).toContainText(fileName);
     await panel.getByLabel('Where the tracks came from').fill('synthetic tracks of the reference fixture');
     await panel.getByLabel('Altitude reference').selectOption('ELLIPSOID');
-    await panel.getByLabel('Altitude unit').selectOption('m');
+    await panel.getByLabel('Altitude unit').selectOption(tracksFile?.unit ?? 'm');
     await panel.getByRole('button', { name: 'Check against ordinary explanations' }).click();
     await expect(panel.locator('[data-testid="conclusion-headline"]')).toBeVisible();
     return { panel, requests, reported };
   }
+
+  // The same rows of aircraft A, written as a provider playback export (SYNTHETIC: invented callsign, altitude in feet, the epoch seconds of each UTC) and
+  // as a plain file that carries the same callsign, so the two can be compared on what they say about the sight line.
+  function providerAndPlainFiles({ withUnreadableRow }) {
+    const track = AIRCRAFT_REFERENCE.tracks.A;
+    const feet = (metres) => metres / 0.3048;
+    const provider = ['Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction',
+      ...track.rows.map((r) => `${Date.parse(r.time) / 1000},${r.time},SYN001,"${r.lat}, ${r.lon}",${feet(r.altitude_m)},0,0`),
+      ...(withUnreadableRow ? [`${Date.parse('2026-11-04T12:00:07.000Z') / 1000},2026-11-04T12:00:07.000Z,SYN001,"no position here",9000,0,0`] : [])].join('\n');
+    const plain = ['time,lat,lon,altitude,callsign', ...track.rows.map((r) => `${r.time},${r.lat},${r.lon},${feet(r.altitude_m)},SYN001`)].join('\n');
+    return { provider, plain, rowsInProvider: track.rows.length + (withUnreadableRow ? 1 : 0), unreadableRowNumber: track.rows.length + 2 };
+  }
+
+  test('reads a provider playback file picked in the real file input: says how it was read, lists the row it did not read, and gives the result the same rows give in the plain layout (SYNTHETIC rows)', async ({ page }) => {
+    test.setTimeout(120000);
+    const files = providerAndPlainFiles({ withUnreadableRow: true });
+    const { panel, requests } = await openScrubResult(page, { tracksFile: { name: 'playback.csv', csv: files.provider, unit: 'ft' } });
+    // the hint names the layout and says the file does not give its own altitude unit or reference
+    await expect(panel.locator('[data-exclusion-tracks-note]')).toContainText('provider playback');
+    await expect(panel.locator('[data-exclusion-tracks-note]')).toContainText('does not say');
+
+    // how the file was read: the layout, the counts, and the one row that was not read, with its row number (the header is row 1) and its reason
+    const section = panel.locator('[data-tracks-file]');
+    await expect(section).toBeVisible();
+    await expect(section.locator('[data-tracks-file-note]')).toContainText('Read as the provider playback layout');
+    await expect(section.locator('[data-tracks-file-count]')).toHaveText(`${files.rowsInProvider} rows in the file; 1 was not read.`);
+    await expect(section.locator('[data-tracks-file-rejected] li')).toHaveText([`Row ${files.unreadableRowNumber}: the position is not "latitude, longitude"`]);
+    await expect(section).toContainText('Row numbers are the file\'s: the first line is row 1, and a blank line is a row.');
+
+    // the aircraft is the callsign the file carries (a label, not an identification), and it is a candidate at the moment the sight line is aimed at it
+    const candidates = panel.locator('[data-testid="candidates"]');
+    await expect(candidates.locator('[data-candidate="SYN001"]')).toHaveCount(1);
+    const fromProvider = { headline: await panel.locator('[data-testid="conclusion-headline"]').textContent(), candidates: await candidates.textContent() };
+
+    // the receipt carries the same section, still not certified, and its digest is the one on the page
+    const [download] = await Promise.all([page.waitForEvent('download'), panel.getByRole('button', { name: 'Download the receipt (JSON)' }).click()]);
+    const receipt = JSON.parse(readFileSync(await download.path(), 'utf8'));
+    expect(receipt).toMatchObject({ contract: 'sky-exclusion-v1', certification: { status: 'NOT_CERTIFIED' } });
+    expect(receipt.tracksFile).toMatchObject({ format: 'CSV', layout: 'provider-playback', rows: files.rowsInProvider, rejected: { count: 1, listedCount: 1 } });
+    expect(receipt.tracksFile.rejected.listed).toEqual([expect.objectContaining({ index: files.unreadableRowNumber, reason: 'the position is not "latitude, longitude"' })]);
+    await expect(panel.locator('[data-testid="digest"]')).toHaveText(receipt.contentDigest);
+
+    // the same rows in the plain layout give the same sight-line result, and there is nothing to say about how that file was read
+    // exact: the section that says how the first file was read is a region whose name also contains "tracks file"
+    await panel.getByLabel('Tracks file', { exact: true }).setInputFiles({ name: 'plain.csv', mimeType: 'text/csv', buffer: Buffer.from(files.plain) });
+    await expect(panel.locator('[data-exclusion-file]')).toContainText('plain.csv');
+    await panel.getByRole('button', { name: 'Check against ordinary explanations' }).click();
+    await expect(panel.locator('[data-tracks-file]')).toHaveCount(0);
+    await expect(candidates.locator('[data-candidate="SYN001"]')).toHaveCount(1);
+    expect({ headline: await panel.locator('[data-testid="conclusion-headline"]').textContent(), candidates: await candidates.textContent() }).toEqual(fromProvider);
+
+    // the file was read in the browser and its name or rows went nowhere
+    expect(requests.filter((r) => /playback|plain\.csv|SYN001/.test(r.url))).toEqual([]);
+    expect(requests.filter((r) => r.method !== 'GET' && !new URL(r.url).pathname.startsWith('/api/'))).toEqual([]);
+  });
 
   test('moves through the observation window: a slider that answers its keys, step and Play, a candidate at its closest approach, a chart that follows, and a result that does not change', async ({ page }) => {
     test.setTimeout(120000);

@@ -257,7 +257,7 @@ function dedupe(lists) {
 // passed through JSON so that the digest is of exactly what a downloaded file contains.
 export async function buildExclusionReceipt({
   observation, celestial = null, satellites = null, aircraft = null, horizon = null, terrain = null, alignment = null,
-  reconstruction = null, notRun = {}, generatedAt = new Date(),
+  reconstruction = null, notRun = {}, generatedAt = new Date(), tracksFile = null,
 } = {}) {
   if (!observation || observation.contract !== 'sky-observation-v1') throw new RangeError('A receipt needs a parsed observation (parseObservation).');
   if (!(generatedAt instanceof Date) || Number.isNaN(generatedAt.getTime())) throw new RangeError('generatedAt must be a valid date.');
@@ -286,6 +286,9 @@ export async function buildExclusionReceipt({
       ? `${terrainUnknown} candidate${terrainUnknown === 1 ? ' was' : 's were'} not tested against terrain that is known (no terrain horizon was given, or it had no data in that direction), so terrain may have hidden ${terrainUnknown === 1 ? 'it' : 'them'}.`
       : null,
     alignment: alignmentSection,
+    // How the tracks file was read, when that has something to say (the provider layout, or rows that were not read). Absent otherwise, so a
+    // receipt for a file in which every row was read as the plain layout is exactly what it was before this section existed.
+    tracksFile: tracksFile ?? undefined,
     reconstruction,
     rules: [
       'MODELLED is not OBSERVED: bodies and satellites are computed, aircraft positions are reports or straight lines between them.',

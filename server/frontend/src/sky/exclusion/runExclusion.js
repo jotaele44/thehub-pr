@@ -8,7 +8,7 @@
 // terrain and says so in the receipt's notChecked, because the other checks are still worth having.
 import { checkAircraft } from './aircraftExclusion.js';
 import { sourcesFromDrafts, tracksAsSource } from './alignmentForm.js';
-import { parseTrackCsv, parseTrackGeoJson, validateDeclaration } from './aircraftTracks.js';
+import { describeTracksFile, parseTrackCsv, parseTrackGeoJson, validateDeclaration } from './aircraftTracks.js';
 import { checkCelestial } from './celestialExclusion.js';
 import { MAX_EVENTS, alignSources, windowCoverage } from './clockAlignment.js';
 import { declarationFieldOf, declarationFromDraft, observationFromDraft, terrainOptionsFromDraft } from './exclusionForm.js';
@@ -122,6 +122,7 @@ export async function runExclusion({
   const reconstruction = reconstructSky(observation, skyInputs);
   const receipt = await buildExclusionReceipt({
     observation, celestial, satellites, aircraft, horizon, terrain: terrainRead, alignment, reconstruction, notRun, generatedAt,
+    tracksFile: parsedTracks ? describeTracksFile(parsedTracks) : null,
   });
   return {
     ok: true, observation, celestial, satellites, aircraft, horizon, alignment, alignmentCoverage, reconstruction, skyInputs, receipt, parsedTracks, notRun,

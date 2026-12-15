@@ -138,7 +138,10 @@ stages, and this section says what is true now.
   `ProvenanceInspector`), the Evidence Inspector page and the Entity page;
   and the research assistant (`ResearchAssistant`, `ModuleChat`,
   `OperatorChat`, `MessageBubble`, `MemoryPanel`) with the OVNIS Reports and
-  Show Log tabs (`OvnisResearchTabs`).
+  Show Log tabs (`OvnisResearchTabs`);
+  and the Operations page with its six manager panels (`GateStatusPanel`,
+  `OperationForm`, `PrerequisitePanel`, `RepositoryDataHealthPanel`,
+  `RunConsole`, `SecretPresencePanel`).
   Every other page is still English only.
 - The evidence states are named in `src/lib/evidenceState.js`. Each axis,
   value, edge state and contradiction state keeps its English `label` and
@@ -159,6 +162,13 @@ stages, and this section says what is true now.
   translated). The instructions the Hub sends to the model are English in
   either language; the language of the *answer* is the separate "Answer
   language" choice on that page, which defaults to Spanish.
+- On the Operations page, the words the page owns follow the language on
+  screen, and so do the run, gate and credential states (through
+  `enumLabel`). These are shown as the native manager reports them:
+  operation ids and categories, a write scope, a risk class, an enablement
+  reason, a gate's requirement and reason, a prerequisite's name and
+  remediation, log output, receipt fields and credential names. Parameter
+  labels on the generated form come from the signed policy's parameter names.
 - Inside an extracted page, these are still English because they belong to a
   later group: the task-group names from `src/lib/task-utils.js`; in the
   producer workspaces, what each tab loads from another component: the
