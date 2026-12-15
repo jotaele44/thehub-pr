@@ -108,6 +108,23 @@ describe('with WebGL', () => {
     expect(screen.getByRole('table')).toBeInTheDocument();
   });
 
+  it('keeps the controls off until the engine is ready, and the view can be reached with the keyboard once it is', async () => {
+    const late = fakeRenderer();
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    const slow = async () => { await gate; return late.loadRenderer(); };
+    render(<SkyDome scene={scene()} supportsWebGL={() => true} loadRenderer={slow} />);
+    for (const name of ['Look along the sight line', 'Frame the aircraft', 'Frame everything, satellites too', 'Left', 'Right', 'Up', 'Down', 'Closer', 'Farther']) {
+      expect(screen.getByRole('button', { name })).toBeDisabled();
+    }
+    expect(fireEvent.keyDown(view(), { key: 'ArrowLeft' })).toBe(true);
+    expect(late.calls.setView).toEqual([]);
+    await act(async () => { release(); });
+    await ready();
+    for (const name of ['Look along the sight line', 'Frame the aircraft', 'Left', 'Farther']) expect(screen.getByRole('button', { name })).toBeEnabled();
+    expect(view()).toHaveAttribute('tabindex', '0');
+  });
+
   it('turns on the arrow keys as the eye, leaves a key it does not use alone, and ignores a key chord', async () => {
     const { calls, loadRenderer } = fakeRenderer();
     const s = scene();
@@ -240,6 +257,8 @@ describe('what the page says in words', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toHaveTextContent(`${below.length} stars and bodies below the horizon`);
     for (const n of below) expect(rows[0].textContent).toContain(n.name);
+    // and they are not also listed one by one
+    expect(document.querySelector(`[data-sky-dome-row="${below[0].name}"]`)).toBeNull();
     // a satellite below the horizon keeps its own row: there are few, and they are named in the check
     expect(document.querySelector('[data-sky-dome-row="Below"]')).toHaveTextContent('no: below the horizon');
   });
