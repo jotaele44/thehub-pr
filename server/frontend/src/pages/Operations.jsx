@@ -22,8 +22,10 @@ import {
   tokenFields,
 } from "@/components/manager/managerClient";
 import { RISK_CLASS } from "@/lib/chips";
+import { useT } from "@/i18n/useT";
 
 function OperationRow({ operation, selected, onSelect }) {
+  const { t } = useT();
   const disabled = !operation.enabled;
   return (
     <li>
@@ -44,7 +46,7 @@ function OperationRow({ operation, selected, onSelect }) {
           <StatusChip map={RISK_CLASS} value={operation.riskClass} />
         </div>
         <p className="text-xs text-muted-foreground mt-1">
-          {operation.category} · writes {operation.writeScope}
+          {operation.category} · {t('ops.row.writes', { scope: operation.writeScope })}
         </p>
         {disabled && (
           <p className="text-xs text-status-warning-fg mt-1 flex items-start gap-1">
@@ -74,6 +76,10 @@ export default function Operations({ api = managerApi, subscribe = subscribeToRu
   const [prerequisites, setPrerequisites] = useState([]);
   const [error, setError] = useState("");
   const unsubscribe = useRef(null);
+  const { t } = useT();
+  // The load effect runs once per api; it reads the current translator through a ref.
+  const tRef = useRef(t);
+  tRef.current = t;
 
   useEffect(() => {
     let active = true;
@@ -91,7 +97,7 @@ export default function Operations({ api = managerApi, subscribe = subscribeToRu
       .catch((cause) => {
         if (!active) return;
         setState(cause instanceof ManagerUnavailableError ? "unavailable" : "error");
-        setError(cause?.message || "The operations plane could not be reached.");
+        setError(cause?.message || tRef.current('ops.error.unreachable'));
       });
     return () => {
       active = false;
@@ -136,9 +142,9 @@ export default function Operations({ api = managerApi, subscribe = subscribeToRu
       setPlan(await api.plan(selected.operationId, cleanValues(fields, values)));
     } catch (cause) {
       setPlan(null);
-      setError(cause?.detail || cause?.message || "The plan could not be produced.");
+      setError(cause?.detail || cause?.message || t('ops.error.plan'));
     }
-  }, [api, fields, selected, values]);
+  }, [api, fields, selected, t, values]);
 
   const doRun = useCallback(async () => {
     if (!selected) return;
@@ -164,9 +170,9 @@ export default function Operations({ api = managerApi, subscribe = subscribeToRu
       }
     } catch (cause) {
       setRun({ status: "failed" });
-      setError(cause?.detail || cause?.message || "The operation could not be started.");
+      setError(cause?.detail || cause?.message || t('ops.error.start'));
     }
-  }, [api, fields, plan, selected, tokens, values]);
+  }, [api, fields, plan, selected, t, tokens, values]);
 
   const doCancel = useCallback(() => {
     if (run?.runId) api.cancel(run.runId).catch(() => {});
@@ -185,7 +191,7 @@ export default function Operations({ api = managerApi, subscribe = subscribeToRu
   if (state === "loading") {
     return (
       <div className="p-6 space-y-4">
-        <PageHeader title="Operations" icon={TerminalSquare} />
+        <PageHeader title={t('ops.title')} icon={TerminalSquare} />
         <Skeleton className="h-64 w-full" />
       </div>
     );
@@ -194,13 +200,13 @@ export default function Operations({ api = managerApi, subscribe = subscribeToRu
   if (state !== "connected") {
     return (
       <div className="p-6">
-        <PageHeader title="Operations" icon={TerminalSquare} />
+        <PageHeader title={t('ops.title')} icon={TerminalSquare} />
         <EmptyState
           icon={TerminalSquare}
-          title="The operations plane is unavailable"
+          title={t('ops.unavailable.title')}
           description={
             state === "unavailable"
-              ? "This page requires the native manager session. Open TheHub through the desktop application."
+              ? t('ops.unavailable.native')
               : error
           }
         />
@@ -211,11 +217,11 @@ export default function Operations({ api = managerApi, subscribe = subscribeToRu
   return (
     <div className="p-6 space-y-6">
       <PageHeader
-        title="Operations"
+        title={t('ops.title')}
         icon={TerminalSquare}
         description={
           accounting
-            ? `${accounting.enabled} of ${accounting.total} declared operations are enabled. Policy sequence ${accounting.sequence}.`
+            ? t('ops.accounting', { enabled: accounting.enabled, total: accounting.total, sequence: accounting.sequence })
             : undefined
         }
       />
@@ -228,7 +234,7 @@ export default function Operations({ api = managerApi, subscribe = subscribeToRu
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Repository data health</CardTitle>
+          <CardTitle className="text-base">{t('ops.repo.title')}</CardTitle>
         </CardHeader>
         <CardContent>
           <RepositoryDataHealthPanel
@@ -242,7 +248,7 @@ export default function Operations({ api = managerApi, subscribe = subscribeToRu
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         <Card className="xl:col-span-1">
           <CardHeader>
-            <CardTitle className="text-base">Declared operations</CardTitle>
+            <CardTitle className="text-base">{t('ops.declared')}</CardTitle>
           </CardHeader>
           <CardContent>
             <ul className="space-y-2 max-h-[32rem] overflow-auto pr-1">
@@ -261,13 +267,13 @@ export default function Operations({ api = managerApi, subscribe = subscribeToRu
         <Card className="xl:col-span-2">
           <CardHeader>
             <CardTitle className="text-base">
-              {selected ? selected.operationId : "Select an operation"}
+              {selected ? selected.operationId : t('ops.select')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             {!selected && (
               <p className="text-sm text-muted-foreground">
-                Choose an enabled operation to review what it would do before running it.
+                {t('ops.select_hint')}
               </p>
             )}
 
@@ -276,10 +282,10 @@ export default function Operations({ api = managerApi, subscribe = subscribeToRu
                 {prerequisites.length > 0 && (
                   <details className="rounded-lg border border-border p-3">
                     <summary className="text-sm font-medium cursor-pointer">
-                      Prerequisites
+                      {t('ops.prerequisites')}
                       {prerequisites.some((item) => item.status === "unmet") && (
                         <span className="text-status-warning-fg ml-2 text-xs">
-                          {prerequisites.filter((item) => item.status === "unmet").length} unmet
+                          {t('ops.prerequisites.unmet', { n: prerequisites.filter((item) => item.status === "unmet").length })}
                         </span>
                       )}
                     </summary>
@@ -300,7 +306,7 @@ export default function Operations({ api = managerApi, subscribe = subscribeToRu
                   }
                   onPickFile={(slot) =>
                     setError(
-                      `Selecting a file for "${slot.name}" requires the native picker, which is available when TheHub runs as a desktop application.`,
+                      t('ops.pick_file_native', { name: slot.name }),
                     )
                   }
                 />
@@ -326,9 +332,9 @@ export default function Operations({ api = managerApi, subscribe = subscribeToRu
                   />
                 )}
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Button type="button" variant="outline" onClick={doPlan}>
-                    Dry run
+                    {t('ops.dry_run')}
                   </Button>
                   <Button
                     type="button"
@@ -336,11 +342,11 @@ export default function Operations({ api = managerApi, subscribe = subscribeToRu
                     disabled={!plan || run?.status === "running"}
                   >
                     <Play className="h-3.5 w-3.5 mr-1.5" />
-                    Run
+                    {t('ops.run')}
                   </Button>
                   {!plan && (
                     <span className="text-xs text-muted-foreground">
-                      Review the dry run first — it shows exactly what will be executed.
+                      {t('ops.dry_run_first')}
                     </span>
                   )}
                 </div>
@@ -360,7 +366,7 @@ export default function Operations({ api = managerApi, subscribe = subscribeToRu
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Readiness gates</CardTitle>
+          <CardTitle className="text-base">{t('ops.gates.title')}</CardTitle>
         </CardHeader>
         <CardContent>
           <GateStatusPanel evidence={gates} />

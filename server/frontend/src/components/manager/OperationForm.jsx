@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { useT } from "@/i18n/useT";
 
 // A form generated from an operation's typed parameter schema.
 //
@@ -23,10 +24,11 @@ export default function OperationForm({
   onPickFile,
   disabled = false,
 }) {
+  const { t } = useT();
   if (!fields.length && !tokenSlots.length) {
     return (
       <p className="text-xs text-muted-foreground">
-        This operation takes no operator-supplied parameters.
+        {t('ops.form.none')}
       </p>
     );
   }
@@ -43,7 +45,7 @@ export default function OperationForm({
             {slot.name.replace(/_/g, " ")}
             <span className="text-status-danger-fg ml-0.5">*</span>
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               id={`slot-${slot.name}`}
               type="button"
@@ -54,16 +56,16 @@ export default function OperationForm({
               onClick={() => onPickFile?.(slot)}
             >
               <FileUp className="h-3.5 w-3.5 mr-1.5" />
-              {tokens[slot.name] ? "Choose a different file" : "Choose file…"}
+              {tokens[slot.name] ? t('ops.form.choose_other') : t('ops.form.choose')}
             </Button>
             <span className="text-xs text-muted-foreground" data-testid={`token-${slot.name}`}>
-              {tokens[slot.name] ? "File selected" : "No file selected"}
+              {tokens[slot.name] ? t('ops.form.file_selected') : t('ops.form.no_file')}
             </span>
           </div>
           <p className="text-[11px] text-muted-foreground flex items-center gap-1">
             <Lock className="h-3 w-3" />
-            Opened through the native picker. The page never receives the file path.
-            {slot.extensions?.length ? ` Accepts ${slot.extensions.join(", ")}.` : ""}
+            {t('ops.form.native_picker')}
+            {slot.extensions?.length ? ` ${t('ops.form.accepts', { list: slot.extensions.join(", ") })}` : ""}
           </p>
         </div>
       ))}
@@ -104,7 +106,7 @@ export default function OperationForm({
                 value={values[field.name] ?? ""}
                 onChange={(event) => onChange(field.name, event.target.value)}
               >
-                <option value="">Select…</option>
+                <option value="">{t('ops.form.select')}</option>
                 {field.values.map((option) => (
                   <option key={option} value={option}>
                     {option}
@@ -148,7 +150,7 @@ export default function OperationForm({
               field.type === "managed_output_directory" ||
               field.type === "managed_sqlite_path") && (
               <p className="text-[11px] text-muted-foreground">
-                Relative to a managed root. Absolute paths and parent traversal are rejected.
+                {t('ops.form.managed_root')}
               </p>
             )}
           </div>

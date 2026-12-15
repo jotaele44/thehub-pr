@@ -5,7 +5,7 @@ versioning; each entry states its impact class, as the governance section of
 `docs/FEDERATION_DESIGN_SYSTEM_V1.md` requires. Versions before 0.6 predate
 this file; their scope is recorded in `docs/FEDERATION_DESIGN_SYSTEM_v0_4_CANDIDATE.md`.
 
-## 0.6.0-rc.2 (unreleased)
+## 0.6.0-rc.2 (2026-12-15)
 
 Impact: **minor, with one visible change.** The sidebar is now a glass overlay
 panel that can be hidden (FEDERATION_GUI_STANDARD.md §4.1) instead of an

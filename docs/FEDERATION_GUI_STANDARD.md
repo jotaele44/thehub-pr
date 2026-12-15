@@ -13,7 +13,7 @@ Status of each part:
 | Tokens (`--fd-*`) | Published in `@pr-federation/react`. Single-source rule applies at adoption. |
 | Language (`es-PR` and `en`) | Rule fixed here (§14). Implemented in `@pr-federation/react` (unreleased) and proven by the fixture matrix. No repository has adopted it yet. |
 | Shared shell | Contract fixed here (§4). Implemented in `@pr-federation/react` 0.6.0-rc.1 and proven in three browsers by the fixture matrix. Adopted by `thehub-pr`, with the token bridge; no producer has adopted it yet, and the package is not yet released. |
-| Spatial-first profile | Rule fixed here (§4.1, §4.2); decision in [ADR 0020](adr/0020-spatial-first-layout-profile.md), proposed. Tokens published in `federation-design/`. The overlay panel, its toggle, the layout hook and the inset helpers are in `@pr-federation/react` (unreleased, unfrozen) and proven in the fixture matrix; no repository consumes them yet. `spiderweb-pr`, `skywatcher-pr` and `ovnis-pr` have each adopted the profile with a local build. The map host, the map-only mode and the tool registry stay in each repository. |
+| Spatial-first profile | Rule fixed here (§4.1, §4.2); decision in [ADR 0020](adr/0020-spatial-first-layout-profile.md), proposed. Tokens published in `federation-design/`. The overlay panel, its toggle, the layout hook and the inset helpers are in `@pr-federation/react` from release 0.6.0-rc.2 (2026-12-15; still unfrozen) and proven in the fixture matrix. `skywatcher-pr` and `ovnis-pr` take them from that release; `spiderweb-pr` keeps its local build (§4.1, "Migrating a local build"). The map host, the map-only mode and the tool registry stay in each repository. |
 
 ## 1. Scope
 
@@ -269,20 +269,22 @@ They know no map engine. Element ids are `overlay-panel-<id>` and
 stored layout is the same JSON array of open ids, so a repository's tests and a
 person's saved layout survive the switch.
 
-**Migrating a local build.** A repository can switch only once a package
-release that contains these exports is published (the package's pinning policy:
-an immutable release tarball, never `main`). Then, one repository at a time:
+**Migrating a local build.** A repository switches by pinning a package
+release that contains these exports (the package's pinning policy: an
+immutable release tarball, never `main`). The first such release is
+0.6.0-rc.2. State on 2026-12-15:
 
-| Repository | Replace with the package | Keep local |
-|---|---|---|
-| `skywatcher-pr` | `frontend/src/components/overlay/OverlayPanel.jsx` and `useOverlayLayout.js`; the `.ov-panel*` and `.ov-toggle` rules in `frontend/src/styles/overlay-shell.css`. Pin moves from 0.3.0. | `MapViewFrame.jsx`, `ShellContext.jsx`, the shared map host, map-only mode. |
-| `ovnis-pr` | `dashboard/src/components/overlay/*`; `.ovnis-overlay-panel` in `dashboard/src/index.css`; `NO_INSETS` and `insetOffset` in `CaseMap.jsx`. Pin moves from 0.3.0. | `.ovnis-chrome-button` layout rules, the map host, map-only mode, the non-modal case record. |
-| `spiderweb-pr` | `OverlayPanel`, `OverlayToggle` and `useOverlayLayout` under `server/frontend/src/`; `NO_INSETS`. It has no dependency on the package today: this adds one (an amendment to ADR 0014 decision 6, to be decided with that change) and a type declaration for the JSX exports. | `SPATIAL_PANELS`, the spatial runtime and both engines. |
+| Repository | State | Replaced by the package | Kept local |
+|---|---|---|---|
+| `skywatcher-pr` | Migrated; pins 0.6.0-rc.2. | `frontend/src/components/overlay/OverlayPanel.jsx` and `useOverlayLayout.js`; the `.ov-panel*` and `.ov-toggle` rules in `frontend/src/styles/overlay-shell.css`. | `MapViewFrame.jsx`, `ShellContext.jsx`, the shared map host, map-only mode. |
+| `ovnis-pr` | Migrated; pins 0.6.0-rc.2. | `dashboard/src/components/overlay/OverlayPanel.jsx` and `useOverlayLayout.js`; `.ovnis-overlay-panel` in `dashboard/src/index.css`; `NO_INSETS` and `insetOffset` in `CaseMap.jsx`. | `.ovnis-chrome-button` layout rules, the map host, map-only mode, the non-modal case record. |
+| `spiderweb-pr` | Keeps its local build (owner decision, 2026-12-15). It has no dependency on the package, so ADR 0014 decision 6 stands unchanged. | Nothing. A later switch would replace `OverlayPanel`, `OverlayToggle`, `useOverlayLayout` and `NO_INSETS` under `server/frontend/src/`, add the dependency (an amendment to ADR 0014 decision 6) and a type declaration for the JSX exports. | `SPATIAL_PANELS`, the spatial runtime, both engines, and the overlay build itself. |
 
-In each: take the overlay rules from the package stylesheet
-(`@pr-federation/react/styles.css`), replace the local class names, pass the localised `closeLabel`, and run
-that repository's own end-to-end tests for rules 1 to 13 unchanged. A local
-build that is not replaced stays valid: the rules bind, not the package.
+A repository that switches takes the overlay rules from the package stylesheet
+(`@pr-federation/react/styles.css`), replaces the local class names, passes the
+localised `closeLabel`, and runs its own end-to-end tests for rules 1 to 13
+unchanged. A local build that is not replaced stays valid: the rules bind, not
+the package.
 
 ### 4.2 Glass sidebar
 

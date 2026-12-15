@@ -1,5 +1,6 @@
 import React from "react";
 import { CircleAlert, CircleCheck, CircleDashed } from "lucide-react";
+import { useT } from "@/i18n/useT";
 
 // Machine-detected prerequisites with an actionable remediation for each.
 //
@@ -19,10 +20,11 @@ const TONE = {
 };
 
 export default function PrerequisitePanel({ prerequisites = [] }) {
+  const { t } = useT();
   if (!prerequisites.length) {
     return (
       <p className="text-sm text-muted-foreground">
-        No prerequisites have been evaluated for this application yet.
+        {t('ops.prereq.none')}
       </p>
     );
   }
@@ -33,8 +35,7 @@ export default function PrerequisitePanel({ prerequisites = [] }) {
     <div className="space-y-2" data-testid="prerequisite-panel">
       {unmet.length > 0 && (
         <p className="text-xs text-status-warning-fg">
-          {unmet.length} prerequisite{unmet.length === 1 ? "" : "s"} unmet. Operations that depend on
-          them stay disabled until they are resolved.
+          {t(unmet.length === 1 ? 'ops.prereq.unmet.one' : 'ops.prereq.unmet.other', { n: unmet.length })}
         </p>
       )}
       <ul className="space-y-1.5">
