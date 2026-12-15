@@ -604,6 +604,34 @@ describe('a provider playback file', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it('says features, not rows, and lists a feature that was not read, for a GeoJSON file', async () => {
+    renderPanel();
+    fillObservation();
+    const point = (seconds, lat) => ({ type: 'Feature', properties: { time: new Date(EPOCH + 300000 + seconds * 1000).toISOString() }, geometry: { type: 'Point', coordinates: [-66.1, lat, 1000] } });
+    const geo = { type: 'FeatureCollection', features: [point(0, 18.4), point(10, 18.41), { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [] } }] };
+    await uploadTracks(JSON.stringify(geo), 'SYNTHETIC.geojson');
+    declareTracks();
+    run();
+    await screen.findByTestId('conclusion-headline');
+    expect(section()).toHaveTextContent('3 features in the file; 1 was not read.');
+    expect(section()).toHaveTextContent('Feature 3:');
+    expect(section()).not.toHaveTextContent('header row');
+    expect(section()).not.toHaveTextContent('Row 3');
+  });
+
+  it('says how many were not read, and that only the first 50 are listed, when there are many', async () => {
+    renderPanel();
+    fillObservation();
+    const lines = ['time,lat,lon,altitude', ...Array.from({ length: 60 }, (_, i) => `${new Date(EPOCH + 300000 + i * 1000).toISOString()},18.4,-66.1,`)];
+    await uploadTracks(lines.join('\n'), 'SYNTHETIC.csv');
+    declareTracks();
+    run();
+    await screen.findByTestId('conclusion-headline');
+    expect(section()).toHaveTextContent('60 were not read (the first 50 are listed).');
+    expect(section().querySelectorAll('li')).toHaveLength(50);
+    expect(section()).toHaveTextContent('Row numbers count the header row as row 1.');
+  });
+
   it('adds nothing for a plain file in which every row was read', async () => {
     renderPanel();
     fillObservation();
