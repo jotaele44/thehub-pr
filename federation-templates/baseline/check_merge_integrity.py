@@ -74,7 +74,7 @@ def duplicate_keys(value: Any, path: str = "$") -> list[str]:
             found.extend(duplicate_keys(child, f"{path}.{key}"))
     elif isinstance(value, list):
         for index, child in enumerate(value):
-            label = index
+            label: int | str = index
             if isinstance(child, _Pairs):
                 ident = next(
                     (v for k, v in child if k == "id" and isinstance(v, str)), None
