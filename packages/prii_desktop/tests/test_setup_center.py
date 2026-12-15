@@ -55,6 +55,41 @@ def test_macos_application_support_path(tmp_path):
     ) == tmp_path / "Library" / "Application Support" / "Skywatcher"
 
 
+def _support_config(tmp_path):
+    return DesktopConfig(
+        app_title="Skywatcher",
+        app_id="Skywatcher",
+        app_import="unused:app",
+        repo_root=tmp_path,
+        dist_dir=tmp_path,
+    )
+
+
+def test_linux_support_dir_ignores_relative_or_empty_xdg_config_home(tmp_path):
+    for value in ("", "   ", "relative/config", "./cfg"):
+        assert application_support_dir(
+            _support_config(tmp_path), platform="linux", home=tmp_path, environ={"XDG_CONFIG_HOME": value}
+        ) == tmp_path / ".config" / "Skywatcher"
+
+
+def test_linux_support_dir_uses_absolute_xdg_config_home(tmp_path):
+    assert application_support_dir(
+        _support_config(tmp_path), platform="linux", home=tmp_path, environ={"XDG_CONFIG_HOME": "/etc/../cfg/"}
+    ) == Path("/cfg") / "Skywatcher"
+
+
+def test_windows_support_dir_follows_windows_rules_on_any_host(tmp_path):
+    absolute = application_support_dir(
+        _support_config(tmp_path), platform="win32", home=tmp_path,
+        environ={"LOCALAPPDATA": r"C:\Users\op\AppData\Local"},
+    )
+    assert str(absolute).startswith("C:") and str(absolute).endswith("Skywatcher")
+    for value in ("", r"AppData\Local", "/posix-only"):
+        assert application_support_dir(
+            _support_config(tmp_path), platform="win32", home=tmp_path, environ={"LOCALAPPDATA": value}
+        ) == tmp_path / "AppData" / "Local" / "Skywatcher"
+
+
 def test_fresh_setup_creates_workspace_and_atomic_record(tmp_path):
     config = _config(tmp_path)
     workspace = tmp_path / "chosen workspace"

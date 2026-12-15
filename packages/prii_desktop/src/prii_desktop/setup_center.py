@@ -13,7 +13,9 @@ import html
 import importlib
 import json
 import logging
+import ntpath
 import os
+import posixpath
 import re
 import sys
 import tempfile
@@ -49,10 +51,24 @@ def application_support_dir(
     if platform == "darwin":
         return home / "Library" / "Application Support" / app_folder
     if platform == "win32":
-        base = Path(environ.get("LOCALAPPDATA", home / "AppData" / "Local"))
-        return base / app_folder
-    base = Path(environ.get("XDG_CONFIG_HOME", home / ".config"))
-    return base / app_folder
+        local = _env_dir(environ, "LOCALAPPDATA", home / "AppData" / "Local", windows=True)
+        return local / app_folder
+    return _env_dir(environ, "XDG_CONFIG_HOME", home / ".config", windows=False) / app_folder
+
+
+def _env_dir(environ: dict[str, str], name: str, default: Path, *, windows: bool) -> Path:
+    """The directory named by ``environ[name]``, or ``default``.
+
+    Only an absolute path counts. The XDG Base Directory specification says a
+    relative value must be ignored, and a relative LOCALAPPDATA would put state
+    under whatever directory the app was started from. The target platform's
+    path rules decide what is absolute, not the host's.
+    """
+    flavor = ntpath if windows else posixpath
+    value = environ.get(name, "").strip()
+    if not value or not flavor.isabs(value):
+        return default
+    return Path(flavor.normpath(value))
 
 
 def default_workspace_dir(config: DesktopConfig) -> Path:

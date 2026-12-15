@@ -221,6 +221,36 @@ def test_os_path_separation():
     assert "prii" in str(paths.apps)
 
 
+def test_os_paths_ignore_relative_or_empty_xdg_values():
+    home = Path("/users/operator")
+    env = {"XDG_DATA_HOME": "relative/data", "XDG_CONFIG_HOME": "", "XDG_STATE_HOME": "  "}
+    paths = resolve_os_paths("linux", env, home)
+    assert paths.apps == home / ".local" / "share" / "prii" / "apps"
+    assert paths.data == home / ".local" / "share" / "prii" / "data"
+    assert paths.config == home / ".config" / "prii"
+    assert paths.logs == home / ".local" / "state" / "prii" / "logs"
+
+
+def test_os_paths_use_absolute_xdg_values():
+    env = {"XDG_DATA_HOME": "/srv/data/", "XDG_CONFIG_HOME": "/etc/../cfg", "XDG_STATE_HOME": "/var/st"}
+    paths = resolve_os_paths("linux", env, Path("/users/operator"))
+    assert paths.apps == Path("/srv/data/prii/apps")
+    assert paths.config == Path("/cfg/prii")
+    assert paths.logs == Path("/var/st/prii/logs")
+
+
+def test_windows_os_paths_follow_windows_rules_on_any_host():
+    home = Path("/users/operator")
+    absolute = resolve_os_paths(
+        "windows", {"LOCALAPPDATA": r"C:\Users\op\AppData\Local", "APPDATA": r"\\srv\share\roam"}, home
+    )
+    assert str(absolute.apps).startswith("C:")
+    assert "srv" in str(absolute.config)
+    relative = resolve_os_paths("windows", {"LOCALAPPDATA": r"AppData\Local", "APPDATA": "/posix-only"}, home)
+    assert relative.apps == home / "AppData" / "Local" / "PRII" / "apps"
+    assert relative.config == home / "AppData" / "Roaming" / "PRII" / "config"
+
+
 def test_seven_apps_and_readiness_dimensions_are_independent():
     inventory = read_only_inventory()
     assert [item["appId"] for item in inventory] == list(APP_IDS)

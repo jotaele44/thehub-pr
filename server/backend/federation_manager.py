@@ -8,8 +8,10 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import ntpath
 import os
 import platform
+import posixpath
 import secrets
 import time
 from abc import ABC, abstractmethod
@@ -186,6 +188,21 @@ class OSPaths:
     logs: Path
 
 
+def _env_dir(env: Mapping[str, str], name: str, default: Path, *, windows: bool) -> Path:
+    """The directory named by ``env[name]``, or ``default``.
+
+    Only an absolute path counts. The XDG Base Directory specification says a
+    relative value must be ignored, and a relative LOCALAPPDATA or APPDATA would
+    put the app's files under whatever directory the process started in. The
+    target system's path rules decide what is absolute, not the host's.
+    """
+    flavor = ntpath if windows else posixpath
+    value = env.get(name, "").strip()
+    if not value or not flavor.isabs(value):
+        return default
+    return Path(flavor.normpath(value))
+
+
 def resolve_os_paths(
     system: str | None = None, env: Mapping[str, str] | None = None, home: Path | None = None
 ) -> OSPaths:
@@ -196,12 +213,12 @@ def resolve_os_paths(
         base = home / "Library" / "Application Support" / "PRII"
         return OSPaths(base / "apps", base / "config", base / "data", home / "Library" / "Logs" / "PRII")
     if system == "windows":
-        local = Path(env.get("LOCALAPPDATA", home / "AppData" / "Local")) / "PRII"
-        roaming = Path(env.get("APPDATA", home / "AppData" / "Roaming")) / "PRII"
+        local = _env_dir(env, "LOCALAPPDATA", home / "AppData" / "Local", windows=True) / "PRII"
+        roaming = _env_dir(env, "APPDATA", home / "AppData" / "Roaming", windows=True) / "PRII"
         return OSPaths(local / "apps", roaming / "config", local / "data", local / "logs")
-    data = Path(env.get("XDG_DATA_HOME", home / ".local" / "share")) / "prii"
-    config = Path(env.get("XDG_CONFIG_HOME", home / ".config")) / "prii"
-    state = Path(env.get("XDG_STATE_HOME", home / ".local" / "state")) / "prii"
+    data = _env_dir(env, "XDG_DATA_HOME", home / ".local" / "share", windows=False) / "prii"
+    config = _env_dir(env, "XDG_CONFIG_HOME", home / ".config", windows=False) / "prii"
+    state = _env_dir(env, "XDG_STATE_HOME", home / ".local" / "state", windows=False) / "prii"
     return OSPaths(data / "apps", config, data / "data", state / "logs")
 
 
