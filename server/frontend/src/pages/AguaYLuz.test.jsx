@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import usgs from '@/environment/fixtures/usgsEarthquakes.json';
+import nws from '@/environment/fixtures/nwsObservations.json';
 import AguaYLuz from './AguaYLuz';
 
 // Rows as `project_outdoor_conditions` (src/hub/ingest.py) writes them.
@@ -111,11 +112,17 @@ describe('AguaYLuz Outdoor Conditions tab', () => {
 // Phase 7 (P7-A): the Environment tab. Its panels read public sources from the browser, so the page must read nothing until the person opens it.
 describe('AguaYLuz Environment tab', () => {
   afterEach(() => { vi.unstubAllGlobals(); });
-  // the real frozen answers of the earthquake catalogue, by what is asked (the address differs from the frozen one only in its window)
+  // the real frozen answers of the earthquake catalogue and of the station observations, by what is asked (the earthquake address differs from the frozen one only in its
+  // window); a request to any other address is an error, so the tab cannot ask a third host without this noticing
   const stubCatalogue = () => {
     const fetchSpy = vi.fn(async (url) => {
       const text = String(url);
-      const body = text.includes('/count?') ? (text.includes('minmagnitude') ? usgs.countWithFloor : usgs.countAllMagnitudes) : (text.includes('minmagnitude') ? usgs.listWithFloor : usgs.listAllMagnitudes);
+      let body;
+      if (text.startsWith('https://earthquake.usgs.gov/fdsnws/event/1/')) {
+        body = text.includes('/count?') ? (text.includes('minmagnitude') ? usgs.countWithFloor : usgs.countAllMagnitudes) : (text.includes('minmagnitude') ? usgs.listWithFloor : usgs.listAllMagnitudes);
+      } else if (text === 'https://api.weather.gov/stations?state=PR&limit=500') body = nws.stations;
+      else if (text === 'https://api.weather.gov/stations/TJSJ/observations/latest') body = nws.latest.TJSJ.answer;
+      else throw new Error(`unexpected request ${text}`);
       return { ok: true, status: 200, json: async () => body };
     });
     vi.stubGlobal('fetch', fetchSpy);
@@ -129,7 +136,8 @@ describe('AguaYLuz Environment tab', () => {
     expect(await screen.findByText(/23 earthquakes of magnitude 2.5 or more within 300 km of 18.2, -66.5 in the last 7 days/)).toBeInTheDocument();
     const asked = fetchSpy.mock.calls.map(([url]) => String(url));
     expect(asked.length).toBeGreaterThanOrEqual(3);
-    for (const url of asked) expect(url).toMatch(/^https:\/\/earthquake\.usgs\.gov\/fdsnws\/event\/1\/(count|query)\?/);
+    for (const url of asked) expect(url).toMatch(/^https:\/\/(earthquake\.usgs\.gov\/fdsnws\/event\/1\/(count|query)\?|api\.weather\.gov\/stations(\?state=PR&limit=500|\/TJSJ\/observations\/latest)$)/);
+    expect(asked.filter((url) => url.startsWith('https://api.weather.gov/'))).toHaveLength(2);
   });
 
   it('reads nothing while another tab is showing, and reads when the Environment tab is opened', async () => {

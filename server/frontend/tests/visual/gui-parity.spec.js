@@ -1889,8 +1889,25 @@ test.describe('source monitor', () => {
 // Phase 7, P7-A: the Environment tab's earthquake panel. The catalogue is served with the REAL answers frozen from the U.S. Geological Survey (and its CORS
 // header), and the page's clock is fixed to the moment they were read, so the window is the one they were asked for.
 const USGS_EARTHQUAKES = readJson('../../src/environment/fixtures/usgsEarthquakes.json');
+// Phase 7, P7-B: the weather panel, served with the REAL answers frozen from the National Weather Service (and its CORS header). A station the service holds no report for
+// answers with the service's own 404 problem document, which is also real.
+const NWS_OBSERVATIONS = readJson('../../src/environment/fixtures/nwsObservations.json');
 
 test.describe('aguayluz environment', () => {
+  const NWS_HEADERS = { 'access-control-allow-origin': '*' };
+  const serveWeather = async (page, seen = []) => {
+    await page.route('https://api.weather.gov/**', (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      seen.push({ url: request.url(), method: request.method(), path: url.pathname, search: url.search });
+      if (url.pathname === '/stations') return route.fulfill({ status: 200, contentType: 'application/geo+json', headers: NWS_HEADERS, body: JSON.stringify(NWS_OBSERVATIONS.stations) });
+      const station = /^\/stations\/([^/]+)\/observations\/latest$/.exec(url.pathname)?.[1];
+      const real = station ? NWS_OBSERVATIONS.latest[station] : null;
+      if (real && real.status === 200) return route.fulfill({ status: 200, contentType: 'application/geo+json', headers: NWS_HEADERS, body: JSON.stringify(real.answer) });
+      if (station) return route.fulfill({ status: 404, contentType: 'application/problem+json', headers: NWS_HEADERS, body: JSON.stringify(NWS_OBSERVATIONS.noObservation.answer) });
+      return route.fulfill({ status: 500, contentType: 'text/plain', headers: NWS_HEADERS, body: 'unexpected request' });
+    });
+  };
   const serveCatalogue = async (page, seen) => {
     await page.route('https://earthquake.usgs.gov/**', (route) => {
       const request = route.request();
@@ -1907,11 +1924,14 @@ test.describe('aguayluz environment', () => {
     await page.clock.setFixedTime(new Date(USGS_EARTHQUAKES.retrievedAt));
     await mockApi(page);
     const seen = [];
+    const weather = [];
     await serveCatalogue(page, seen);
+    await serveWeather(page, weather);
 
-    // Nothing is asked of the Survey while another tab is showing.
+    // Nothing is asked of the Survey or of the Weather Service while another tab is showing.
     await page.goto('/aguayluz', { waitUntil: 'networkidle' });
     expect(seen).toEqual([]);
+    expect(weather).toEqual([]);
 
     await page.getByRole('tab', { name: 'Environment' }).click();
     await expect(page).toHaveURL(/tab=environment/);
@@ -1965,9 +1985,10 @@ test.describe('aguayluz environment', () => {
     await expect(panel.locator('[data-seismic-count]')).toHaveCount(0);
     await expect(panel.locator('[data-seismic-events]')).toHaveCount(0);
 
-    // Nothing but the Survey's catalogue left the browser, and nothing was posted.
+    // Nothing but the Survey's catalogue and the Weather Service's stations left the browser, and nothing was posted.
     const outside = seen.filter((s) => !s.url.startsWith('https://earthquake.usgs.gov/'));
     expect(outside).toEqual([]);
+    expect(weather.map((w) => [w.method, w.path + w.search])).toEqual([['GET', '/stations?state=PR&limit=500'], ['GET', '/stations/TJSJ/observations/latest']]);
   });
 
   test('opens from a deep link, and the tab is in the page\'s own tab list', async ({ page }) => {
@@ -1975,9 +1996,83 @@ test.describe('aguayluz environment', () => {
     await mockApi(page);
     const seen = [];
     await serveCatalogue(page, seen);
+    await serveWeather(page);
     await page.goto('/aguayluz?tab=environment', { waitUntil: 'networkidle' });
     await expect(page.getByRole('tab', { name: 'Environment' })).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('[data-seismic-count]')).toContainText('23 earthquakes');
     await expect(page.getByRole('heading', { name: 'Earthquakes', exact: true })).toBeVisible();
+  });
+
+  test('reads a weather station only when the tab is opened, decodes what the service left empty from the raw report and says so, and shows no value when there is no report or the read fails', async ({ page }, testInfo) => {
+    await page.clock.setFixedTime(new Date(NWS_OBSERVATIONS.retrievedAt));
+    await mockApi(page);
+    const weather = [];
+    await serveCatalogue(page, []);
+    await serveWeather(page, weather);
+    await page.goto('/aguayluz', { waitUntil: 'networkidle' });
+    expect(weather).toEqual([]);
+
+    await page.getByRole('tab', { name: 'Environment' }).click();
+    const panel = page.locator('[data-weather]');
+    await expect(panel.locator('[data-weather-source]')).toContainText('api.weather.gov');
+    await expect(panel.locator('[data-weather-source]')).toContainText('the state code and the station\'s identifier');
+    await expect(panel.locator('[data-weather-station]')).toHaveText('San Juan, Luis Munoz Marin International Airport (TJSJ)');
+    await expect(panel.locator('[data-weather-list]')).toContainText('157 stations in Puerto Rico');
+    // two plain GETs on opening, with nothing in the address but the state code and the station
+    expect(weather.map((w) => [w.method, w.path + w.search])).toEqual([['GET', '/stations?state=PR&limit=500'], ['GET', '/stations/TJSJ/observations/latest']]);
+
+    // The raw report is shown as it came; what the service left empty is decoded from it and said to be; what it gave and the report agrees with is the service's.
+    await expect(panel.locator('[data-weather-raw]')).toHaveText(NWS_OBSERVATIONS.latest.TJSJ.answer.properties.rawMessage.trim());
+    await expect(panel.locator('[data-weather-observed]')).toContainText('Observed 2026-12-15 16:56:00 UTC (1 h 11 min before it was read).');
+    const row = (key) => panel.locator(`[data-weather-quantity="${key}"]`);
+    await expect(row('temperature')).toHaveAttribute('data-weather-status', 'RAW_ONLY');
+    await expect(row('temperature')).toContainText('30.6 °C (87.1 °F)');
+    await expect(row('temperature')).toContainText('decoded from the raw report');
+    await expect(row('windGust')).toHaveAttribute('data-weather-status', 'AGREE');
+    await expect(row('windGust')).toContainText('S: screened, passed levels 1 and 2');
+    await expect(row('clouds')).toContainText('scattered (3 to 4 oktas) at 1070 m (3,510 ft)');
+    await expect(row('clouds')).toContainText('Layers, not a percentage of the sky.');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await panel.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await page.screenshot({ path: testInfo.outputPath('weather.png') });
+
+    // Another station is read only when asked, with its own identifier; a gust the report does not state is not reported, not 0.
+    const asked = weather.length;
+    await panel.getByLabel('Station', { exact: true }).selectOption('TJBQ');
+    expect(weather).toHaveLength(asked);
+    await panel.getByRole('button', { name: 'Read the report' }).click();
+    await expect(panel.locator('[data-weather-station]')).toHaveText('Aquadilla, Rafael Hernandez Airport (TJBQ)');
+    expect(weather.slice(asked).map((w) => w.path)).toEqual(['/stations/TJBQ/observations/latest']);
+    await expect(row('windGust')).toHaveAttribute('data-weather-status', 'NOT_REPORTED');
+    await expect(row('windGust')).toContainText('not reported');
+    await expect(row('clouds')).toContainText('few (1 to 2 oktas) at 1524 m (5,000 ft)');
+
+    // A buoy has no raw report: its fields are shown as given and nothing is checked.
+    await panel.getByLabel('Station', { exact: true }).selectOption('41053');
+    await panel.getByRole('button', { name: 'Read the report' }).click();
+    await expect(panel.locator('[data-weather-rawstate]')).toContainText('The service gave no raw report for this station');
+    await expect(panel.locator('[data-weather-raw]')).toHaveCount(0);
+    await expect(row('temperature')).toContainText('28.8 °C (83.8 °F)');
+    await expect(row('temperature')).toContainText('V: verified, passed levels 1, 2 and 3');
+
+    // A station the service holds no report for is NO_REPORT, in the service's words: not a failure, and not zero.
+    await panel.getByLabel('Station', { exact: true }).selectOption('APRS_KP4LA');
+    await panel.getByRole('button', { name: 'Read the report' }).click();
+    await expect(panel.locator('[data-weather-no-report]')).toContainText('The service holds no report for this station.');
+    await expect(panel.locator('[data-weather-no-report]')).toContainText('not a reading of zero');
+    await expect(panel.locator('[data-weather-table]')).toHaveCount(0);
+
+    // When the service cannot be reached no value is shown at all.
+    await page.unroute('https://api.weather.gov/**');
+    await page.route('https://api.weather.gov/**', (route) => route.abort('failed'));
+    await panel.getByLabel('Station', { exact: true }).selectOption('TJSJ');
+    await panel.getByRole('button', { name: 'Read the report' }).click();
+    await expect(panel.locator('[data-weather-unavailable]')).toContainText('The report could not be read.');
+    await expect(panel.locator('[data-weather-unavailable]')).toContainText('not a reading of zero');
+    await expect(panel.locator('[data-weather-table]')).toHaveCount(0);
+    await expect(panel.locator('[data-weather-raw]')).toHaveCount(0);
+
+    // Nothing but plain GETs of the Weather Service's own addresses left the browser.
+    for (const w of weather) { expect(w.method).toBe('GET'); expect(w.url).toMatch(/^https:\/\/api\.weather\.gov\/stations(\?state=PR&limit=500|\/[A-Za-z0-9_]+\/observations\/latest)$/); }
   });
 });

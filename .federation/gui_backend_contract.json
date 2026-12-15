@@ -2073,12 +2073,14 @@
     {
       "pattern": "server/frontend/src/components/environment/fields\\.jsx:[0-9]+:\\)\\}$",
       "classification": "CLIENT_STATE",
-      "rationale": "The Environment workspace's Select element (fields.jsx). Its onChange arrives through the spread props, so the scanner sees no handler. It is used once, for the magnitude floor of the earthquake panel; its onChange only updates a draft held in component state (the form), and the catalogue is asked again only when the person presses the read button. The panel's request goes to the U.S. Geological Survey from the browser, not to a Hub backend.",
+      "rationale": "The Environment workspace's Select element (fields.jsx). Its onChange arrives through the spread props, so the scanner sees no handler. It is used twice: for the magnitude floor of the earthquake panel and for the station of the weather panel. In both uses its onChange only updates a draft held in component state (the form), and the panel asks its source again only when the person presses the read button. Each panel's request goes to the agency that publishes the data (the U.S. Geological Survey, the National Weather Service) from the browser, not to a Hub backend.",
       "evidence": [
         "server/frontend/src/components/environment/fields.jsx:28",
         "server/frontend/src/components/environment/SeismicPanel.jsx:178",
         "server/frontend/src/components/environment/SeismicPanel.test.jsx:260",
-        "server/frontend/src/components/environment/SeismicPanel.test.jsx:288"
+        "server/frontend/src/components/environment/SeismicPanel.test.jsx:288",
+        "server/frontend/src/components/environment/WeatherPanel.jsx:179",
+        "server/frontend/src/components/environment/WeatherPanel.test.jsx:145"
       ]
     },
     {
