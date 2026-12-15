@@ -225,7 +225,7 @@ function Result({ run, onDownload }) {
       <div className="space-y-1 rounded-md border border-border p-3 text-xs">
         <button type="button" className={button} onClick={onDownload}>Download the receipt (JSON)</button>
         <p>
-          File <Mono>{receiptFileName(receipt)}</Mono>. SHA-256 of the receipt body: <Mono data-testid="digest">{receipt.contentDigest ?? 'not computed (no secure context)'}</Mono>.
+          File <Mono>{receiptFileName(receipt)}</Mono>. SHA-256 of the receipt body: <Mono data-testid="digest" className="font-mono break-all">{receipt.contentDigest ?? 'not computed (no secure context)'}</Mono>.
         </p>
         <p className="text-muted-foreground">{receipt.privacy}</p>
       </div>
