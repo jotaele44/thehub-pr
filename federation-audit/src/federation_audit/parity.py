@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .jsx_text import TextSegment, iter_text_segments
+from .jsx_text import TextSegment, allows_jsx, iter_text_segments
 from .scanner import is_test_source
 from .strict_scan import strict_scan_repository
 
@@ -324,7 +324,7 @@ def _risky_claims(root: Path, contract: dict[str, Any]) -> list[tuple[str, str, 
     for path in _iter_files(root, frontend):
         rel = path.relative_to(root).as_posix()
         source = _read(path)
-        for segment in iter_text_segments(source):
+        for segment in iter_text_segments(source, jsx=allows_jsx(path)):
             match = next(
                 (m for m in RISKY_WORD_RE.finditer(segment.text) if _reads_as_copy(segment, m)), None
             )

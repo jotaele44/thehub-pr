@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .classifier import classify_trace
-from .jsx_text import comment_spans
+from .jsx_text import allows_jsx, comment_spans
 from .models import Evidence, Trace
 
 IGNORED_DIRS = {
@@ -189,10 +189,11 @@ def _jsx_open_end(source: str, start: int) -> int | None:
     return None
 
 
-def iter_jsx_controls(source: str) -> Iterable[JSXControl]:
+def iter_jsx_controls(source: str, *, jsx: bool = True) -> Iterable[JSXControl]:
     # A control written inside a comment (a JSDoc example, a commented-out
-    # button) is not rendered, so it is not a control.
-    comments = comment_spans(source)
+    # button) is not rendered, so it is not a control. ``jsx`` is False for a
+    # .ts file, so a type assertion there cannot hide the comments after it.
+    comments = comment_spans(source, jsx=jsx)
     starts = [start for start, _ in comments]
     for opening in JSX_CONTROL_START.finditer(source):
         position = bisect_right(starts, opening.start()) - 1
@@ -523,7 +524,7 @@ def scan_repository(root: Path, repo: dict) -> list[Trace]:
         if Path(rel).suffix not in {".js", ".jsx", ".ts", ".tsx", ".vue"}:
             continue
         handlers = _handlers(source)
-        for control in iter_jsx_controls(source):
+        for control in iter_jsx_controls(source, jsx=allows_jsx(rel)):
             tag = control.tag.lower()
             attrs, body = control.attributes, control.body
             event_expr = jsx_expression_attribute(attrs, JSX_EVENT_NAME)

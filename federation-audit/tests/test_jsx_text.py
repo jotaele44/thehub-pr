@@ -175,3 +175,66 @@ def test_controls_inside_comments_are_not_controls():
         ("a", "About"),
         ("button", "Go"),
     ]
+
+
+def test_typescript_type_parameters_are_not_jsx():
+    # A .tsx generic arrow writes its type parameters as <T,> or <T extends X>.
+    # Read as a JSX tag, the "<" would swallow the rest of the file as JSX text,
+    # turning the comment below into copy and hiding the string after it.
+    for generic in ("<T,>", "<T extends object>", "<const T,>", "<T extends { id: string }>"):
+        source = (
+            f"const identity = {generic}(x: T) => x;\n"
+            "// LIVE feed note\n"
+            'const a = "Certified";\n'
+            "const B = () => <b>Live</b>;\n"
+        )
+        assert _texts(source) == ["Certified", "Live"], generic
+
+
+def test_typescript_files_never_open_jsx():
+    from federation_audit.jsx_text import allows_jsx, comment_spans
+
+    # In a .ts file "<Type>value" is a type assertion and "<T>(x)" a generic
+    # arrow: neither is JSX, so the comment and the string after them survive.
+    source = (
+        "const el = <HTMLElement>document.body;\n"
+        "const g = <T>(x: T): T => x;\n"
+        "// LIVE note\n"
+        'const a = "Certified";\n'
+    )
+    texts = [segment.text for segment in iter_text_segments(source, jsx=False)]
+    assert texts == ["Certified"]
+    assert [source[start:end] for start, end in comment_spans(source, jsx=False)] == ["// LIVE note"]
+    assert [allows_jsx(name) for name in ("a.ts", "b.d.ts", "c.MTS", "d.cts")] == [False] * 4
+    assert [allows_jsx(name) for name in ("a.tsx", "b.jsx", "c.js", "d.vue")] == [True] * 4
+
+
+def test_controls_after_type_parameters_or_assertions_still_honour_comments():
+    from federation_audit.scanner import iter_jsx_controls
+
+    tsx = (
+        "export const pick = <T,>(items: T[]) => items[0];\n"
+        "// <button onClick={old}>Old</button>\n"
+        "export const Go = () => <button onClick={go}>Go</button>;\n"
+    )
+    assert [(c.tag, c.body) for c in iter_jsx_controls(tsx)] == [("button", "Go")]
+
+    ts = (
+        "const el = <HTMLElement>document.body;\n"
+        "/** Example: <button onClick={save}>Save</button> */\n"
+        "export const label = 'Save';\n"
+    )
+    assert list(iter_jsx_controls(ts, jsx=False)) == []
+
+
+def test_risky_claims_reads_typescript_sources_without_jsx(tmp_path: Path):
+    src = tmp_path / "frontend" / "src"
+    src.mkdir(parents=True)
+    (src / "cast.ts").write_text(
+        "const el = <HTMLElement>document.body;\n"
+        "// LIVE is only a comment here\n"
+        "export const BADGE = 'LIVE';\n",
+        encoding="utf-8",
+    )
+    contract = {"discovery": {"frontend_roots": ["frontend/src"]}}
+    assert _risky_claims(tmp_path, contract) == [("LIVE", "frontend/src/cast.ts", 3)]
