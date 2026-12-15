@@ -115,6 +115,45 @@ def test_risky_claims_reads_only_user_visible_text(tmp_path: Path):
     ]
 
 
+def test_claim_words_inside_code_tokens_are_not_claims(tmp_path: Path):
+    root = tmp_path / "repo"
+    _write(
+        root,
+        "frontend/src/Live.jsx",
+        "import { model } from '@/live/aircraftModel';\n"
+        "const KEY = 'skywatcher.live.settings.v1';\n"
+        "const url = `/console/live/trace/${hex}`;\n"
+        "const mode = 'live';\n"
+        "export function Live() {\n"
+        "  return (\n"
+        "    <form>\n"
+        "      <input id=\"live-units\" autoComplete=\"current-password\" />\n"
+        "      <span className={cn('h-4 w-4 fill-current', `flex ${x} text-current`)}>x</span>\n"
+        "      <p>Live refresh interval (s)</p>\n"
+        "      <p>{'The batch is not certified.'}</p>\n"
+        "      <b>LIVE</b><i>Hub-confirmed</i><em>(current)</em><s>non-live</s>\n"
+        "      <p>{`${n} historical/current rows`}</p><p>{'WFS path not live-certified'}</p>\n"
+        "      <p>{'Open /live for the map'}</p><p>{label('Live')}</p>\n"
+        "    </form>\n"
+        "  );\n"
+        "}\n",
+    )
+
+    claims = _risky_claims(root, _contract())
+
+    assert claims == [
+        ("Live refresh interval (s)", "frontend/src/Live.jsx", 10),
+        ("The batch is not certified.", "frontend/src/Live.jsx", 11),
+        ("LIVE", "frontend/src/Live.jsx", 12),
+        ("Hub-confirmed", "frontend/src/Live.jsx", 12),
+        ("(current)", "frontend/src/Live.jsx", 12),
+        ("non-live", "frontend/src/Live.jsx", 12),
+        ("${\u2026} historical/current rows", "frontend/src/Live.jsx", 13),
+        ("WFS path not live-certified", "frontend/src/Live.jsx", 13),
+        ("Live", "frontend/src/Live.jsx", 14),
+    ]
+
+
 def test_controls_inside_comments_are_not_controls():
     from federation_audit.scanner import iter_jsx_controls
 

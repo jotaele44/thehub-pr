@@ -47,7 +47,7 @@ class TextSegment:
 
     text: str
     offset: int
-    kind: str  # "string", "template" or "jsx"
+    kind: str  # "string", "template", "attribute" (a JSX attribute value) or "jsx" (JSX text)
 
 
 def _is_ident_char(char: str) -> bool:
@@ -219,7 +219,7 @@ class _Lexer:
             char = self.src[j]
             nxt = self.src[j + 1] if j + 1 < self.n else ""
             if char in "'\"":
-                j = self._string(j, kind="jsx")
+                j = self._string(j, kind="attribute")
                 continue
             if char == "{":
                 j = self._code(j + 1, closing="}")
