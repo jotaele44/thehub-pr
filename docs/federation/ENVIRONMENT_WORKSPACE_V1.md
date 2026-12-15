@@ -2,16 +2,19 @@
 
 TheHub's Environment workspace is the `environment` tab of the AguaYLuz page, opened at `/aguayluz?tab=environment`. It is
 the Hub's home, under ADR 0001, for environmental context that the reference application shows on its live-operations
-and data screens. This first delivery (Phase 7, P7-A) holds one panel: the earthquakes the U.S. Geological Survey's
-catalogue lists around a place, in a window, at or above a magnitude.
+and data screens. It holds two panels: the latest report of a weather station of Puerto Rico, from the National Weather Service
+(Phase 7, P7-B, TWIN-034 to 038), and the earthquakes the U.S. Geological Survey's catalogue lists around a place, in a window, at
+or above a magnitude (Phase 7, P7-A).
 
-Under ADR 0006 the Hub, not a producer repository, owns external acquisition. The U.S. Geological Survey's FDSN event service
-is keyless and answers cross-origin reads, so the page reads it directly from the browser, once when the tab opens and again
-only when the person presses the button. Nothing is polled, stored, or sent to a producer, so the capability
-`aguayluz-environment` is classified `client_only` in `.federation/gui-capabilities.json`.
+Under ADR 0006 the Hub, not a producer repository, owns external acquisition. Both services are keyless and answer cross-origin
+reads, so the page reads them directly from the browser, once when the tab opens and again only when the person presses the
+button. Nothing is polled, stored, or sent to a producer, so the capability `aguayluz-environment` is classified `client_only` in
+`.federation/gui-capabilities.json`.
 
-The panel reports what a catalogue lists. It is not a hazard assessment, a forecast, or a statement about any cause: a count
-is of catalogued events inside a circle, a window and a floor, and says nothing else.
+The panels report what a station or a catalogue says. They are not a hazard assessment, a forecast, or a statement about any
+cause: a count is of catalogued events inside a circle, a window and a floor, and a reading is a station's report, and neither says
+anything else. The sections below on counts, states, privacy and references are about the earthquakes; the weather panel has its
+own section, "Weather at a station".
 
 ## What is computed, and where
 
@@ -21,6 +24,11 @@ is of catalogued events inside a circle, a window and a floor, and says nothing 
 | Words and drawing | `server/frontend/src/environment/seismicView.js` | The headline, the state note, spans of time, and the bar geometry, as pure functions |
 | Panel | `server/frontend/src/components/environment/SeismicPanel.jsx`, `EnvironmentWorkspace.jsx` | The form, the result and the table; mounted lazily by `server/frontend/src/pages/AguaYLuz.jsx` as the `environment` tab |
 | Form pieces | `server/frontend/src/components/environment/fields.jsx` | The labelled field, the input, the select and the button class. They are the Sky workspace's pieces written again on purpose (see "Bundle") |
+| Raw report decoder (P7-B) | `server/frontend/src/environment/metar.js` | `decodeMetar`: the groups of a raw METAR the weather panel checks the service's fields against (wind with gust and variable, cloud layers, temperature and dew point, altimeter, sea-level pressure), and the groups it does not read, listed |
+| Weather reader (P7-B) | `server/frontend/src/environment/weather.js` | `loadStations`, `loadObservation` (contract `environment-weather-v1`), `parseStations`, `parseObservation`, `assess` (each quantity beside the raw report), `TOLERANCE` |
+| Weather words (P7-B) | `server/frontend/src/environment/weatherView.js` | The conversions (held to closed forms), the compass point, cloud amounts, quality flags, statuses and providers, as pure functions |
+| Weather panel (P7-B) | `server/frontend/src/components/environment/WeatherPanel.jsx` | The station choice, the report, the raw report, the table of readings; mounted above the earthquakes by `EnvironmentWorkspace.jsx` |
+| Frozen answers (P7-B) | `server/frontend/src/environment/fixtures/nwsObservations.json` | Real answers of the National Weather Service on 2026-12-15 (public domain): the station list, the latest report of one station of each provider kind, a 404, and 30 reports of each of the five airports |
 | Frozen answer | `server/frontend/src/environment/fixtures/usgsEarthquakes.json` | The four answers the service gave on 2026-12-15 (public domain), with the four addresses that produced them |
 
 ## What a count is
@@ -106,6 +114,86 @@ written test first, and the tests failed on the earlier code before the fix. The
 each number, the refusal and its words, each state's heading, note and empty text, and the panel's use of them) are all caught. One survived, the longitude written to five
 places instead of six (the table of values held only the latitude to six places), and became a test case.
 
+## Weather at a station
+
+The panel reads the National Weather Service's station API (`api.weather.gov`, public domain, keyless, `access-control-allow-origin: *`)
+with two plain GETs when the tab opens: the stations of Puerto Rico (`/stations?state=PR&limit=500`) and the latest report of the station chosen
+(`/stations/{id}/observations/latest`, San Juan airport, TJSJ, by default). The addresses carry the state code and a station identifier and nothing
+else, and the panel says so above the form. A station is read again only when the person presses the button.
+
+### What the service does (probed on 2026-12-15; frozen in the fixture)
+
+The service cannot be taken at face value. Each of these was found by reading its answers before any code was written, and each changed the reader.
+
+| Finding | What the reader does about it |
+|---|---|
+| The station list is paged, and its `next` link is **always** present: the page after the last one is empty and names another cursor (offset 1000). The page size is 500 and Puerto Rico has 157 stations | A page is the last when it is shorter than the page size; a full page is followed, at most four times (`TRUNCATED` beyond), and only to an address of the service itself |
+| The list of recent observations (`/observations?limit=`) answers a **different, emptier version** of an observation than the single-observation address does: the 16:56 UTC report of San Juan had no temperature and a gust of 44.64 km/h in the list, and a temperature of 30.6 °C and no gust at `/observations/latest` and at its own address | Only the single-observation address is read. The list is used for nothing but the frozen corpus of raw reports |
+| The parsed fields **lose what the raw METAR says**. Of 139 frozen reports that have a raw message, the service's wind speed and temperature are empty in 113; of 65 raw reports that state a gust, 36 have no gust; of 119 that have cloud groups, 65 have no cloud layer; in 57 not one value is given. TJBQ's latest report has every field empty beside a complete raw report (`10008KT FEW050 SCT060 29/23 A3005`) | The raw report is decoded in the browser and each quantity is set beside it (below) |
+| The raw message is often the report **twice** (50 of 139), once with the second copy glued to the first (`A3000TJPS 151055Z`, 4 times) | The first copy is read, the copies are counted and said to agree or differ, and a copy glued to the group before it is found |
+| `textDescription` is often empty, and `cloudLayers` can be `null` for a station that is not a METAR station | Neither is read as a statement about the sky |
+| The service's `barometricPressure` equals the **altimeter setting** in pascals (`A3003` is 101690 Pa), not the pressure at the station; its `seaLevelPressure` is the report's SLP group | The field is shown under its own name with a note, beside the sea-level pressure |
+| It gives two elevations for one station (San Juan airport: 3.048 m in the station list, 19 m in its observation) | No elevation is shown; nothing here needs one |
+| A station that has published nothing answers 404 with a problem document (`application/problem+json`), readable cross-origin | `NO_REPORT`, in the service's own words: not a failure, and not zero |
+| A station's provider label changed between two reads of the list a few minutes apart (`NOS-NWLON` 6 then 5, `MARITIME` 1 then 2) | The provider is the service's label, shown as given, and explained only for the five identifiers this page is sure of |
+| The automated station at Ponce (TJPS) reported a dew point of minus 31 to minus 36 °C beside a temperature of 25 to 31 °C in 24 of the frozen reports: an evident sensor fault | The value is shown as the report states it, decoded and labelled, not corrected or dropped. Outlier flags are a later part of this phase |
+
+### What a reading is
+
+Each quantity (temperature, dew point, wind direction, speed and gust, barometric pressure as the service names it, sea-level pressure) is set
+beside what the raw report says, and has one of five statuses:
+
+| Status | When | What the page shows |
+|---|---|---|
+| `AGREE` | The service gave a value and the report gives one, within the tolerance | The service's value, with its quality flag |
+| `DISAGREE` | Both, and they differ by more than the tolerance | **Both**, side by side, with where the report's came from. Neither is chosen |
+| `FIELD_ONLY` | The service gave a value and there is no raw report (a buoy, a tide, fire-weather or amateur radio station) or the report does not carry that group | The service's value and its flag, and a line that there is nothing to check it against |
+| `RAW_ONLY` | The service's field is empty and the report states it | The value **decoded from the report**, said to be, with the group it came from (for example "the remarks' T group (tenths of a degree)") |
+| `NOT_REPORTED` | Neither | "not reported". Never 0 |
+
+Cloud cover is a list of **layers** (an amount in eighths of the sky and a base), not a percentage: a percentage would be a convention and is not given.
+A gust the report does not state is not reported, not a gust of 0. A value the service gives in a unit this page does not read is withheld and the
+unit named. The quality flag of each field is the service's, explained as the Meteorological Assimilation Data Ingest System defines it (Z preliminary, C coarse,
+S screened, V verified, X rejected, Q questioned, G and B judged by a person, T virtual temperature); a decoded value has no flag of its own and the table says so.
+
+The tolerances are set above the largest difference measured over the frozen reports and far below a real disagreement: wind 0.25 km/h (the service converts knots through
+metres per second to one decimal; the worst measured is 0.196 km/h; a knot is 1.852), the altimeter 10 Pa (it rounds to 10 Pa; the worst is 5.15), sea-level pressure
+6 Pa, temperature 0.06 °C against the T group and 0.5 °C against the whole degrees of the body, direction 0.5° and a cloud base 5 m (it rounds to 10 m).
+
+### How it is held to references
+
+- **Values read off real raw reports by hand.** The decoder tests state, for each of ten real reports (a gusting report written twice, a report with two layers and no remarks, an automatic report of a clear sky with a dew point written `M31`, variable
+  wind, a report with spaces between its copies, a corrected report with three layers, a copy glued to the group before it, a typed `BNK060` and a `CLT` that are not read as layers, present weather and visibility
+  that are listed and not read), the values decoded by eye from the string by the standard coding.
+- **The service's own parsed fields, over all 164 real reports.** NWS derived those fields with another implementation. Wherever both gave a value they agree: wind gust 29 times, cloud layers 59, wind speed 26,
+  wind direction 26, altimeter 26, temperature to the tenth 17 and to the whole degree 9, dew point 17, sea-level pressure 16, with no disagreement beyond the tolerance, and the report's own time group is the
+  observation's time on every report that has one.
+- **Closed forms** for the conversions: water freezes at 32 °F and boils at 212 °F, minus 40 is minus 40, a knot is 1.852 km/h, a standard atmosphere is 101325 Pa, 1013.25 hPa and 29.9213 inHg, a foot is 0.3048 m,
+  and the compass sector edges (11.25° is the edge of north).
+- **Every status, on observations built to reach it**, named SYNTHETIC in the tests, with each tolerance tested at its edge (just inside agrees, just outside disagrees), a calm wind, a variable wind, an altimeter in
+  hectopascals, a clear sky, three copies of a report, copies that differ, a wind in another unit, and a report whose own time is not the observation's.
+- **The failure states**: the network failing, an HTTP error, a body that is not JSON, an answer with no observation or no time, a 404 with and without a body, a cancelled read that ends by itself, and an identifier that is not
+  a station (refused before anything is asked).
+
+Mutation checks: the decoder's 40 mutants (each conversion constant, each group's pattern and sign, the T group and SLP rules, the repeated and glued report, the refusals), the reader's 49 (page size and cap, the paging rule and the host check, the identifier rule, each tolerance, the unit and quantity tables, every status, the time check, the 404 and failure states), the view's 40 and the panel's 34 are all caught. Survivors were turned into tests: the tolerances written as numbers and tested at their edges (a test relative to the constant cannot notice the constant move), the rounding of a direction and of a cloud base, a visibility in metres that is not a wind, and a late answer from a cancelled list read. One mutant, cancelling an earlier list read inside the read, was removed as dead code: the list is read once and the cleanup already cancels it.
+
+### Not built, in the weather panel
+
+- **A history or a trend.** The only address that lists past reports answers an emptier version of each, so none is drawn. Reading a station again is how a later report is read.
+- **Humidity, visibility and present weather.** The service computes humidity from other fields; visibility and present weather are listed as groups not read. None of the five rows asks for them.
+- **A choice of station by place.** The station is chosen from the list; the address never carries a latitude and longitude, so the Service cannot learn where the person is.
+- **A model forecast or reanalysis (TWIN-039, Open-Meteo).** It stays deferred: it would be a modelled value and would have to be labelled as computed and kept apart from a station's reading.
+- **Outlier, stale and calibration flags.** The age of the report is shown and no threshold is applied; flags with a stated method are a later part of this phase.
+
+### Blind spots, in the weather panel
+
+- The probes and the frozen answers are one day's, from one network path. The service's behaviour with another station, another day or a heavy load is its own, and the paging, 404 and CORS behaviour is what was observed, not a published guarantee.
+- The decoder reads the groups of the US METAR coding that the frozen reports contain, and the synthetic tests cover the rest named above. A group it does not know is listed as not read, and a report in another dialect (a wind in metres per second, a visibility in metres) has those groups left out, not converted by guess.
+- Agreement of the decoder with the service's fields shows two implementations read the same string the same way where both read it. It does not show that the station's instruments are right: TJPS reports a dew point of minus 35 °C, and the decoder, the service and the page agree about it.
+- Why the service's parsed fields are often empty for a fresh report is not established here. The empty fields carry the flag Z (no quality control applied) and the older reports in the corpus have flags S and V, which suggests the parsed values arrive after quality control; that is a reading, not a fact.
+- The first read when the tab opens asks for 157 stations (about 170 kB) to fill the station choice. A shorter list, or the default station alone, would ask less; it was not chosen so that every station can be read.
+- English only: the weather panel's text, like the earthquake panel's, is not in the language catalogue.
+
 ## Not built
 
 - **Radiation, and a radiation map, category or filter** (TWIN-079, TWIN-147, TWIN-188). The one EPA RadNet monitor in Puerto Rico publishes a CSV
@@ -144,8 +232,8 @@ neutral module is a lead, not done here: it would move Sky chunks that other cha
 
 | Kind | Files |
 |---|---|
-| Unit | `server/frontend/src/environment/seismic.test.js`, `server/frontend/src/environment/seismicView.test.js`, `server/frontend/src/components/environment/SeismicPanel.test.jsx`, `server/frontend/src/environment/boundary.test.js` (what the workspace may import), `server/frontend/src/pages/AguaYLuz.test.jsx` (the tab), `server/frontend/src/i18n/messages.test.js` |
-| Frozen reference | `server/frontend/src/environment/fixtures/usgsEarthquakes.json` |
+| Unit | `server/frontend/src/environment/seismic.test.js`, `server/frontend/src/environment/seismicView.test.js`, `server/frontend/src/components/environment/SeismicPanel.test.jsx`, `server/frontend/src/environment/metar.test.js`, `server/frontend/src/environment/weather.test.js`, `server/frontend/src/environment/weatherView.test.js`, `server/frontend/src/components/environment/WeatherPanel.test.jsx`, `server/frontend/src/environment/boundary.test.js` (what the workspace may import), `server/frontend/src/pages/AguaYLuz.test.jsx` (the tab and the two hosts it may ask), `server/frontend/src/i18n/messages.test.js` |
+| Frozen references | `server/frontend/src/environment/fixtures/usgsEarthquakes.json`, `server/frontend/src/environment/fixtures/nwsObservations.json` |
 | E2E | `server/frontend/tests/visual/gui-parity.spec.js` ("aguayluz environment") |
 
 The panel tests include an accessibility scan (axe), React StrictMode, a read that stalls and is read again, a read that finishes after a newer one was asked for,

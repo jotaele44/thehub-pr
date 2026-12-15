@@ -117,6 +117,23 @@ describe('SYNTHETIC reports, built to exercise a rule the real ones do not conta
     expect(decode('TJXX 011200Z NIL')).toMatchObject({ nil: true, wind: null, clouds: [], temperatureWholeC: null, altimeterInHg: null });
   });
 
+  it('SYNTHETIC: a gust of three digits, and the other ways a clear sky is coded (SKC, NSC, NCD)', () => {
+    expect(decode('TJXX 011200Z 270105G120KT 10SM CLR 25/20 A3000').wind).toEqual({ directionDegrees: 270, variable: false, speedKt: 105, gustKt: 120 });
+    for (const code of ['SKC', 'NSC', 'NCD']) expect(decode(`TJXX 011200Z 18005KT 10SM ${code} 25/20 A3000`)).toMatchObject({ skyClear: code, clouds: [] });
+    expect(decode('TJXX 011200Z 18005KT 10SM CLR 25/20 A3000').skyClear).toBe('CLR');
+  });
+
+  it('SYNTHETIC: a visibility in metres (10000) is not a wind: only a group that ends in KT is read as wind', () => {
+    const r = decode('LFXX 011200Z 24010KT 10000 FEW020 15/10 Q1013');
+    expect(r.wind).toEqual({ directionDegrees: 240, variable: false, speedKt: 10, gustKt: null });
+    expect(r.ignored).toEqual(['10000']);
+    expect(decode('LFXX 011200Z 10000 FEW020 15/10 Q1013').wind).toBeNull();
+  });
+
+  it('SYNTHETIC: an overcast layer is a layer', () => {
+    expect(decode('TJXX 011200Z 18005KT 10SM OVC008 25/24 A3000').clouds).toEqual([{ amount: 'OVC', baseFt: 800, type: null }]);
+  });
+
   it('SYNTHETIC: a layer with a cumulonimbus or towering cumulus suffix, and vertical visibility', () => {
     const r = decode('TJXX 011200Z 18005KT 3SM TS BKN015CB VV002 25/24 A3000');
     expect(r.clouds).toEqual([{ amount: 'BKN', baseFt: 1500, type: 'CB' }, { amount: 'VV', baseFt: 200, type: null }]);
@@ -147,10 +164,12 @@ describe('SYNTHETIC reports, built to exercise a rule the real ones do not conta
 });
 
 describe('what is not a report', () => {
-  it.each([[''], ['   '], [null], [undefined], [42], ['no station here'], ['151656Z 10014KT'], ['TJSJ 15165Z 10014KT']])('is not read (%j), and says why', (raw) => {
-    const r = decodeMetar(raw);
-    expect(r.ok).toBe(false);
-    expect(r.reason).toMatch(/no raw report|no station and time group/);
+  it.each([[''], ['   '], [null], [undefined], [42]])('is not read (%j): there is no raw report', (raw) => {
+    expect(decodeMetar(raw)).toEqual({ ok: false, reason: 'There is no raw report.' });
+  });
+
+  it.each([['no station here'], ['151656Z 10014KT'], ['TJSJ 15165Z 10014KT'], ['TJSJ 151656 10014KT']])('is not read (%j): it has no station and time group', (raw) => {
+    expect(decodeMetar(raw)).toEqual({ ok: false, reason: 'The raw report has no station and time group.' });
   });
 });
 

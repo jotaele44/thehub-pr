@@ -65,6 +65,10 @@ describe('the words of a value', () => {
     expect(pressureText(101325)).toBe('1013.3 hPa (29.92 inHg)');
     expect(baseText(1070)).toBe('1070 m (3,510 ft)');
     expect(baseText(0)).toBe('0 m (0 ft)');
+    expect(baseText(1070.6)).toBe('1071 m (3,512 ft)');
+    expect(baseText(1070.4)).toBe('1070 m (3,512 ft)');
+    expect(directionText(100.6)).toBe('101° (from the E)');
+    expect(directionText(100.4)).toBe('100° (from the E)');
   });
 
   it('names a cloud amount in the standard coding (eighths of the sky), and a layer with its base; an unknown amount says it is not known', () => {

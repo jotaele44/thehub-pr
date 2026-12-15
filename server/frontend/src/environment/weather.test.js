@@ -190,6 +190,12 @@ describe('one observation, parsed', () => {
     expect(o.fields.windSpeed.value).toBe(36);
   });
 
+  it('withholds a cloud base that is not in metres, rather than reading feet as metres', () => {
+    const body = structuredClone(latest('TJSJ'));
+    body.properties.cloudLayers = [{ base: { unitCode: 'wmoUnit:ft', value: 3500 }, amount: 'SCT' }, { base: { unitCode: 'wmoUnit:m', value: 910 }, amount: 'FEW' }, { amount: 'BKN' }, null];
+    expect(parseObservation(body).cloudLayers).toEqual([{ amount: 'SCT', baseM: null }, { amount: 'FEW', baseM: 910 }, { amount: 'BKN', baseM: null }, { amount: null, baseM: null }]);
+  });
+
   it('reads a value that is not a number as missing, never 0', () => {
     const body = structuredClone(latest('41053'));
     body.properties.windSpeed.value = '36';
@@ -303,6 +309,43 @@ describe('each status, on observations built to reach it', () => {
   const q = (key, value, code = 'S') => ({ [key]: { unitCode: { temperature: 'wmoUnit:degC', dewpoint: 'wmoUnit:degC', windDirection: 'wmoUnit:degree_(angle)', windSpeed: 'wmoUnit:km_h-1', windGust: 'wmoUnit:km_h-1', barometricPressure: 'wmoUnit:Pa', seaLevelPressure: 'wmoUnit:Pa' }[key], value, qualityControl: code } });
   const assessOf = (o) => assess(o, Date.parse('2026-12-15T12:30:00Z'));
 
+  it('holds the tolerances as numbers, above what was measured on the real reports and below a real disagreement', () => {
+    expect(TOLERANCE).toEqual({ temperatureTenths: 0.06, temperatureWhole: 0.5, direction: 0.5, windKmh: 0.25, altimeterPa: 10, seaLevelPa: 6, cloudBaseM: 5 });
+    expect(TOLERANCE.windKmh).toBeGreaterThan(0.196); // the worst the service's own knots-to-km/h conversion differed from knots times 1.852, over 55 real values
+    expect(TOLERANCE.windKmh).toBeLessThan(1.852 / 2); // half a knot
+    expect(TOLERANCE.altimeterPa).toBeGreaterThan(5.15);
+    expect(TOLERANCE.altimeterPa).toBeLessThan(33.86 / 2); // half of a hundredth of an inch of mercury
+  });
+
+  it('SYNTHETIC: each tolerance, at its edge as a number (not as the constant): just inside agrees, just outside disagrees', () => {
+    const at = (fields, raw, layers) => assessOf(observe(fields, raw, layers));
+    const status = (a, key) => byKey(a, key).status;
+    expect(status(at(q('temperature', 25.05)), 'temperature')).toBe('AGREE');
+    expect(status(at(q('temperature', 25.07)), 'temperature')).toBe('DISAGREE');
+    expect(status(at(q('temperature', 24.95)), 'temperature')).toBe('AGREE');
+    expect(status(at(q('temperature', 24.93)), 'temperature')).toBe('DISAGREE');
+    const noT = 'TJXX 151200Z 10010KT 10SM FEW020 25/20 A3000 RMK AO2';
+    expect(status(at(q('temperature', 25.45), noT), 'temperature')).toBe('AGREE');
+    expect(status(at(q('temperature', 25.55), noT), 'temperature')).toBe('DISAGREE');
+    expect(status(at(q('windSpeed', 18.52 + 0.24)), 'windSpeed')).toBe('AGREE');
+    expect(status(at(q('windSpeed', 18.52 + 0.26)), 'windSpeed')).toBe('DISAGREE');
+    expect(status(at(q('windSpeed', 18.52 - 0.24)), 'windSpeed')).toBe('AGREE');
+    expect(status(at(q('windSpeed', 18.52 - 0.26)), 'windSpeed')).toBe('DISAGREE');
+    expect(status(at(q('windDirection', 100.4)), 'windDirection')).toBe('AGREE');
+    expect(status(at(q('windDirection', 99.4)), 'windDirection')).toBe('DISAGREE');
+    expect(status(at(q('barometricPressure', 101591.67 + 9.9)), 'barometricPressure')).toBe('AGREE');
+    expect(status(at(q('barometricPressure', 101591.67 + 10.1)), 'barometricPressure')).toBe('DISAGREE');
+    expect(status(at(q('barometricPressure', 101591.67 - 10.1)), 'barometricPressure')).toBe('DISAGREE');
+    expect(status(at(q('seaLevelPressure', 101600 + 5.9)), 'seaLevelPressure')).toBe('AGREE');
+    expect(status(at(q('seaLevelPressure', 101600 + 6.1)), 'seaLevelPressure')).toBe('DISAGREE');
+    expect(status(at(q('seaLevelPressure', 101600 - 6.1)), 'seaLevelPressure')).toBe('DISAGREE');
+    const raw = 'TJXX 151200Z 10010KT 10SM SCT040 25/20 A3000';
+    const cloud = (m) => at({}, raw, [{ amount: 'SCT', base: { unitCode: 'wmoUnit:m', value: m } }]).clouds.status;
+    expect(cloud(1219.2 + 4.9)).toBe('AGREE');
+    expect(cloud(1219.2 + 5.1)).toBe('DISAGREE');
+    expect(cloud(1219.2 - 5.1)).toBe('DISAGREE');
+  });
+
   it('SYNTHETIC AGREE: a field within the tolerance of the report is shown as the field', () => {
     const a = assessOf(observe({ ...q('temperature', 25), ...q('windSpeed', 18.52), ...q('windDirection', 100), ...q('seaLevelPressure', 101600), ...q('barometricPressure', 101590) })); // A3000 is 30.00 inHg: 101591.7 Pa, to within the service's rounding of 10 Pa
     expect(byKey(a, 'temperature')).toMatchObject({ status: 'AGREE', shown: { value: 25, source: 'FIELD' } });
@@ -381,9 +424,29 @@ describe('each status, on observations built to reach it', () => {
     expect(assessOf(observe({}, 'TJXX 151200Z 10010KT 10SM 25/20 A3000', [])).clouds.status).toBe('NOT_REPORTED');
   });
 
+  it('SYNTHETIC: a cloud base agrees to within 5 m and not beyond (4000 ft is 1219.2 m)', () => {
+    const raw = 'TJXX 151200Z 10010KT 10SM SCT040 25/20 A3000';
+    const field = (baseM) => assessOf(observe({}, raw, [{ amount: 'SCT', base: { unitCode: 'wmoUnit:m', value: baseM } }])).clouds.status;
+    expect(field(1219.2 + TOLERANCE.cloudBaseM - 0.1)).toBe('AGREE');
+    expect(field(1219.2 - TOLERANCE.cloudBaseM + 0.1)).toBe('AGREE');
+    expect(field(1219.2 + TOLERANCE.cloudBaseM + 0.1)).toBe('DISAGREE');
+    expect(field(1219.2 - TOLERANCE.cloudBaseM - 0.1)).toBe('DISAGREE');
+    expect(field(null)).toBe('DISAGREE');
+  });
+
+  it('SYNTHETIC: an altimeter coded in hectopascals (Q) is compared in pascals', () => {
+    const q1013 = 'LFXX 151200Z 24010KT 9999 FEW020 15/10 Q1013';
+    expect(byKey(assessOf(observe({}, q1013)), 'barometricPressure')).toMatchObject({ status: 'RAW_ONLY', shown: { value: 101300, source: 'RAW' } });
+    expect(byKey(assessOf(observe(q('barometricPressure', 101300), q1013)), 'barometricPressure').status).toBe('AGREE');
+    expect(byKey(assessOf(observe(q('barometricPressure', 101300 + TOLERANCE.altimeterPa + 1), q1013)), 'barometricPressure').status).toBe('DISAGREE');
+    expect(byKey(assessOf(observe({}, q1013)), 'barometricPressure').raw.from).toBe('the altimeter setting (1013 hPa)');
+  });
+
   it('SYNTHETIC: a report whose own time is not the time of the observation says so, and one that cannot be read is UNREADABLE with the reason', () => {
     expect(assessOf(observe({}, undefined, [], '2026-12-15T12:05:00+00:00')).timeAgrees).toBe(false);
     expect(assessOf(observe({}, undefined, [], '2026-12-16T12:00:00+00:00')).timeAgrees).toBe(false);
+    expect(assessOf(observe({}, undefined, [], '2026-12-15T13:00:00+00:00')).timeAgrees).toBe(false);
+    expect(assessOf(observe({}, undefined, [], '2026-12-15T12:00:00+00:00')).timeAgrees).toBe(true);
     const garbled = assessOf(observe(q('temperature', 25), 'not a report'));
     expect(garbled).toMatchObject({ rawState: 'UNREADABLE', timeAgrees: null });
     expect(garbled.rawReason).toMatch(/no station and time group/);
@@ -445,6 +508,24 @@ describe('one read of a station', () => {
       expect(r).toMatchObject({ state: 'REFUSED', field: 'station' });
     }
     expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('takes an identifier of up to 32 characters, with its surrounding spaces taken off', async () => {
+    const fetchImpl = plan([latest('TJSJ')]);
+    const long = 'A'.repeat(32);
+    expect((await loadObservation(long, { fetchImpl, now: NOW })).state).toBe('OK');
+    expect(fetchImpl.calls[0].url).toBe(observationUrl(long));
+    const spaced = await loadObservation('  TJSJ  ', { fetchImpl, now: NOW });
+    expect(spaced).toMatchObject({ state: 'OK', stationId: 'TJSJ' });
+    expect(fetchImpl.calls[1].url).toBe(observationUrl('TJSJ'));
+    expect((await loadObservation('a-b_9', { fetchImpl, now: NOW })).state).toBe('OK');
+  });
+
+  it('SYNTHETIC: gives the service\'s own words for a 404, whatever they are, and "Not Found" when it gives none', async () => {
+    const problem = (detail) => () => ({ ok: false, status: 404, json: async () => ({ title: 'Not Found', status: 404, detail }) });
+    expect((await loadObservation('X9', { fetchImpl: plan([problem('No such station')]), now: NOW })).reason).toBe('No such station');
+    expect((await loadObservation('X9', { fetchImpl: plan([problem(undefined)]), now: NOW })).reason).toBe('Not Found');
+    expect((await loadObservation('X9', { fetchImpl: plan([() => ({ ok: false, status: 404, json: async () => null })]), now: NOW })).reason).toBe('Not Found');
   });
 
   it('lets a cancelled read end by itself, not as a failure of the service', async () => {

@@ -189,6 +189,40 @@ describe('the report', () => {
     }
   });
 
+  it('keeps the station of the report on the page until another is read: choosing a station in the list does not change what is shown', async () => {
+    renderReal();
+    await screen.findByText(/157 stations/);
+    await screen.findByText(/Observed/);
+    fireEvent.change(screen.getByLabelText('Station', { exact: true }), { target: { value: '41053' } });
+    expect(document.querySelector('[data-weather-station]')).toHaveTextContent('San Juan, Luis Munoz Marin International Airport (TJSJ)');
+    expect(document.querySelector('[data-weather-station]').parentElement).toHaveTextContent('OTHER-MTR');
+    expect(document.querySelector('[data-weather-station]').parentElement).not.toHaveTextContent('no provider given');
+  });
+
+  it('says what the barometric pressure field is only where it shows a value', async () => {
+    renderReal();
+    await screen.findByText(/Observed/);
+    expect(row('barometricPressure')).toHaveTextContent('not the pressure at the station');
+    fireEvent.change(screen.getByLabelText('Station', { exact: true }), { target: { value: '41053' } });
+    fireEvent.click(readButton());
+    await screen.findByText(/Buoy 41053 \(41053\)/);
+    expect(row('barometricPressure')).not.toHaveTextContent('altimeter');
+    expect(row('seaLevelPressure')).not.toHaveTextContent('altimeter');
+  });
+
+  it('does not say "Reading the report…" over a report already on the page: the button says a read is out', async () => {
+    let held = false;
+    const loaders = realLoaders();
+    const loadReport = vi.fn((id, options) => (held ? new Promise(() => {}) : loaders.loadReport(id, options)));
+    render(<WeatherPanel loadReport={loadReport} loadList={loaders.loadList} clock={clock} />);
+    await screen.findByText(/Observed/);
+    held = true;
+    fireEvent.click(readButton());
+    expect(screen.getByRole('button', { name: 'Reading… (read again)' })).toBeInTheDocument();
+    expect(screen.queryByText('Reading the report…')).toBeNull();
+    expect(screen.getByText(/Observed 2026-12-15 16:56:00 UTC/)).toBeInTheDocument();
+  });
+
   it('SYNTHETIC: shows both values when the service and the raw report disagree, and chooses neither', async () => {
     const real = await report('TJSJ');
     const quantities = real.assessment.quantities.map((q) => (q.key === 'windSpeed' ? { ...q, status: 'DISAGREE', field: { value: 60, qc: 'S' }, shown: null } : q));
@@ -198,6 +232,7 @@ describe('the report', () => {
     expect(row('windSpeed')).toHaveAttribute('data-weather-status', 'DISAGREE');
     expect(row('windSpeed')).toHaveTextContent('Service: 60.0 km/h (32.4 kt). Raw report: 25.9 km/h (14.0 kt).');
     expect(row('windSpeed')).toHaveTextContent('DISAGREE');
+    expect(row('windSpeed')).toHaveTextContent('(the wind group (14 kt))');
     expect(row('clouds')).toHaveTextContent('Service:broken (5 to 7 oktas) at 900 m');
     expect(row('clouds')).toHaveTextContent('Raw report:scattered (3 to 4 oktas) at 1067 m');
   });
@@ -277,8 +312,10 @@ describe('reads that overlap, and a panel that goes away', () => {
     expect([loadReport.mock.calls.length, loadList.mock.calls.length]).toEqual([2, 2]);
     expect([reports[0].options.signal.aborted, reports[1].options.signal.aborted, lists[0].options.signal.aborted, lists[1].options.signal.aborted]).toEqual([true, false, true, false]);
     await act(async () => { reports[1].resolve(await report('TJSJ')); lists[1].resolve(await stationsResult()); });
-    await act(async () => { reports[0].resolve(await report('TJBQ')); });
+    await act(async () => { reports[0].resolve(await report('TJBQ')); lists[0].resolve({ state: 'UNAVAILABLE', reason: 'late and cancelled', stations: null }); });
     expect(await screen.findByText(/\(TJSJ\)/, { selector: '[data-weather-station]' })).toBeInTheDocument();
+    expect(screen.getByText(/157 stations in Puerto Rico/)).toBeInTheDocument();
+    expect(screen.queryByText(/late and cancelled/)).toBeNull();
     expect(screen.queryByText(/\(TJBQ\)/, { selector: '[data-weather-station]' })).toBeNull();
   });
 

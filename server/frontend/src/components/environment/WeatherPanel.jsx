@@ -140,8 +140,7 @@ export default function WeatherPanel({ loadReport = loadObservation, loadList = 
   const readList = useCallback(async () => {
     const mine = listRun.current + 1;
     listRun.current = mine;
-    listController.current?.abort();
-    const controller = new AbortController();
+    const controller = new AbortController(); // the list is read once, when the panel opens, and the cleanup below cancels it (a second read in StrictMode is the first's replacement)
     listController.current = controller;
     try {
       const answer = await loadList({ signal: controller.signal });
