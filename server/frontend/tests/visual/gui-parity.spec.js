@@ -1487,7 +1487,12 @@ test.describe('sky workspace', () => {
     await mockCudem(page);
     await mockGeoid(page);
     const { panel, requests } = await openScrubResult(page);
-    const theTerrainHosts = /noaa-nos-coastal-lidar-pds\.s3\.amazonaws\.com|cdn\.proj\.org/;
+    // Hosts are compared exactly, not by pattern: a pattern such as /cdn\.proj\.org/ would also accept https://evil.example/?x=cdn.proj.org.
+    const TERRAIN_HOSTS = new Set(['noaa-nos-coastal-lidar-pds.s3.amazonaws.com', 'cdn.proj.org']);
+    const READ_HOSTS = new Set(['services.swpc.noaa.gov', 'celestrak.org']);
+    const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
+    const hostOf = (url) => new URL(url).hostname;
+    const toTerrainHosts = () => requests.filter((r) => TERRAIN_HOSTS.has(hostOf(r.url)));
 
     // Before it is opened: what it asks and of whom is said, and nothing has been requested from either host.
     const disclosure = panel.locator('[data-exclusion-3d-disclosure]');
@@ -1495,7 +1500,7 @@ test.describe('sky workspace', () => {
     await expect(disclosure).toContainText('cdn.proj.org');
     await expect(disclosure).toContainText('no map imagery is requested');
     await expect(panel.locator('[data-sky-dome]')).toHaveCount(0);
-    expect(requests.filter((r) => theTerrainHosts.test(r.url))).toEqual([]);
+    expect(toTerrainHosts()).toEqual([]);
 
     await panel.getByRole('button', { name: 'Open the 3D view' }).click();
     const dome = panel.locator('[data-sky-dome]');
@@ -1505,7 +1510,7 @@ test.describe('sky workspace', () => {
     await expect(dome).toHaveAttribute('data-geoid', 'applied');
     await expect(dome.locator('[data-sky-dome-terrain]')).toContainText('GEOID18');
     expect(Number(await dome.getAttribute('data-entity-count'))).toBeGreaterThanOrEqual(9);
-    await expect.poll(async () => requests.filter((r) => theTerrainHosts.test(r.url)).length, { timeout: 60000 }).toBeGreaterThan(0);
+    await expect.poll(async () => toTerrainHosts().length, { timeout: 60000 }).toBeGreaterThan(0);
 
     // It starts at the observer, looking along the sight line, and the ENGINE's camera reads back the same heading and pitch.
     const pass = AIRCRAFT_REFERENCE.scenarios.find((scenario) => scenario.name === 'A pass through the sight line');
@@ -1570,9 +1575,10 @@ test.describe('sky workspace', () => {
     // Closing it takes the engine away, and nothing but terrain and the geoid left the browser for it: no map imagery, nothing else about the check.
     await panel.getByRole('button', { name: 'Close the 3D view' }).click();
     await expect(panel.locator('[data-sky-dome]')).toHaveCount(0);
-    const outside = requests.filter((r) => !['localhost', '127.0.0.1'].includes(new URL(r.url).hostname));
-    expect(outside.filter((r) => !theTerrainHosts.test(r.url) && !/services\.swpc\.noaa\.gov|celestrak\.org/.test(r.url))).toEqual([]);
-    expect(requests.filter((r) => /cartocdn|arcgisonline|nationalmap|openstreetmap/.test(r.url))).toEqual([]);
+    const outside = requests.filter((r) => !LOCAL_HOSTS.has(hostOf(r.url)));
+    expect(outside.filter((r) => !TERRAIN_HOSTS.has(hostOf(r.url)) && !READ_HOSTS.has(hostOf(r.url)))).toEqual([]);
+    // no map imagery host, whatever its subdomain (anchored to the end of the hostname, so a path or query that merely names one cannot stand in for it)
+    expect(requests.filter((r) => /(?:^|\.)(?:cartocdn\.com|arcgisonline\.com|nationalmap\.gov|openstreetmap\.org)$/.test(hostOf(r.url)))).toEqual([]);
     expect(requests.filter((r) => r.method !== 'GET' && !new URL(r.url).pathname.startsWith('/api/'))).toEqual([]);
     expect(requests.filter((r) => /tracks\.csv|Reported|azimuth/.test(r.url))).toEqual([]);
   });
@@ -1587,7 +1593,8 @@ test.describe('sky workspace', () => {
     await expect(dome.getByRole('button', { name: 'Frame the aircraft' })).toHaveCount(0);
     // the reference instant falls between two reports of A, so the row says it is interpolated, not observed
     await expect(dome.locator('[data-sky-dome-row="A"]')).toContainText('yes, interpolated');
-    expect(requests.filter((r) => /noaa-nos-coastal-lidar-pds|cdn\.proj\.org/.test(r.url))).toEqual([]);
+    const TERRAIN_HOSTS = new Set(['noaa-nos-coastal-lidar-pds.s3.amazonaws.com', 'cdn.proj.org']);
+    expect(requests.filter((r) => TERRAIN_HOSTS.has(new URL(r.url).hostname))).toEqual([]);
   });
 
   test('moves through the observation window: a slider that answers its keys, step and Play, a candidate at its closest approach, a chart that follows, and a result that does not change', async ({ page }) => {
