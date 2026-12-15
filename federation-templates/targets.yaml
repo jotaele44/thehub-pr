@@ -85,6 +85,17 @@ _gui_rules: &gui_rules
   [moneysweep-pr, thehub-pr]
 _gui_code: &gui_code
   [moneysweep-pr]
+# Merge integrity (baseline/check_merge_integrity.py). The checker goes to every
+# repository whose main passes it today. aguayluz-pr gets the checker but keeps
+# its own merge-integrity.yml, which also runs a `javascript` job over its
+# dashboard. moneysweep-pr is left out of both until two duplicate keys on its
+# main are fixed (schemas/case_manager_v1/openapi.phase1.json repeats
+# `components`; data/manifests/sam_exclusions/20260619T165621Z.json repeats
+# `empty_or_header_only`): rendering the gate there would turn main red.
+_merge_integrity_checker: &merge_integrity_checker
+  [aguayluz-pr, centinelas-pr, ovnis-pr, skywatcher-pr, spiderweb-pr, thehub-pr]
+_merge_integrity_workflow: &merge_integrity_workflow
+  [centinelas-pr, ovnis-pr, skywatcher-pr, spiderweb-pr, thehub-pr]
 
 targets:
   - template: Fix-Gatekeeper.command
@@ -230,6 +241,16 @@ targets:
   - template: baseline/CLAUDE.md
     output: CLAUDE.md
     repos: *all
+
+  # Merge integrity: conflict resolutions that kept both sides have left
+  # unparseable JSON, duplicate keys or a dropped separator on main in four
+  # repositories. Standard library only, so the workflow needs no install step.
+  - template: baseline/check_merge_integrity.py
+    output: tools/check_merge_integrity.py
+    repos: *merge_integrity_checker
+  - template: baseline/merge-integrity.yml
+    output: .github/workflows/merge-integrity.yml
+    repos: *merge_integrity_workflow
 
   # Every producer ships a FastAPI backend at server/backend/main.py, and three
   # of them had no test importing it — an import-time break shipped green. The
