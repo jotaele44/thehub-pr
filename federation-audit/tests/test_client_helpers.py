@@ -1,0 +1,264 @@
+"""Client-helper resolution: wrapper prefixes, client objects and factories."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from federation_audit.strict_scan import strict_scan_repository
+
+
+def _write(root: Path, relative_path: str, content: str) -> None:
+    file_path = root / relative_path
+    file_path.parent.mkdir(parents=True, exist_ok=True)
+    file_path.write_text(content, encoding="utf-8")
+
+
+def _repo() -> dict:
+    return {
+        "id": "fixture-pr",
+        "repository": "fixture/fixture-pr",
+        "commit": "a" * 40,
+        "workspace_directory": "fixture-pr",
+        "entry_points": [],
+    }
+
+
+def _controls(root: Path) -> dict:
+    traces, _ = strict_scan_repository(root, _repo())
+    return {
+        trace.surface["label"]: trace for trace in traces if trace.surface["kind"] == "gui-control"
+    }
+
+
+def _backend(root: Path) -> None:
+    _write(
+        root,
+        "server/app.py",
+        "from fastapi import APIRouter, FastAPI\n"
+        "app = FastAPI()\n"
+        "runs = APIRouter(prefix='/runs')\n"
+        "@runs.get('/template')\n"
+        "def template(): return {}\n"
+        "@runs.post('/{run_id}/control')\n"
+        "def control(run_id: str): return {}\n"
+        "gis = APIRouter(prefix='/gis')\n"
+        "@gis.post('/query')\n"
+        "def query(): return {}\n"
+        "@gis.post('/export')\n"
+        "def export(): return {}\n"
+        "app.include_router(runs, prefix='/api')\n"
+        "app.include_router(gis, prefix='/api')\n",
+    )
+    _write(
+        root,
+        "frontend/src/api/client.js",
+        "const trimSlash = (value) => value.replace(/\\/+$/, '');\n"
+        "async function request(path, options = {}) {\n"
+        "  const baseUrl = trimSlash(options.baseUrl || '/api');\n"
+        "  const response = await fetch(`${baseUrl}${path}`, {\n"
+        "    method: options.method || 'GET',\n"
+        "  });\n"
+        "  return response.json();\n"
+        "}\n"
+        "export const client = {\n"
+        "  request,\n"
+        "};\n",
+    )
+
+
+def test_wrapper_prefix_resolves_through_client_object_to_route(tmp_path: Path):
+    root = tmp_path / "fixture-pr"
+    _backend(root)
+    _write(
+        root,
+        "frontend/src/Runs.jsx",
+        'import { client } from "./api/client";\n'
+        "export default function Runs({ runId }) {\n"
+        '  const call = (path, options = {}) => client.request("/runs" + path, { ...options });\n'
+        '  const download = async () => { await call("/template"); };\n'
+        '  const stop = async () => { await call("/" + runId + "/control", { method: "POST" }); };\n'
+        "  return <>\n"
+        "    <button onClick={download}>Template</button>\n"
+        "    <button onClick={stop}>Stop</button>\n"
+        "  </>;\n"
+        "}\n",
+    )
+
+    controls = _controls(root)
+
+    assert controls["Template"].classification == "EXECUTABLE_BY_CONTRACT"
+    assert controls["Template"].observations["resolved_target"] == "GET /api/runs/template"
+    # The wrapper's caller supplies the method; a dynamic segment still matches.
+    assert controls["Stop"].classification == "EXECUTABLE_BY_CONTRACT"
+    assert controls["Stop"].observations["resolved_target"] == "POST /api/runs/{run_id}/control"
+
+
+def _airspace_client(root: Path) -> None:
+    _write(
+        root,
+        "frontend/src/lib/airspace.js",
+        "export function createAirspaceClient(apiBase, fetchImpl = (url, init) => fetch(url, init)) {\n"
+        "  const post = (path, body) => fetchImpl(`${apiBase}/gis${path}`, {\n"
+        "    method: 'POST',\n"
+        "    body: JSON.stringify(body),\n"
+        "  })\n"
+        "  return {\n"
+        "    async queryArea(polygon) {\n"
+        "      return (await post('/query', { polygon })).json()\n"
+        "    },\n"
+        "    async exportArea(polygon, format) {\n"
+        "      return (await post('/export', { polygon, format })).blob()\n"
+        "    },\n"
+        "  }\n"
+        "}\n",
+    )
+
+
+def test_factory_client_method_resolves_through_destructured_hook_parameter(tmp_path: Path):
+    root = tmp_path / "fixture-pr"
+    _backend(root)
+    _airspace_client(root)
+    _write(
+        root,
+        "frontend/src/Panel.jsx",
+        "export function useAnalysis({ mapRef, airspace }) {\n"
+        "  const run = () => {\n"
+        "    airspace.queryArea(mapRef.current)\n"
+        "  }\n"
+        "  const exportQuery = (format) => {\n"
+        "    airspace.exportArea(mapRef.current, format)\n"
+        "  }\n"
+        "  return { run, exportQuery }\n"
+        "}\n"
+        "function Readout({ onExport }) {\n"
+        "  return <button onClick={() => onExport('csv')}>Export CSV</button>\n"
+        "}\n"
+        "export function Panel(state) {\n"
+        "  const { run, exportQuery } = state\n"
+        "  return <>\n"
+        "    <button onClick={run}>Run</button>\n"
+        "    <Readout onExport={exportQuery} />\n"
+        "  </>\n"
+        "}\n",
+    )
+    _write(
+        root,
+        "frontend/src/Shell.jsx",
+        'import { useMemo, useRef } from "react";\n'
+        'import { createAirspaceClient } from "./lib/airspace";\n'
+        'import { Panel, useAnalysis } from "./Panel";\n'
+        "export default function Shell({ apiBaseUrl }) {\n"
+        "  const mapRef = useRef(null);\n"
+        "  const airspaceClient = useMemo(() => createAirspaceClient(apiBaseUrl), []);\n"
+        "  const analysis = useAnalysis({ mapRef, airspace: airspaceClient });\n"
+        "  return <Panel {...analysis} />;\n"
+        "}\n",
+    )
+
+    controls = _controls(root)
+
+    assert controls["Run"].classification == "EXECUTABLE_BY_CONTRACT"
+    assert controls["Run"].observations["resolved_target"] == "POST /api/gis/query"
+    assert controls["Export CSV"].classification == "EXECUTABLE_BY_CONTRACT"
+    assert controls["Export CSV"].observations["resolved_target"] == "POST /api/gis/export"
+
+
+def test_helper_resolution_never_invents_a_route_or_a_method_mismatch(tmp_path: Path):
+    root = tmp_path / "fixture-pr"
+    _backend(root)
+    _write(
+        root,
+        "frontend/src/Missing.jsx",
+        'import { client } from "./api/client";\n'
+        "export default function Missing() {\n"
+        '  const call = (path, options = {}) => client.request("/runs" + path, { ...options });\n'
+        '  const absent = async () => { await call("/absent"); };\n'
+        '  const wrongMethod = async () => { await call("/template", { method: "DELETE" }); };\n'
+        "  return <>\n"
+        "    <button onClick={absent}>Absent</button>\n"
+        "    <button onClick={wrongMethod}>Wrong method</button>\n"
+        "  </>;\n"
+        "}\n",
+    )
+
+    controls = _controls(root)
+
+    for label in ("Absent", "Wrong method"):
+        assert controls[label].classification != "EXECUTABLE_BY_CONTRACT"
+        assert controls[label].classification != "CONTRACT_MISMATCH"
+        assert "resolved_target" not in controls[label].observations
+
+
+def test_link_with_click_handler_resolves_to_its_static_route(tmp_path: Path):
+    root = tmp_path / "fixture-pr"
+    _write(
+        root,
+        "frontend/src/lib/guard.js",
+        "let permit = false;\n"
+        "export function permitHomeEntry() {\n"
+        "  permit = true;\n"
+        "}\n"
+        "export function cancelEntry(event) {\n"
+        "  event.preventDefault();\n"
+        "}\n",
+    )
+    _write(
+        root,
+        "frontend/src/App.jsx",
+        'import { Link, Route } from "react-router-dom";\n'
+        'import { cancelEntry, permitHomeEntry } from "./lib/guard";\n'
+        "export default function App() {\n"
+        "  return <>\n"
+        '    <Route path="/" element={<div />} />\n'
+        '    <Link to="/" onClick={permitHomeEntry}>Home</Link>\n'
+        '    <Link to="/" onClick={cancelEntry}>Cancelled</Link>\n'
+        '    <Link to="/nowhere" onClick={permitHomeEntry}>Nowhere</Link>\n'
+        "  </>;\n"
+        "}\n",
+    )
+
+    controls = _controls(root)
+
+    assert controls["Home"].classification == "EXECUTABLE_BY_CONTRACT"
+    assert controls["Home"].observations["resolved_target"] == "/"
+    assert "target_missing" not in controls["Home"].observations
+    assert controls["Cancelled"].classification != "EXECUTABLE_BY_CONTRACT"
+    assert controls["Nowhere"].classification != "EXECUTABLE_BY_CONTRACT"
+
+
+def test_unfollowed_caller_options_leave_the_method_unknown(tmp_path: Path):
+    root = tmp_path / "fixture-pr"
+    _backend(root)
+    _write(
+        root,
+        "frontend/src/Opaque.jsx",
+        'import { client } from "./api/client";\n'
+        "export default function Opaque({ init }) {\n"
+        '  const send = async () => { await client.request("/runs/template", { ...init }); };\n'
+        "  return <button onClick={send}>Send</button>;\n"
+        "}\n",
+    )
+
+    controls = _controls(root)
+
+    # `init` may carry any method, so GET /api/runs/template is not assumed.
+    assert "resolved_target" not in controls["Send"].observations
+
+
+def test_string_literal_patterns_stay_linear_on_backslash_runs():
+    # A backslash used to be matchable both as an escape and as an ordinary
+    # character, so a run of "\a" pairs had exponentially many parses (CodeQL
+    # py/redos). 5000 pairs would never finish under the old patterns.
+    import time
+
+    from federation_audit import client_helpers
+
+    hostile = '"' + "\\a" * 5000
+    start = time.perf_counter()
+    client_helpers._PAREN_LITERAL.search("(" + hostile)
+    client_helpers._CONCAT.search(hostile + ' + "x"')
+    assert time.perf_counter() - start < 1.0
+
+    # An escaped quote does not close the literal, as in JavaScript.
+    assert client_helpers._PAREN_LITERAL.search('("a\\"b")').group(1) == '"a\\"b"'
+    assert client_helpers._PAREN_LITERAL.search('("\\")') is None

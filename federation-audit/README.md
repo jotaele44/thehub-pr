@@ -54,6 +54,13 @@ The inventory graph is generated directly from the pinned manifest and performs 
 
 Only T1/T2 evidence may establish `EXECUTABLE_CONFIRMED` or `EXECUTABLE_BY_CONTRACT`.
 
+## Static resolution rules
+
+- **State claims.** `UNDECLARED_STATE_CLAIM` looks for CERTIFIED, CURRENT, LIVE, CONFIRMED and AUTHORITATIVE only in text a user can see: string literals, template literals (each `${...}` shown as `${…}`) and JSX text, including JSX attribute values. Comments, identifiers such as `ref.current` and attribute names such as `aria-live` are not claims (`jsx_text.py`). Neither is code written as a string: a one-word literal or attribute value that is lowercase or contains `/ @ _ . :` (a key, element id, path, module specifier or enum value such as `'live'`, `'feed.live.stale'` or `"current-password"`), a CSS class list such as `'h-4 w-4 fill-current'`, or a word inside a path that starts with `/`, `@`, `./` or `../`. Capitalised one-word literals such as `'LIVE'`, and all JSX text, still count (`parity.py`, `_reads_as_copy`). A contract's `state_claims[].frontend_pattern` is matched against that text, with whitespace collapsed.
+- **Client helpers.** When a handler makes no direct request, the scanner follows its calls into wrapper functions and client objects (an exported object literal, or one returned by a factory and passed in through a destructured hook parameter), substituting each call's arguments, until it reaches a `fetch` (`client_helpers.py`). A path that starts with a base-URL expression such as `${apiBase}` must match the end of exactly one route behind a static mount prefix. A call counts only when its method and path match exactly one route; a method that cannot be read is not assumed to be GET, and this path never reports a method mismatch.
+- **Comments.** A control written inside a comment (a JSDoc example, a commented-out `<button>`) is not a control. Comment detection understands JSX text and strings, so a URL such as `https://example.com` never starts one.
+- **Links with click handlers.** `<Link to="/x" onClick={handler}>` resolves to `/x` when `/x` is a declared route and the handler, which must be readable, does not call `preventDefault`.
+
 ## Current limitation
 
 The committed first controlled audit is the deterministic six-case fixture. A live repository GUI run requires a local federation workspace and installed browser binaries. The inventory records unknown authentication and destructive boundaries explicitly rather than guessing them.

@@ -5,11 +5,13 @@ import hashlib
 import json
 import os
 import re
+from bisect import bisect_right
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
 from .classifier import classify_trace
+from .jsx_text import comment_spans
 from .models import Evidence, Trace
 
 IGNORED_DIRS = {
@@ -188,7 +190,14 @@ def _jsx_open_end(source: str, start: int) -> int | None:
 
 
 def iter_jsx_controls(source: str) -> Iterable[JSXControl]:
+    # A control written inside a comment (a JSDoc example, a commented-out
+    # button) is not rendered, so it is not a control.
+    comments = comment_spans(source)
+    starts = [start for start, _ in comments]
     for opening in JSX_CONTROL_START.finditer(source):
+        position = bisect_right(starts, opening.start()) - 1
+        if position >= 0 and opening.start() < comments[position][1]:
+            continue
         tag = opening.group(1)
         tag_end = _jsx_open_end(source, opening.end())
         if tag_end is None:

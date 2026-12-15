@@ -35,6 +35,22 @@ always-visible column. Tokens stay at 2.0.0; the token file gains `glass`,
 
 ### Fixed
 
+Focus and overflow fixes asked for by the designated review of 2026-12-01
+(`federation-audit/experience-program/qa/independent_review_20261201.json`,
+item 1). No API change.
+
+- `FederationMenu` / `FederationItemMenu`: an action that removes the menu's
+  own item (Unpin, remove from recent) no longer leaves focus on `<body>`;
+  focus moves to the next item of the same list, else the previous one, else
+  the nearest tab stop in page order. Focus that something else has taken is
+  left alone.
+- `FederationMenu` closes when focus leaves the button and the menu by any
+  route (a script, assistive technology), not only by Tab or a click outside.
+- `FederationDialog` removed from the page while open returns focus to its
+  opener, as it already did when closed.
+- `FederationScrollRegion` re-checks whether it needs a tab stop when its
+  content changes without the box rendering or resizing (MutationObserver),
+  and a hidden control inside it no longer counts as a tab stop.
 - Under React 19 the content behind the open full-screen sidebar overlay
   (header, status bar, main and inspector) stayed focusable: the shell set
   `inert=""`, which React 19 treats as false and removes. The shell now passes

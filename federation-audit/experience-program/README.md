@@ -43,6 +43,7 @@ someone other than the author of the work.
 | `scripts/rc3_runtime_detail.py` | Tabulates the failing elements the runtime pass recorded, per application and rule. |
 | `rc3/runtime_element_detail.json` | Each distinct failing element: markup, routes, widths, measured colours, and whether a shared or an application style draws it. |
 | `rc3/chromium_matrix_receipt.json` | Counts and per-cell results of the design-system browser matrix, Chromium only. |
+| `rc3/design_controls_followup.json` | The author's check of the changes required before review item 1 (design-system controls) can pass: what changed, the new runtime checks, the three-engine matrix, and each check failing with its fix reverted. |
 | `rc3/RC3_GATE.json` | Gate state for the design-system changes, what differs from the plan, and what is still open or blocked. |
 | `scripts/rc4_pilot_input.py` | Sets a re-scan of thehub-pr beside the RC3 element list and builds the per-application table a pilot choice rests on. |
 | `rc4/thehub_rescan.json` | thehub-pr before and after thehub-pr#432, per rule and for horizontal overflow. |
@@ -75,6 +76,7 @@ someone other than the author of the work.
 | `cross-engine/recheck_20261124.json`, `cross-engine/recheck_20261124_commits.json` | The same three-engine pass, repeated for aguayluz-pr and ovnis-pr at their `main` after their map fixes merged. |
 | `qa/INDEPENDENT_REVIEW_PACKET.md` | For a reviewer other than the author: what each RC3/RC4 change did, its evidence, what to check, and a sign-off block. |
 | `qa/independent_review_20261209_item6.json` | The designated re-review of item 6 at the merged tab bar fix: method, measurements, findings and verdict. |
+| `qa/independent_review_20261215_item6b.json` | The designated second re-review of item 6 after the follow-up (thehub-pr#503) merged: the 2026-12-09 findings re-measured, new findings and verdict. |
 | `qa/independent_review_20261201.json` | The designated review of items 1-6: reviewer, method, findings with file:line and severity, and a verdict per item. |
 | `qa/manual/*.md` | Scripts for a person to run with VoiceOver, NVDA, Voice Control, TalkBack and touch devices, per application and for the shared controls. |
 | `qa/macos_observations.json` | What was measured on the user's Mac: startup, the running app's identity, Dock menu and login items. |
@@ -388,8 +390,14 @@ written down here rather than claimed.
   still on thehub-pr `main`. `independent_review` is therefore OPEN.
   The fix for item 6 (thehub-pr#495, author's check in `rc4/thehub_tabs_fix.json`)
   merged and was re-reviewed on 2026-12-09 (`independent_review_20261209_item6.json`):
-  accepted with changes, so item 6 is OPEN. The changes and the author's check of them
-  (`rc4/thehub_tabs_followup.json`) await the reviewer's re-check.
+  accepted with changes, so item 6 is OPEN. The changes (thehub-pr#503, author's check in
+  `rc4/thehub_tabs_followup.json`) merged and were re-reviewed on 2026-12-15
+  (`independent_review_20261215_item6b.json`): the earlier findings are fixed, two new minor
+  ones remain, and item 6 stays OPEN.
+  The changes required for items 1-3 are made in draft pull requests (item 1 in this
+  repository's `federation-design/`, author's check `rc3/design_controls_followup.json`;
+  item 2 skywatcher-pr#441; item 3 aguayluz-pr#520). Each stays OPEN until merged and
+  re-checked by the reviewer.
 - The `manual/` scripts are for VoiceOver, NVDA, Voice Control, TalkBack and
   touch devices. `screen_reader` and `touch_devices` stay `BLOCKED` until
   results come back, and are then recorded per configuration.

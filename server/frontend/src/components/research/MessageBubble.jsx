@@ -1,10 +1,12 @@
 import React, { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
 import { CheckCircle2, AlertCircle, Loader2, ChevronRight, Wrench } from "lucide-react";
 
 // Compact tool-call display for an agent message (entity ops, file/Drive reads).
 function ToolCall({ toolCall }) {
+  const { t } = useT();
   const [open, setOpen] = useState(false);
   const name = (toolCall?.name || "tool").split(".").reverse().join(" ").toLowerCase();
   const status = toolCall?.status || "completed";
@@ -23,6 +25,8 @@ function ToolCall({ toolCall }) {
   return (
     <div className="mt-1.5 text-xs">
       <button
+        type="button"
+        aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         className={cn(
           "inline-flex items-center gap-2 px-2.5 py-1 rounded-md border transition-colors",
@@ -40,13 +44,13 @@ function ToolCall({ toolCall }) {
         <div className="mt-1.5 ml-2 pl-3 border-l-2 border-border space-y-2">
           {toolCall?.arguments_string && (
             <div>
-              <div className="text-muted-foreground mb-1">Parameters</div>
+              <div className="text-muted-foreground mb-1">{t('research.tool.parameters')}</div>
               <pre className="bg-secondary/50 rounded-md p-2 whitespace-pre-wrap text-foreground/80">{pretty(toolCall.arguments_string)}</pre>
             </div>
           )}
           {results && (
             <div>
-              <div className="text-muted-foreground mb-1">Result</div>
+              <div className="text-muted-foreground mb-1">{t('research.tool.result')}</div>
               <pre className="bg-secondary/50 rounded-md p-2 whitespace-pre-wrap max-h-48 overflow-auto text-foreground/80">{pretty(results)}</pre>
             </div>
           )}
@@ -69,9 +73,9 @@ export default function MessageBubble({ message }) {
             {isUser ? (
               <p className="leading-relaxed whitespace-pre-wrap">{message.content}</p>
             ) : (
-              <ReactMarkdown className="prose prose-sm prose-invert max-w-none [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_a]:text-blue-300">
-                {message.content}
-              </ReactMarkdown>
+              <div className="prose prose-sm prose-invert max-w-none [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_a]:text-blue-300">
+                  <ReactMarkdown>{message.content}</ReactMarkdown>
+                </div>
             )}
           </div>
         )}
