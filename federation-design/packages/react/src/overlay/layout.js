@@ -9,6 +9,21 @@ export function limitOverlays(current, exclusive) {
   return exclusive && current.length > 1 ? current.slice(-1) : current
 }
 
+/**
+ * The browser's persistent storage, or undefined where there is none.
+ *
+ * Reading `localStorage` can itself throw (a SecurityError when the browser
+ * blocks site data, or in a sandboxed frame), so the lookup is guarded here
+ * and a view falls back to its defaults instead of failing to mount.
+ */
+export function overlayStorage(scope = globalThis) {
+  try {
+    return scope.localStorage ?? undefined
+  } catch {
+    return undefined
+  }
+}
+
 /** The open panels to start with: the stored set if readable, else `defaultOpen`. Unknown ids are dropped. */
 export function readOverlayLayout(storage, storageKey, ids, defaultOpen = [], exclusive = false) {
   try {

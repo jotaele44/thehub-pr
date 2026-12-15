@@ -2,7 +2,7 @@
 // components they are exercised directly.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { closeOverlay, limitOverlays, openOverlay, readOverlayLayout, toggleOverlay, writeOverlayLayout } from '../src/overlay/layout.js'
+import { closeOverlay, limitOverlays, openOverlay, overlayStorage, readOverlayLayout, toggleOverlay, writeOverlayLayout } from '../src/overlay/layout.js'
 import { FEDERATION_NO_INSETS, federationInsetOffset, federationInsetPadding } from '../src/overlay/insets.js'
 
 const ids = ['layers', 'filters', 'cases']
@@ -82,4 +82,15 @@ test('the offset moves a target to the centre of the free area', () => {
 test('missing, negative and non-numeric edges count as zero', () => {
   assert.deepEqual(federationInsetPadding({ top: 56, right: '464', left: -20, bottom: Number.NaN }), { top: 56, right: 464, bottom: 0, left: 0 })
   assert.deepEqual(federationInsetOffset({ left: 100 }), [50, 0])
+})
+
+test('storage the browser refuses to hand over reads as no storage', () => {
+  const denied = { get localStorage() { throw new Error('SecurityError') } }
+  assert.equal(overlayStorage(denied), undefined)
+  assert.equal(overlayStorage({}), undefined)
+  const kept = storage()
+  assert.equal(overlayStorage({ localStorage: kept }), kept)
+  // A view then opens on its defaults and keeps working without persistence.
+  assert.deepEqual(readOverlayLayout(overlayStorage(denied), 'k', ['cases', 'layers'], ['cases']), ['cases'])
+  assert.doesNotThrow(() => writeOverlayLayout(overlayStorage(denied), 'k', ['cases']))
 })

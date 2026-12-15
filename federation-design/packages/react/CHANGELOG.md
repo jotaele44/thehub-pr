@@ -33,6 +33,8 @@ always-visible column. Tokens stay at 2.0.0; the token file gains `glass`,
   form of what `spiderweb-pr`, `skywatcher-pr` and `ovnis-pr` each built
   locally; no application consumes them yet. Additive: nothing existing
   changes.
+  `useFederationOverlayLayout` opens on its defaults, without persistence,
+  where the browser refuses access to `localStorage`.
 - `styles/overlay.css`, included in `styles.css` after `shell.css`: classes
   `.fd-overlay-frame`, `.fd-overlay-panel` and `.fd-overlay-toggle`. Every
   rule is scoped to those classes; it declares no custom property and reads

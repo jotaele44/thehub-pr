@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { closeOverlay, limitOverlays, openOverlay, readOverlayLayout, toggleOverlay, writeOverlayLayout } from './layout.js'
+import { closeOverlay, limitOverlays, openOverlay, overlayStorage, readOverlayLayout, toggleOverlay, writeOverlayLayout } from './layout.js'
 
 /**
  * Open/closed state for a group of overlay panels
@@ -12,9 +12,9 @@ import { closeOverlay, limitOverlays, openOverlay, readOverlayLayout, toggleOver
  */
 export function useFederationOverlayLayout(storageKey, ids, { exclusive = false, defaultOpen = [] } = {}) {
   const idList = ids.join('|')
-  const [open, setOpen] = useState(() => readOverlayLayout(globalThis.localStorage, storageKey, ids, defaultOpen, exclusive))
+  const [open, setOpen] = useState(() => readOverlayLayout(overlayStorage(), storageKey, ids, defaultOpen, exclusive))
 
-  useEffect(() => { writeOverlayLayout(globalThis.localStorage, storageKey, open) }, [storageKey, open])
+  useEffect(() => { writeOverlayLayout(overlayStorage(), storageKey, open) }, [storageKey, open])
   // Keep at most one panel when exclusivity is switched on (a rotated phone).
   useEffect(() => { setOpen((current) => limitOverlays(current, exclusive)) }, [exclusive])
 
