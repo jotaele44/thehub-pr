@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { cx } from './util.js'
+import { cx, rescueFocus } from './util.js'
 
 const EDGE = 8
 
@@ -10,7 +10,12 @@ const EDGE = 8
  * on the last; the arrows move and wrap; Home and End jump; a letter jumps to
  * the next action starting with it; Escape closes; Tab closes and moves on.
  * Choosing an action, or closing with Escape, returns focus to the button.
- * A click outside closes without moving focus.
+ * A click outside closes without moving focus, and so does focus leaving the
+ * menu and its button by any other route (a script, assistive technology).
+ *
+ * An action can remove the item the menu belongs to (Unpin, Remove from
+ * recent), and the button with it. Focus then moves to the nearest item
+ * that is still there rather than being dropped on the page.
  *
  * `items` is `[{ id, label, onSelect?, disabled?, destructive? }]`. The same
  * list can feed a toolbar or a context menu; this component only draws it.
@@ -24,6 +29,7 @@ export function FederationMenu({
   triggerClassName = 'fd-button fd-button--secondary',
   className,
   children,
+  onBlur,
   ...props
 }) {
   if (!label && !ariaLabel) throw new Error('FederationMenu requires label or aria-label')
@@ -34,6 +40,13 @@ export function FederationMenu({
   const listRef = useRef(null)
   // Which action takes focus when the menu opens: 'first' or 'last'.
   const entryRef = useRef('first')
+
+  // Focus inside the menu when it is removed would otherwise land on <body>.
+  // A layout cleanup runs while the menu is still on the page.
+  useLayoutEffect(() => {
+    const root = rootRef.current
+    return () => rescueFocus(root)
+  }, [])
 
   const enabled = useCallback(() => [...(listRef.current?.querySelectorAll('[role="menuitem"]:not([aria-disabled="true"])') || [])], [])
   const close = useCallback((returnFocus) => {
@@ -86,6 +99,17 @@ export function FederationMenu({
     entryRef.current = entry
     setOpen(true)
   }
+  // Focus that leaves both the button and the menu closes it. Checked after
+  // the event: a window losing focus also fires this, but leaves the active
+  // element where it was, inside the menu.
+  const onFocusOut = (event) => {
+    onBlur?.(event)
+    if (!open) return
+    setTimeout(() => {
+      const root = rootRef.current
+      if (root && !root.contains(document.activeElement)) setOpen(false)
+    }, 0)
+  }
   const onTriggerKeyDown = (event) => {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
@@ -124,7 +148,7 @@ export function FederationMenu({
   }
 
   return (
-    <span ref={rootRef} className={cx('fd-menu', className)} {...props}>
+    <span ref={rootRef} className={cx('fd-menu', className)} onBlur={onFocusOut} {...props}>
       <button
         ref={triggerRef}
         type="button"

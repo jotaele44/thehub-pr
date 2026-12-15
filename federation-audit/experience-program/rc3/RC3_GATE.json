@@ -2,7 +2,7 @@
  "schema": "federation.experience-program.gate/1",
  "gate": "RC3",
  "state": "PROVISIONAL",
- "why_not_pass": "The shared design-system changes are implemented and tested by their author only. No application has adopted them, Firefox and WebKit pass on the fixture pages in CI and were run against the applications in cross-engine/, where the map failures found in two applications have since been fixed and re-checked, nothing was used with a screen reader or on a touch device, and the designated review (qa/independent_review_20261201.json) accepted RC3 only with changes still to be made.",
+ "why_not_pass": "The shared design-system changes are implemented and tested by their author only. No application has adopted them, Firefox and WebKit pass on the fixture pages in CI and were run against the applications in cross-engine/, where the map failures found in two applications have since been fixed and re-checked, nothing was used with a screen reader or on a touch device, and the designated review (qa/independent_review_20261201.json) accepted RC3 only with changes; those changes are made (rc3/design_controls_followup.json) but not yet merged or re-checked by the reviewer.",
  "scope": "Shared design system only (thehub-pr/federation-design). No application code was changed.",
  "premise_correction": {
   "claim_class": "COMPUTED",
@@ -108,7 +108,17 @@
    "reviewer": "Claude review agents (three fresh agents with no prior session context); designated by the repository owner on 2026-12-01; not a human review",
    "evidence": "qa/independent_review_20261201.json",
    "verdict": "ACCEPT WITH CHANGES",
-   "next_step": "Fix focus after a self-removing item action (Menu.jsx / ModuleNav.jsx) with a runtime check, plus ScrollRegion mutation handling, menu focusout and dialog unmount focus; then re-review."
+   "next_step": "Merge the follow-up (the owner's decision), then have the reviewer re-check item 1's required_before_pass at the merged head. Stays OPEN until then.",
+   "followup": {
+    "claim_class": "FACT",
+    "what": "The four required changes are made in federation-design/packages/react/src/controls (util.js rescueFocus, Menu.jsx, Dialog.jsx, ScrollRegion.jsx) with five new runtime checks in fixture-lab/tests/runtime-matrix.mjs; in this pull request, not merged."
+   },
+   "followup_verification": {
+    "claim_class": "COMPUTED",
+    "evidence": "rc3/design_controls_followup.json",
+    "by": "the author, not the reviewer",
+    "result": "Full fixture matrix in Chromium 157, Firefox 155 and WebKit 26.6: 0 failures (576 baseline, 108 shell, 18 controls, 84 controls-axe, 114 reduced-motion cells). Each new check fails in Chromium when its fix alone is reverted."
+   }
   },
   "hub_frontend_unit_tests": {
    "state": "PASS",
@@ -138,12 +148,13 @@
   "rc3/runtime_element_detail.json": "9d83a06f4540e4ece31ad53672ad540572444d57977689df133cbcb4df512140",
   "rc3/chromium_matrix_receipt.json": "960db722016b0c716162a8f84ae59241ed86065e318ae99f5c5c6131b15ec749",
   "cross-engine/engine_matrix.json": "e143f994b264e9067b19a71a1f841a6e9a9989d1039fa5642c4d7bf568b39ec6",
-  "qa/INDEPENDENT_REVIEW_PACKET.md": "62d49844b600551cfd490c0dad0bfdb4b678adef11d164e7e009163b750e8cfa",
+  "qa/INDEPENDENT_REVIEW_PACKET.md": "cc35335f993475f6ad2fd9654d7a212fc534fe4fd0155a4223e5c49b7277daf4",
   "qa/manual/design-system-controls.md": "c82da0577998a2be1ceaa58a85729f236ba2c9f8c42b77607214e95f2e853839",
   "qa/macos_observations.json": "e5c05bb3abdab31641f9dea9eca17fccae0ad478697806e91c79120a0aea009b",
   "qa/MACOS_CHECKLIST.md": "752b218c589e18a870c5f6c8b78ca9132d7faf9086d0fd34993bcba262a2a9fb",
   "cross-engine/recheck_20261124.json": "9b60da17eab48e8d76c34031c492ca8a4435b85c234358646d72049d9c002367",
-  "qa/independent_review_20261201.json": "2cfb99b9ae73224363b7ae96e28fa0f770d7dfd77f9f7ec5b07202491a5faabe"
+  "qa/independent_review_20261201.json": "2cfb99b9ae73224363b7ae96e28fa0f770d7dfd77f9f7ec5b07202491a5faabe",
+  "rc3/design_controls_followup.json": "df1572b9ecb8af44fddea891cfe2d4a7b13a8c658380c426459513034b5ce1be"
  },
  "certification": "WITHHELD",
  "baseline_moved": {
