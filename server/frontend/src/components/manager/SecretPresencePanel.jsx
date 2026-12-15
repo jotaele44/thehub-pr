@@ -4,6 +4,7 @@ import StatusChip from "@/components/shared/StatusChip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SECRET_PRESENCE } from "@/lib/chips";
+import { useT } from "@/i18n/useT";
 
 // Credential controls that can set a value but never show one.
 //
@@ -12,12 +13,13 @@ import { SECRET_PRESENCE } from "@/lib/chips";
 // where a 40-character key lives teaches an operator nothing except that
 // something is stored -- which the presence chip already says.
 export default function SecretPresencePanel({ presence = [], onSet, onDelete, busy = false }) {
+  const { t } = useT();
   const [drafts, setDrafts] = useState({});
 
   if (!presence.length) {
     return (
       <p className="text-sm text-muted-foreground">
-        This application declares no credentials for the operations in scope.
+        {t('ops.secrets.none')}
       </p>
     );
   }
@@ -26,8 +28,8 @@ export default function SecretPresencePanel({ presence = [], onSet, onDelete, bu
     <ul className="space-y-3" data-testid="secret-panel">
       {presence.map((entry) => (
         <li key={entry.secret_id} className="rounded-lg border border-border p-3">
-          <div className="flex items-center justify-between gap-3 mb-2">
-            <span className="text-sm font-mono flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-2">
+            <span className="text-sm font-mono flex items-center gap-1.5 min-w-0 break-all">
               <KeyRound className="h-3.5 w-3.5 text-muted-foreground" />
               {entry.secret_id}
             </span>
@@ -36,12 +38,12 @@ export default function SecretPresencePanel({ presence = [], onSet, onDelete, bu
 
           {entry.detail && <p className="text-xs text-muted-foreground mb-2">{entry.detail}</p>}
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 [&>input]:min-w-40 [&>input]:flex-1">
             <Input
               type="password"
               autoComplete="off"
-              aria-label={`New value for ${entry.secret_id}`}
-              placeholder={entry.status === "present" ? "Replace stored value…" : "Enter value…"}
+              aria-label={t('ops.secrets.new_value', { id: entry.secret_id })}
+              placeholder={entry.status === "present" ? t('ops.secrets.replace') : t('ops.secrets.enter')}
               value={drafts[entry.secret_id] ?? ""}
               disabled={busy}
               onChange={(event) =>
@@ -59,7 +61,7 @@ export default function SecretPresencePanel({ presence = [], onSet, onDelete, bu
                 setDrafts((current) => ({ ...current, [entry.secret_id]: "" }));
               }}
             >
-              Store
+              {t('ops.secrets.store')}
             </Button>
             {entry.status === "present" && (
               <Button
@@ -67,7 +69,7 @@ export default function SecretPresencePanel({ presence = [], onSet, onDelete, bu
                 size="sm"
                 variant="outline"
                 disabled={busy}
-                aria-label={`Remove ${entry.secret_id}`}
+                aria-label={t('ops.secrets.remove', { id: entry.secret_id })}
                 onClick={() => onDelete?.(entry.secret_id)}
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -76,8 +78,7 @@ export default function SecretPresencePanel({ presence = [], onSet, onDelete, bu
           </div>
 
           <p className="text-[11px] text-muted-foreground mt-1.5">
-            Stored in the operating system credential store. The value is never sent back to this
-            page, written to a log, or recorded in a receipt.
+            {t('ops.secrets.note')}
           </p>
         </li>
       ))}
