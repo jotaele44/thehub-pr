@@ -1,0 +1,70 @@
+{
+ "schema": "federation.experience-program.independent-review/1",
+ "packet": "qa/INDEPENDENT_REVIEW_PACKET.md",
+ "reviewer": {
+  "name": "Claude review agent (one fresh agent with no prior session context)",
+  "designated_by": "repository owner (jotaele44), 2026-12-01; the same designation as qa/independent_review_20261201.json",
+  "relationship_to_work": "Not the author of the fix; same model family as the authoring session. Given the code, the 2026-12-01 review record and the author's evidence (rc3/design_controls_followup.json) as claims to test, not the author's conclusions. Not a human review.",
+  "date": "2026-12-15",
+  "method": "Checkout at thehub-pr main 7a9caaa. packages/react: npm test and npm run verify. fixture-lab runtime matrix (Playwright 1.63, browsers in /opt/pw-browsers) with GUI_SUITES=controls and GUI_SUITES=shell,overlay in Chromium, Firefox and WebKit. Each of the four fixes reverted on its own and the controls suite re-run in Chromium. Own probe scripts in three engines, plus Firefox with accessibility.mouse_focuses_formcontrol=0 to emulate buttons that do not take focus on click (the macOS default)."
+ },
+ "items": {
+  "1": {
+   "scope": "thehub-pr federation-design/ (packages/react src/controls and src/shell, fixture-lab), re-review of the 2026-12-01 ACCEPT WITH CHANGES after thehub-pr#538 (fix commit 7e803b7)",
+   "head": "thehub-pr@7a9caaa (main, after thehub-pr#538 merged as b6b1bd1)",
+   "engines": {
+    "playwright": "1.63",
+    "chromium": "157.0.8103.78",
+    "webkit": "26.6 (Linux build, not Safari)",
+    "firefox": "155.0"
+   },
+   "verdict": "ACCEPT WITH CHANGES",
+   "previous_findings": {
+    "Focus after an item action that removes its own row, with a runtime check": "MET. util.js rescueFocus is called from Menu.jsx's layout cleanup. item_action_removing_its_row_keeps_focus and sheet_item_removing_its_row_keeps_focus pass in 3 engines at 6 widths and fail 6/6 with the rescue reverted. Probe at 1280 px: Unpin on the first pinned row moves focus to the next row's link; on the last row, to the next tab stop in page order; never to body.",
+    "ScrollRegion re-checks on DOM mutation": "MET. A MutationObserver beside the ResizeObserver, which also watches new children. scroll_region_follows_added_content passes in 3 engines and fails 6/6 with the observer disabled. 0 mutations in 2 s on an idle page; both observers are created once per mount and disconnected on unmount.",
+    "Menu closes on focusout": "PARTIAL. Closing when script moves focus away works (menu_closes_when_focus_leaves passes in 3 engines and fails when reverted), but the same handler breaks mouse use where buttons do not take focus on click (see the major finding).",
+    "Dialog returns focus on unmount": "MET. The unmount effect returns focus to the opener only when focus is on body. dialog_removed_while_open_returns_focus passes in 3 engines and fails 6/6 when reverted. A normal close clears the opener, so a later unmount does not move focus."
+   },
+   "required_before_pass_met": {
+    "1": "Met. Fix focus after a self-removing item action, with a runtime check (see previous_findings).",
+    "2": "Partly met. ScrollRegion mutation handling and Dialog unmount focus are met; Menu focusout breaks mouse use where buttons do not take focus on click (see the major finding)."
+   },
+   "findings": [
+    {
+     "severity": "major",
+     "where": "federation-design/packages/react/src/controls/Menu.jsx onBlur={onFocusOut}",
+     "what": "The new focusout close breaks mouse use of FederationMenu where buttons do not take focus on click (macOS Firefox and Safari). On mousedown on an item or the trigger, focus moves to the nearest focusable ancestor (.fd-shell__main), outside the menu root, and onFocusOut closes the menu in a setTimeout(0) before the click arrives. Choosing an action with the mouse does nothing, and clicking the trigger to close the menu reopens it. A regression from 7e803b7; the pointerdown-outside handler already covered clicks.",
+     "evidence": "Firefox with accessibility.mouse_focuses_formcontrol=0 at HEAD: focus_after_down 'fd-shell__main', open after first click 0, open after second click 1, log 'none' (Unpin never ran). With onBlur removed: open after first click 1, after second 0, log 'unpin:case-1'. Stock Chromium, Firefox and WebKit are unaffected; the matrix does not cover this behaviour."
+    },
+    {
+     "severity": "nit",
+     "where": "ScrollRegion.jsx measure; util.js canTakeFocus",
+     "what": "A visibility:hidden control counts as a tab stop, because getClientRects() is non-empty for it, so the box loses its own tab stop although nothing inside can take focus.",
+     "evidence": "DOM probe: a button with visibility:hidden inside #scroll leaves the box with tabindex=null in all 3 engines."
+    },
+    {
+     "severity": "minor",
+     "where": "ScrollRegion.jsx, shell/ModuleNav.jsx, Dialog.jsx, styles/gis.css",
+     "what": "Open minor findings from the 2026-12-01 record, not required before pass, unchanged: ScrollRegion still defaults to role='region' (each instance is a landmark); ModuleNav 'More (n)' does not expand when the current entry is hidden and its collapse state resets on remount; Dialog spreads {...props} after its handlers; the menu follows its trigger off screen; .fd-gis-export__menu CSS is dead.",
+     "evidence": "git diff 6f1c7ee HEAD -- shell/ModuleNav.jsx touches only primaryCount."
+    }
+   ],
+   "required_before_pass": [
+    "Make the menu's focusout close ignore blurs caused by a pointer press inside the menu or on its trigger, and add a runtime check: with buttons that do not take focus on click, pressing Unpin must reach the host and a second press on the trigger must close the menu."
+   ],
+   "tests": "packages/react npm test 126/126; npm run verify 126/126 and '45 exports ... valid'. Runtime matrix in 3 engines: controls 18/18, controls-axe 84/84, shell 108/108, overlay 18/18, overlay-axe 42/42, 0 failures. Each of the four fixes reverted alone fails 6/6 cells of its own check in Chromium. tests/controls-contracts.test.mjs matches source text only; the behavioural proof is the runtime matrix.",
+   "not_checked": [
+    "real Safari or Firefox on macOS (the click-focus behaviour was emulated with a Firefox preference)",
+    "touch input",
+    "screen-reader output",
+    "applications that adopt the controls (none does yet)"
+   ],
+   "console": "Not reported as a finding by the reviewer."
+  }
+ },
+ "summary": {
+  "ACCEPT WITH CHANGES": [
+   "1"
+  ]
+ }
+}
