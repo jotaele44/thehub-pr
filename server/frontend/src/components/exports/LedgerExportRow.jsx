@@ -28,7 +28,7 @@ export default function LedgerExportRow({ ledger, onExport }) {
   };
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-lg border border-border bg-card">
+    <div className="min-w-0 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 p-4 rounded-lg border border-border bg-card">
       <div className="min-w-0">
         <div className="flex items-center gap-2">
           <span className="text-sm font-medium text-foreground">{ledger.label}</span>
