@@ -44,6 +44,7 @@ someone other than the author of the work.
 | `rc3/runtime_element_detail.json` | Each distinct failing element: markup, routes, widths, measured colours, and whether a shared or an application style draws it. |
 | `rc3/chromium_matrix_receipt.json` | Counts and per-cell results of the design-system browser matrix, Chromium only. |
 | `rc3/design_controls_followup.json` | The author's check of the changes required before review item 1 (design-system controls) can pass: what changed, the new runtime checks, the three-engine matrix, and each check failing with its fix reverted. |
+| `rc3/design_menu_pointer_fix.json` | The author's check of the change the item 1 re-review requires: the menu no longer closes on a focus move caused by a press inside it, the new runtime check, and the three-engine matrix. |
 | `rc3/RC3_GATE.json` | Gate state for the design-system changes, what differs from the plan, and what is still open or blocked. |
 | `scripts/rc4_pilot_input.py` | Sets a re-scan of thehub-pr beside the RC3 element list and builds the per-application table a pilot choice rests on. |
 | `rc4/thehub_rescan.json` | thehub-pr before and after thehub-pr#432, per rule and for horizontal overflow. |
@@ -77,6 +78,8 @@ someone other than the author of the work.
 | `qa/INDEPENDENT_REVIEW_PACKET.md` | For a reviewer other than the author: what each RC3/RC4 change did, its evidence, what to check, and a sign-off block. |
 | `qa/independent_review_20261209_item6.json` | The designated re-review of item 6 at the merged tab bar fix: method, measurements, findings and verdict. |
 | `qa/independent_review_20261215_item6b.json` | The designated second re-review of item 6 after the follow-up (thehub-pr#503) merged: the 2026-12-09 findings re-measured, new findings and verdict. |
+| `qa/independent_review_20261215_item1b.json` | The designated re-review of item 1 (design-system controls) after thehub-pr#538 merged: the 2026-12-01 required changes re-checked, new findings and verdict. |
+| `qa/independent_review_20261215_item2b.json` | The designated re-review of item 2 (skywatcher-pr) after skywatcher-pr#441 merged: the 2026-12-01 required changes re-checked, new findings and verdict. |
 | `qa/independent_review_20261201.json` | The designated review of items 1-6: reviewer, method, findings with file:line and severity, and a verdict per item. |
 | `qa/manual/*.md` | Scripts for a person to run with VoiceOver, NVDA, Voice Control, TalkBack and touch devices, per application and for the shared controls. |
 | `qa/macos_observations.json` | What was measured on the user's Mac: startup, the running app's identity, Dock menu and login items. |
@@ -394,10 +397,16 @@ written down here rather than claimed.
   `rc4/thehub_tabs_followup.json`) merged and were re-reviewed on 2026-12-15
   (`independent_review_20261215_item6b.json`): the earlier findings are fixed, two new minor
   ones remain, and item 6 stays OPEN.
-  The changes required for items 1-3 are made in draft pull requests (item 1 in this
-  repository's `federation-design/`, author's check `rc3/design_controls_followup.json`;
-  item 2 skywatcher-pr#441; item 3 aguayluz-pr#520). Each stays OPEN until merged and
-  re-checked by the reviewer.
+  The changes required for items 1-3 merged (item 1 thehub-pr#538, author's check
+  `rc3/design_controls_followup.json`; item 2 skywatcher-pr#441; item 3 aguayluz-pr#520).
+  Items 1 and 2 were re-reviewed on 2026-12-15 and accepted with changes again
+  (`independent_review_20261215_item1b.json`, `independent_review_20261215_item2b.json`).
+  Item 1: the menu's new focusout close broke mouse use where buttons do not take focus on
+  click; the change is in this repository (author's check `rc3/design_menu_pointer_fix.json`).
+  Item 2: a box that stops scrolling while focused stays named after blur; the change is in
+  skywatcher-pr#445, and the `Layout.jsx` toggle is tracked in skywatcher-pr#444. Item 3: two
+  review-bot findings on #520 are addressed in aguayluz-pr#521 before its re-review. Each
+  stays OPEN until its change is merged and re-checked by the reviewer.
 - The `manual/` scripts are for VoiceOver, NVDA, Voice Control, TalkBack and
   touch devices. `screen_reader` and `touch_devices` stay `BLOCKED` until
   results come back, and are then recorded per configuration.

@@ -62,6 +62,10 @@ item 1). No API change.
   left alone.
 - `FederationMenu` closes when focus leaves the button and the menu by any
   route (a script, assistive technology), not only by Tab or a click outside.
+  A press inside the menu does not count: where pressing a button does not
+  focus it (Safari, and Firefox on macOS), focus moves outside on mousedown,
+  and closing then swallowed the click, so an item chosen with the mouse did
+  nothing and the button could not close the menu.
 - `FederationDialog` removed from the page while open returns focus to its
   opener, as it already did when closed.
 - `FederationScrollRegion` re-checks whether it needs a tab stop when its

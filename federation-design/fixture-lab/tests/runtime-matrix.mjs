@@ -424,6 +424,45 @@ async function driveControls(page, width, engineName, repo, theme, checks, notes
       return node === document.body ? 'body' : `${node.tagName.toLowerCase()}:${node.textContent.trim().slice(0, 40)}`
     })
     checks.item_action_removing_its_row_keeps_focus = verdict(await focusIs(page, '.fd-shell__nav .fd-nav__group[data-kind="pinned"] .fd-nav__link'))
+    // Where pressing a button does not focus it (Safari, and Firefox on
+    // macOS), mousedown sends focus to the nearest focusable ancestor, outside
+    // the menu. Reproduced here in every engine: the menu must still take the
+    // click that chooses an item, and its button must still close it.
+    await page.evaluate(() => {
+      window.__noClickFocus = (event) => {
+        if (!event.target.closest?.('button, [role="menuitem"]')) return
+        event.preventDefault()
+        let node = event.target.parentElement
+        while (node && !node.hasAttribute('tabindex')) node = node.parentElement
+        if (node) node.focus({ preventScroll: true })
+        else document.activeElement?.blur()
+      }
+      document.addEventListener('mousedown', window.__noClickFocus, true)
+    })
+    const pinnedMenu = '.fd-shell__nav .fd-nav__group[data-kind="pinned"] .fd-menu'
+    const lastTrigger = pinned.locator('.fd-menu__trigger').first()
+    // A held press, as a person makes one: click() sends down and up back to
+    // back, and an engine may handle both before any timer between them runs.
+    const press = async (locator) => {
+      const box = await locator.boundingBox()
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      await page.mouse.down()
+      await page.waitForTimeout(60)
+      await page.mouse.up()
+    }
+    await press(lastTrigger)
+    await page.waitForTimeout(100)
+    const staysOpenAfterPress = await menuOpen(page, pinnedMenu)
+    notes.focus_after_press = await page.evaluate(() => document.activeElement?.className || document.activeElement?.tagName)
+    await press(lastTrigger)
+    await page.waitForTimeout(100)
+    const secondPressCloses = !(await menuOpen(page, pinnedMenu))
+    await press(lastTrigger)
+    await page.waitForTimeout(100)
+    await press(page.locator(`${pinnedMenu} [role="menuitem"]`, { hasText: 'Unpin' }))
+    const actionByPointer = await page.locator('#log').getAttribute('data-log') === 'unpin:case-1'
+    await page.evaluate(() => document.removeEventListener('mousedown', window.__noClickFocus, true))
+    checks.menu_works_when_press_does_not_focus = verdict(staysOpenAfterPress && secondPressCloses && actionByPointer)
   }
 
   // Language switch: named by language, driven from the keyboard, and the

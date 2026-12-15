@@ -130,6 +130,12 @@ test('the menu follows the menu-button keyboard pattern and returns focus', () =
   // Focus leaving the button and the menu by any route closes it.
   assert.match(source, /onBlur=\{onFocusOut\}/)
   assert.match(source, /if \(root && !root\.contains\(document\.activeElement\)\) setOpen\(false\)/)
+  // ...except during a press inside it: where a press does not focus its
+  // button (Safari, Firefox on macOS), closing then would swallow the click.
+  assert.match(source, /onPointerDown=\{onPress\}/)
+  assert.match(source, /if \(!open \|\| pressRef\.current\) return/)
+  assert.match(source, /addEventListener\('pointerup', release, true\)/)
+  assert.match(source, /addEventListener\('pointercancel', release, true\)/)
   // An action that removes the menu's own item does not drop focus.
   assert.match(source, /useLayoutEffect\(\(\) => \{\s*const root = rootRef\.current\s*return \(\) => rescueFocus\(root\)\s*\}, \[\]\)/)
 })

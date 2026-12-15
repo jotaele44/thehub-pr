@@ -1,0 +1,69 @@
+{
+ "schema": "federation.experience-program.followup-check/1",
+ "observed_at": "2026-12-15",
+ "purpose": "The author's own check of the change required before review item 1 can pass after its 2026-12-15 re-review (qa/independent_review_20261215_item1b.json): the menu's focusout close must ignore blurs caused by a pointer press inside the menu or on its trigger. Not the reviewer's check.",
+ "claim_class": "COMPUTED",
+ "by": "the author, not the reviewer",
+ "base": "thehub-pr@c268d56 (main, includes thehub-pr#538)",
+ "required_before_pass": {
+  "1": "Make the menu's focusout close ignore blurs caused by a pointer press inside the menu or on its trigger, and add a runtime check: with buttons that do not take focus on click, pressing Unpin must reach the host and a second press on the trigger must close the menu."
+ },
+ "changes": {
+  "federation-design/packages/react/src/controls/Menu.jsx": "A pointerdown on the menu root (trigger and open menu) marks a press in progress until pointerup or pointercancel on the document; onFocusOut returns early while it is set. The existing pointerdown-outside handler still closes the menu on presses elsewhere, and focus leaving by keyboard or script still closes it. A caller's onPointerDown is still called.",
+  "federation-design/packages/react/tests/controls-contracts.test.mjs": "Asserts the root's onPointerDown handler, the early return and the pointerup/pointercancel release.",
+  "federation-design/packages/react/CHANGELOG.md": "0.6.0-rc.2 Fixed: the FederationMenu focusout entry now says presses inside the menu do not close it."
+ },
+ "runtime_checks_added": {
+  "file": "federation-design/fixture-lab/tests/runtime-matrix.mjs",
+  "checks": {
+   "menu_works_when_press_does_not_focus": "Desktop controls page. A capture-phase mousedown listener prevents the default and focuses the nearest ancestor with a tabindex (as buttons that do not take focus on click do on macOS). Held presses (down, 60 ms, up): press the trigger (menu opens), press it again (menu closes), open it again and press Unpin; the host log must read unpin:case-1."
+  }
+ },
+ "results": {
+  "engines": {
+   "playwright": "1.63 (fixture-lab pins 1.65; the installed 1.63 was linked in locally)",
+   "chromium": "157.0.8103.78",
+   "firefox": "155.0",
+   "webkit": "26.6"
+  },
+  "full_matrix_with_fix": {
+   "schema_version": "1.0",
+   "fixtures": 32,
+   "positive_fixtures": 8,
+   "negative_fixtures": 24,
+   "expected_baseline_cells": 576,
+   "observed_baseline_cells": 576,
+   "shell_fixtures": 6,
+   "expected_shell_cells": 108,
+   "observed_shell_cells": 108,
+   "shell_cells_passed": 108,
+   "expected_controls_cells": 18,
+   "observed_controls_cells": 18,
+   "controls_cells_passed": 18,
+   "expected_controls_axe_cells": 84,
+   "observed_controls_axe_cells": 84,
+   "controls_axe_cells_passed": 84,
+   "expected_overlay_cells": 18,
+   "observed_overlay_cells": 18,
+   "overlay_cells_passed": 18,
+   "expected_overlay_axe_cells": 42,
+   "observed_overlay_axe_cells": 42,
+   "overlay_axe_cells_passed": 42,
+   "expected_reduced_motion_cells": 114,
+   "observed_reduced_motion_cells": 114,
+   "keyboard_cells_passed": 576,
+   "css_zoom_stress_cells_passed": 576,
+   "native_200_percent_zoom_certified": false,
+   "failures": 0
+  },
+  "new_check": "PASS in all 12 desktop cells (3 engines x 4 desktop widths) with the fix; FAIL in all 12 with the early return removed.",
+  "real_firefox_click_focus_off": "Firefox 155 with accessibility.mouse_focuses_formcontrol=0, real mouse clicks: with the fix {openAfterFirstClick: true, openAfterSecondClick: false, log: 'unpin:case-1'}; without it openAfterSecondClick true and log 'none'.",
+  "unit": "packages/react npm test 126/126 and npm run verify OK; the contract test fails 1 with the guard removed."
+ },
+ "not_checked": [
+  "real Safari or Firefox on macOS (emulated)",
+  "touch and pen input",
+  "screen-reader output",
+  "applications adopting the controls (none does yet)"
+ ]
+}
