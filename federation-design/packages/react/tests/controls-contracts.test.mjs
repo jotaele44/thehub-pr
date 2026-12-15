@@ -21,7 +21,7 @@ test('the controls export exactly their documented surface', () => {
     'FederationScrollRegion', 'FederationResponsiveLabel', 'FederationStatusMark', 'FederationTextField',
     'FederationDialog', 'FederationRenameDialog', 'FederationMenu', 'FederationItemMenu',
   ]) assert.ok(exported.has(name), `${name} is not exported`)
-  for (const internal of ['useScrollable', 'cx']) assert.ok(!exported.has(internal), `${internal} leaked into the public API`)
+  for (const internal of ['useScrollable', 'cx', 'menuPosition']) assert.ok(!exported.has(internal), `${internal} leaked into the public API`)
 })
 
 test('the controls depend on React and this package only, and run on React 18', () => {
@@ -132,6 +132,10 @@ test('the menu follows the menu-button keyboard pattern and returns focus', () =
   assert.match(source, /if \(root && !root\.contains\(document\.activeElement\)\) setOpen\(false\)/)
   // An action that removes the menu's own item does not drop focus.
   assert.match(source, /useLayoutEffect\(\(\) => \{\s*const root = rootRef\.current\s*return \(\) => rescueFocus\(root\)\s*\}, \[\]\)/)
+  // Placed by menuPosition (tests/controls-placement.test.mjs), which keeps
+  // the menu inside the viewport even when its button is not.
+  assert.match(source, /import \{[^}]*\bmenuPosition\b[^}]*\} from '\.\/util\.js'/)
+  assert.match(source, /menuPosition\(\{/)
 })
 
 test('focus rescued from a removed item goes to the nearest one still there', () => {
