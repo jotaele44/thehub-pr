@@ -2071,6 +2071,28 @@
       ]
     },
     {
+      "pattern": "server/frontend/src/components/environment/fields\\.jsx:[0-9]+:\\)\\}$",
+      "classification": "CLIENT_STATE",
+      "rationale": "The Environment workspace's Select element (fields.jsx). Its onChange arrives through the spread props, so the scanner sees no handler. It is used once, for the magnitude floor of the earthquake panel; its onChange only updates a draft held in component state (the form), and the catalogue is asked again only when the person presses the read button. The panel's request goes to the U.S. Geological Survey from the browser, not to a Hub backend.",
+      "evidence": [
+        "server/frontend/src/components/environment/fields.jsx:28",
+        "server/frontend/src/components/environment/SeismicPanel.jsx:178",
+        "server/frontend/src/components/environment/SeismicPanel.test.jsx:260",
+        "server/frontend/src/components/environment/SeismicPanel.test.jsx:288"
+      ]
+    },
+    {
+      "pattern": "server/frontend/src/components/environment/SeismicPanel\\.jsx:[0-9]+:USGS page for ",
+      "classification": "EXTERNAL_NAVIGATION",
+      "rationale": "The anchor is emitted only for an event link that starts with https://earthquake.usgs.gov/ (anything else shows a dash) and opens that event's page at the U.S. Geological Survey in a new tab, with rel noreferrer noopener. No Hub backend request is made.",
+      "evidence": [
+        "server/frontend/src/components/environment/SeismicPanel.jsx:19",
+        "server/frontend/src/components/environment/SeismicPanel.jsx:57",
+        "server/frontend/src/components/environment/SeismicPanel.test.jsx:105",
+        "server/frontend/tests/visual/gui-parity.spec.js:1796"
+      ]
+    },
+    {
       "pattern": "server/frontend/src/components/sky/ExclusionPanel\\.jsx:[0-9]+:Download the receipt \\(JSON\\)$",
       "classification": "BROWSER_ACTION",
       "rationale": "This control serializes the already-computed exclusion receipt in the browser (a Blob behind a temporary object URL and download link) and saves it; it performs no Hub backend mutation and requires no separate backend endpoint, like the AOI comparison receipt download.",
