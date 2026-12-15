@@ -119,6 +119,154 @@ describe('parseTrackCsv', () => {
   });
 });
 
+// The provider playback layout: the per-flight CSV export a subscriber can download from a flight-tracking provider,
+// header Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction (documented in skywatcher-pr's FR24 runbook and written by its
+// harvester). Every row below is invented (callsign N0SYN, a point near San Juan): no real capture is used anywhere.
+describe('the provider playback layout (SYNTHETIC rows)', () => {
+  const P_HEAD = 'Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction';
+  const T0 = Date.UTC(2026, 3, 9, 14, 8, 39);
+  const iso = (s) => new Date(T0 + s * 1000).toISOString().replace('.000Z', 'Z');
+  const prow = (s, position = '"18.4663, -66.1057"', altitude = 1000, o = {}) => `${o.ts ?? (T0 / 1000 + s)},${o.utc ?? iso(s)},${o.call ?? 'N0SYN'},${position},${altitude},${o.speed ?? 120},${o.dir ?? 90}`;
+  const pcsv = (...rows) => [P_HEAD, ...rows].join('\n');
+  const BARO = { source: 'SYNTHETIC provider file', altitudeReference: 'BAROMETRIC', altitudeUnits: 'ft', altitudeUncertaintyMetres: 150 };
+  const reasons = (parsed) => parsed.rejected.listed.map((r) => r.reason);
+
+  it('reads the time from UTC, the position as latitude then longitude, the altitude in the declared unit and the callsign as a label', () => {
+    const parsed = parseTrackCsv(pcsv(prow(0, '"18.4663, -66.1057"', 1000), prow(10, '"18.4700, -66.1000"', 1100)), BARO);
+    expect(parsed.format).toBe('CSV');
+    expect(parsed.rows).toBe(2);
+    expect(parsed.rejected.count).toBe(0);
+    const [track] = parsed.tracks;
+    expect(track.id).toBe('track-1');
+    expect(track.label).toBe('N0SYN');
+    expect(track.observations.map((o) => [o.ms, o.lat, o.lon])).toEqual([[T0, 18.4663, -66.1057], [T0 + 10000, 18.47, -66.1]]);
+    expect(track.observations[0].height).toBeCloseTo(1000 * 0.3048, 9);
+    expect(track.observations[1].height).toBeCloseTo(1100 * 0.3048, 9);
+  });
+
+  it('gives exactly what the same rows give in the plain layout', () => {
+    const provider = parseTrackCsv(pcsv(prow(0, '"18.4663, -66.1057"', 1000), prow(10, '"18.4700, -66.1000"', 1100), prow(20, '"18.4740, -66.0950"', 1200)), BARO);
+    const plain = parseTrackCsv(csv(row(iso(0), 18.4663, -66.1057, 1000), row(iso(10), 18.47, -66.1, 1100), row(iso(20), 18.474, -66.095, 1200)), BARO);
+    expect(provider.tracks[0].observations).toEqual(plain.tracks[0].observations);
+    expect(provider.tracks[0].quality).toEqual(plain.tracks[0].quality);
+  });
+
+  it('says how it read the file, and says nothing of the kind for the plain layout (so earlier receipts are unchanged)', () => {
+    const provider = parseTrackCsv(pcsv(prow(0), prow(10)), BARO);
+    expect(provider.notes.join(' ')).toMatch(/provider playback layout/);
+    expect(provider.notes.join(' ')).toMatch(/UTC column/);
+    expect(provider.notes.join(' ')).toMatch(/Position column/);
+    expect(provider.notes.join(' ')).toMatch(/Speed and Direction are not used/);
+    expect(provider.notes.join(' ')).toMatch(/declared above/);
+    const plain = parseTrackCsv(csv(row(iso(0), 18.5, -66.1, 1000), row(iso(10), 18.5, -66.1, 1000)), BARO);
+    expect(plain.notes.join(' ')).not.toMatch(/provider playback/);
+  });
+
+  it('still needs the declaration and never takes an altitude unit or reference from the file', () => {
+    expect(() => parseTrackCsv(pcsv(prow(0)), { source: 'x' })).toThrow(/altitude reference/);
+    expect(() => parseTrackCsv(pcsv(prow(0)), { source: 'x', altitudeReference: 'BAROMETRIC', altitudeUnits: 'ft' })).toThrow(/barometric \(pressure\) altitude is not a geometric height/);
+    const feet = parseTrackCsv(pcsv(prow(0, '"18.5, -66.1"', 1000)), BARO).tracks[0].observations[0].height;
+    const metres = parseTrackCsv(pcsv(prow(0, '"18.5, -66.1"', 1000)), { ...BARO, altitudeUnits: 'm' }).tracks[0].observations[0].height;
+    expect(feet).toBeCloseTo(304.8, 6);
+    expect(metres).toBe(1000);
+  });
+
+  it('does not swap latitude and longitude', () => {
+    const [o] = parseTrackCsv(pcsv(prow(0, '"18.5, -66.2"')), BARO).tracks[0].observations;
+    expect(o.lat).toBe(18.5);
+    expect(o.lon).toBe(-66.2);
+  });
+
+  it('reads a Position with or without a space, in parentheses or in square brackets, and nothing else', () => {
+    for (const position of ['"18.5,-66.2"', '"18.5, -66.2"', '"(18.5, -66.2)"', '"[18.5, -66.2]"', '"  18.5 ,  -66.2  "']) {
+      const parsed = parseTrackCsv(pcsv(prow(0, position), prow(10, position)), BARO);
+      expect(parsed.rejected.count, position).toBe(0);
+      expect(parsed.tracks[0].observations[0]).toMatchObject({ lat: 18.5, lon: -66.2 });
+    }
+    for (const position of ['"18.5, -66.2, 100"', '"18.5"', '""', '"18.5; -66.2"', '"abc, def"', '"(18.5, -66.2]"', '"18.5 -66.2"']) {
+      const parsed = parseTrackCsv(pcsv(prow(0, position), prow(10), prow(20)), BARO);
+      expect(parsed.rejected.count, position).toBe(1);
+      expect(reasons(parsed)[0], position).toMatch(/position is not "latitude, longitude"/);
+      expect(parsed.tracks[0].observations).toHaveLength(2);
+    }
+  });
+
+  it('keeps the range checks: a latitude or longitude that is not one is rejected, and counted', () => {
+    const parsed = parseTrackCsv(pcsv(prow(0, '"91.0, -66.1"'), prow(10, '"18.5, -181.0"'), prow(20)), BARO);
+    expect(parsed.rejected.count).toBe(2);
+    expect(reasons(parsed)).toEqual([expect.stringMatching(/latitude/), expect.stringMatching(/longitude/)]);
+    expect(parsed.tracks[0].observations).toHaveLength(1);
+  });
+
+  it('reads UTC as ISO 8601 with a zone and refuses a time with none, naming the row', () => {
+    const naive = parseTrackCsv(pcsv(prow(0, undefined, 1000, { utc: '2026-04-09T14:08:39' }), prow(10)), BARO);
+    expect(naive.rejected.count).toBe(1);
+    expect(naive.rejected.listed[0]).toMatchObject({ index: 2, track: 'track-1' });
+    expect(reasons(naive)[0]).toMatch(/ISO 8601 with a UTC designator/);
+    const offset = parseTrackCsv(pcsv(prow(0, undefined, 1000, { utc: '2026-04-09T16:08:39+02:00' }), prow(10)), BARO);
+    expect(offset.tracks[0].observations[0].ms).toBe(T0);
+    const spaced = parseTrackCsv(pcsv(prow(0, undefined, 1000, { utc: '2026-04-09 14:08:39Z' }), prow(10)), BARO);
+    expect(spaced.tracks[0].observations[0].ms).toBe(T0);
+    const empty = parseTrackCsv(pcsv(prow(0, undefined, 1000, { utc: '' }), prow(10)), BARO);
+    expect(empty.rejected.count).toBe(1);
+  });
+
+  it('uses Timestamp only to check UTC: a disagreement of more than a second rejects the row, anything else is not compared', () => {
+    const disagree = parseTrackCsv(pcsv(prow(0, undefined, 1000, { ts: T0 / 1000 + 5 }), prow(10)), BARO);
+    expect(disagree.rejected.count).toBe(1);
+    expect(reasons(disagree)[0]).toMatch(/UTC and Timestamp disagree by 5 s/);
+    expect(disagree.tracks[0].observations).toHaveLength(1);
+    const within = parseTrackCsv(pcsv(prow(0, undefined, 1000, { utc: '2026-04-09T14:08:39.500Z' }), prow(10)), BARO);
+    expect(within.rejected.count).toBe(0);
+    expect(within.tracks[0].observations[0].ms).toBe(T0 + 500);
+    const exactlyOneSecond = parseTrackCsv(pcsv(prow(0, undefined, 1000, { ts: T0 / 1000 + 1 }), prow(10)), BARO);
+    expect(exactlyOneSecond.rejected.count).toBe(0);
+    for (const ts of ['1', '', 'abc', String(T0), '99999999999']) {
+      const parsed = parseTrackCsv(pcsv(prow(0, undefined, 1000, { ts }), prow(10)), BARO);
+      expect(parsed.rejected.count, `Timestamp ${ts}`).toBe(0);
+    }
+  });
+
+  it('never reads a missing or non-numeric altitude as ground level, and rejects an impossible one', () => {
+    const parsed = parseTrackCsv(pcsv(prow(0, undefined, ''), prow(10, undefined, 'ground'), prow(20, undefined, 2000000), prow(30)), BARO);
+    expect(parsed.rejected.count).toBe(3);
+    expect(reasons(parsed)[0]).toMatch(/altitude is missing/);
+    expect(reasons(parsed)[1]).toMatch(/altitude is missing/);
+    expect(reasons(parsed)[2]).toMatch(/altitude is outside/);
+    expect(parsed.tracks[0].observations).toHaveLength(1);
+  });
+
+  it('does not use Speed or Direction, so a value that is not a number there changes nothing', () => {
+    const parsed = parseTrackCsv(pcsv(prow(0, undefined, 1000, { speed: 'fast', dir: '' }), prow(10, undefined, 1000, { speed: '', dir: 'north' })), BARO);
+    expect(parsed.rejected.count).toBe(0);
+    expect(parsed.tracks[0].observations).toHaveLength(2);
+  });
+
+  it('finds the layout by its column names, whatever their case or spacing, and ignores other columns', () => {
+    const header = 'timestamp, UTC ,CALLSIGN,position,ALTITUDE,speed,direction,Squawk';
+    const parsed = parseTrackCsv([header, ...[prow(0), prow(10)].map((r) => `${r},SYN`)].join('\r\n'), BARO);
+    expect(parsed.rejected.count).toBe(0);
+    expect(parsed.tracks[0].observations).toHaveLength(2);
+    const bom = parseTrackCsv(`﻿${pcsv(prow(0), prow(10))}`, BARO);
+    expect(bom.tracks[0].observations).toHaveLength(2);
+  });
+
+  it('takes the plain layout when both are present, and does not need a Callsign column', () => {
+    const both = parseTrackCsv(['time,lat,lon,altitude,UTC,Position', `${iso(0)},18.5,-66.1,1000,2020-01-01T00:00:00Z,"1, 2"`, `${iso(10)},18.5,-66.1,1000,2020-01-01T00:00:10Z,"1, 2"`].join('\n'), BARO);
+    expect(both.tracks[0].observations[0]).toMatchObject({ ms: T0, lat: 18.5 });
+    expect(both.notes.join(' ')).not.toMatch(/provider playback/);
+    const bare = parseTrackCsv(['UTC,Position,Altitude', `${iso(0)},"18.5, -66.1",1000`, `${iso(10)},"18.5, -66.1",1000`].join('\n'), BARO);
+    expect(bare.tracks[0].label).toBeNull();
+    expect(bare.tracks[0].observations).toHaveLength(2);
+  });
+
+  it('says what it needs when the header is neither layout, naming both', () => {
+    expect(() => parseTrackCsv('UTC,Position\n2026-04-09T14:08:39Z,"1, 2"', BARO)).toThrow(/"altitude" is missing/);
+    expect(() => parseTrackCsv('UTC,Position\n2026-04-09T14:08:39Z,"1, 2"', BARO)).toThrow(/provider playback export/);
+    expect(() => parseTrackCsv('Timestamp,Position,Altitude\n1,"1, 2",3', BARO)).toThrow(/needs a header row/);
+  });
+});
+
 describe('track quality, in the Skywatcher vocabulary', () => {
   const build = (seconds, { lonStep = 0.00001 } = {}) => {
     const parsed = parseTrackCsv(csv(...seconds.map((s, i) => row(at(s), 18.5, -66.2 + i * lonStep, 3000))), DECLARED);

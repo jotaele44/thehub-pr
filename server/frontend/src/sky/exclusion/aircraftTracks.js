@@ -123,6 +123,7 @@ export function parseInstant(value, format = 'ISO') {
 // ---- rows to observations -----------------------------------------------------------------------------------------
 
 function toObservation(row, declaration) {
+  if (row.problem) return { reason: row.problem };
   const time = parseInstant(row.time, declaration.timeFormat);
   if (time.error) return { reason: time.error };
   const lat = typeof row.lat === 'number' ? row.lat : (String(row.lat ?? '').trim() === '' ? NaN : Number(row.lat));
@@ -186,13 +187,14 @@ function buildTrack(id, label, rawRows, declaration, rejected) {
   return Object.freeze({ id, label, observations: Object.freeze(observations), quality: assessTrack(observations, declaration.policy) });
 }
 
-function finish(declaration, tracks, rejected, rowCount, format) {
+function finish(declaration, tracks, rejected, rowCount, format, layoutNotes = []) {
   const listed = rejected.slice(0, MAX_LISTED);
   return Object.freeze({
     contract: AIRCRAFT_TRACK_CONTRACT, format, declaration, rows: rowCount, tracks: Object.freeze(tracks),
     rejected: Object.freeze({ count: rejected.length, listed: Object.freeze(listed), listedCount: listed.length }),
     notes: Object.freeze([
       ...declaration.notes,
+      ...layoutNotes,
       'A callsign or identifier in a file is a label the file carries, not an identification of an airframe, an operator or an intent.',
       'Rows that could not be read are counted and listed, never dropped silently, and a missing altitude is rejected rather than read as ground level.',
     ]),
@@ -232,14 +234,49 @@ function csvRows(text) {
 
 const CSV_HEADER = ['time', 'lat', 'lon', 'altitude'];
 
+// The provider playback layout: the per-flight CSV a flight-tracking subscriber can export, header
+// Timestamp,UTC,Callsign,Position,Altitude,Speed,Direction (written by skywatcher-pr's harvester, which also reads it). It is read from the
+// columns UTC, Position and Altitude. The time is UTC, strictly (ISO 8601 with a zone); Timestamp, an epoch time in seconds, is only a check
+// on it; Position is "latitude, longitude" and nothing else; the altitude is read under the unit and reference the person declared (the file
+// does not say which they are); Callsign is a label; Speed and Direction are not used. The plain layout wins when both are present.
+const PROVIDER_HEADER = ['utc', 'position', 'altitude'];
+const PROVIDER_COLUMNS = 'UTC, Position, Altitude, and usually Timestamp, Callsign, Speed, Direction';
+const PROVIDER_NOTE = 'Read as the provider playback layout (Timestamp, UTC, Callsign, Position, Altitude, Speed, Direction): the time is the UTC column '
+  + '(Timestamp is only used to check it, and a row whose Timestamp is an epoch time more than one second from UTC is rejected), the position is the '
+  + 'Position column read as latitude, longitude, the callsign is a label, and Speed and Direction are not used. The altitude unit and reference are '
+  + 'the ones declared above, not the file\'s.';
+const TIMESTAMP_TOLERANCE_SECONDS = 1;
+
+function parsePosition(value) {
+  const text = String(value ?? '').trim();
+  const bracketed = /^\((.*)\)$/.exec(text) ?? /^\[(.*)\]$/.exec(text);
+  const m = /^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/.exec((bracketed ? bracketed[1] : text).trim());
+  return m ? { lat: Number(m[1]), lon: Number(m[2]) } : { error: 'the position is not "latitude, longitude"' };
+}
+
+// Timestamp is compared with UTC only where it is an epoch time in seconds; anything else (empty, text, milliseconds) is not compared.
+function timestampProblem(utcText, timestampText) {
+  const utc = parseInstant(utcText, 'ISO');
+  const raw = String(timestampText ?? '').trim();
+  if (utc.error || raw === '') return null;
+  const n = Number(raw);
+  if (!finite(n) || n < 1e9 || n > 4e9) return null;
+  const seconds = Math.abs(utc.ms - n * 1000) / 1000;
+  return seconds > TIMESTAMP_TOLERANCE_SECONDS ? `UTC and Timestamp disagree by ${Math.round(seconds)} s` : null;
+}
+
 export function parseTrackCsv(text, declarationInput) {
   const declaration = validateDeclaration(declarationInput);
   if (typeof text !== 'string' || !text.trim()) throw new RangeError('The CSV is empty.');
   if (text.length > MAX_FILE_CHARACTERS) throw new RangeError(`The file is larger than ${MAX_FILE_CHARACTERS / 1048576} MB, which this check does not take.`);
   const all = csvRows(text);
   const header = all[0].map((h) => h.trim().toLowerCase());
-  for (const need of CSV_HEADER) {
-    if (!header.includes(need)) throw new RangeError(`The CSV needs a header row with the columns ${CSV_HEADER.join(', ')} (and optionally id, callsign); "${need}" is missing.`);
+  const plain = CSV_HEADER.every((need) => header.includes(need));
+  const provider = !plain && PROVIDER_HEADER.every((need) => header.includes(need));
+  if (!plain && !provider) {
+    const looksProvider = !header.some((h) => ['time', 'lat', 'lon'].includes(h)) && header.some((h) => h === 'utc' || h === 'position');
+    const need = (looksProvider ? PROVIDER_HEADER : CSV_HEADER).find((c) => !header.includes(c));
+    throw new RangeError(`The CSV needs a header row with the columns ${CSV_HEADER.join(', ')} (and optionally id, callsign), or a provider playback export (the columns ${PROVIDER_COLUMNS}); "${need}" is missing.`);
   }
   const body = all.slice(1);
   if (body.length === 0) throw new RangeError('The CSV has a header and no rows.');
@@ -253,11 +290,19 @@ export function parseTrackCsv(text, declarationInput) {
     if (!groups.has(id)) groups.set(id, []);
     const callsign = (get('callsign') ?? '').trim();
     if (callsign && !labels.has(id)) labels.set(id, callsign);
-    groups.get(id).push({ index: i + 2, row: { time: get('time'), lat: get('lat'), lon: get('lon'), altitude: get('altitude') } });
+    if (provider) {
+      const position = parsePosition(get('position'));
+      groups.get(id).push({
+        index: i + 2,
+        row: { time: get('utc'), lat: position.lat, lon: position.lon, altitude: get('altitude'), problem: position.error ?? timestampProblem(get('utc'), get('timestamp')) },
+      });
+    } else {
+      groups.get(id).push({ index: i + 2, row: { time: get('time'), lat: get('lat'), lon: get('lon'), altitude: get('altitude') } });
+    }
   });
   const rejected = [];
   const tracks = [...groups].map(([id, rows]) => buildTrack(id, labels.get(id) ?? null, rows, declaration, rejected));
-  return finish(declaration, tracks, rejected, body.length, 'CSV');
+  return finish(declaration, tracks, rejected, body.length, 'CSV', provider ? [PROVIDER_NOTE] : []);
 }
 
 // ---- GeoJSON ------------------------------------------------------------------------------------------------------
