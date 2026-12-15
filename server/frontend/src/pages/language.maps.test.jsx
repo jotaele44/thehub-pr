@@ -84,7 +84,7 @@ describe('the event timeline', () => {
     expect(screen.getByRole('link', { name: 'Procedencia' })).toHaveAttribute('href', '/evidence/Observations/obs_1');
     expect(screen.getByRole('link', { name: 'Reconstrucción del caso' })).toBeInTheDocument();
     expect(container.querySelector('[data-timeline-summary]')).toHaveTextContent(
-      '3 eventos en el almacén de este Hub · 1 coinciden · 1 sin fecha, al final · 2 sintéticos excluidos · 4 hallazgos de OVNIS registrados',
+      '3 eventos en el almacén de este Hub · 1 coinciden · 1 sin fecha, al final · sintéticos excluidos: 2 · 4 hallazgos de OVNIS registrados',
     );
     expect(screen.getByRole('button', { name: 'Eventos siguientes' })).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
