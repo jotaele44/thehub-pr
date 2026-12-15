@@ -70,6 +70,12 @@ skipped, so a typo never stops the app from starting.
 Setup and start output is kept in `~/Library/Logs/PRII/` (macOS),
 `%LOCALAPPDATA%\PRII\` (Windows) or `~/.local/state/prii/` (Linux).
 
+`PRII_LOG_DIR` moves the logs, and on Linux `XDG_STATE_HOME` and
+`XDG_CONFIG_HOME` move the logs and the preferences file. Each counts only when
+it holds an absolute path (`PRII_LOG_DIR` may start with `~`); a relative or
+empty value is ignored and the default above is used, so nothing lands in
+whichever folder the launcher was started from.
+
 ## The Launch Pad
 
 After the first-run setup, TheHub opens on its **Launch Pad** instead of going

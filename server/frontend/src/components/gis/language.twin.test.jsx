@@ -113,7 +113,7 @@ describe('Property Map in Spanish and English', () => {
     await screen.findByTestId('canvas');
     expect(screen.getByRole('heading', { level: 2, name: 'Mapa de propiedades' })).toBeInTheDocument();
     await waitFor(() => expect(container.querySelector('[data-property-map-summary]')).toBeTruthy());
-    expect(container.querySelector('[data-property-map-summary]')).toHaveTextContent('3 de 10 registros cargados dibujados · 6 sin dibujar · 1 sintéticos excluidos');
+    expect(container.querySelector('[data-property-map-summary]')).toHaveTextContent('3 de 10 registros cargados dibujados · 6 sin dibujar · sintéticos excluidos: 1');
     expect(screen.getByLabelText('Mapa base')).toHaveDisplayValue('CARTO Dark');
     expect(screen.getByRole('button', { name: 'Incluir filas sintéticas' })).toBeInTheDocument();
     expect(container.querySelector('[data-map-origin]')).toHaveTextContent(/^Origen del mapa .+ · ajustado a Puerto Rico, Vieques y Culebra$/);
@@ -179,7 +179,7 @@ describe('Digital Twin in Spanish and English', () => {
     const controls = within(screen.getByRole('region', { name: 'Controles del gemelo digital' }));
     expect(controls.getByRole('checkbox', { name: /^Hallazgos/ })).toBeChecked();
     expect(container.querySelector('[data-dt-findings-status]')).toHaveTextContent('Ningún hallazgo tiene geometría');
-    expect(container.querySelector('[data-dt-live-status]')).toHaveTextContent('Sin fuente en vivo; 1 vigentes (dentro de una ventana de vigencia declarada)');
+    expect(container.querySelector('[data-dt-live-status]')).toHaveTextContent('Sin fuente en vivo; vigentes: 1 (dentro de una ventana de vigencia declarada)');
     expect(controls.getByRole('button', { name: 'Reproducir' })).toBeInTheDocument();
     expect(within(controls.getByLabelText('Ventana')).getByRole('option', { name: 'Un año antes del cursor' })).toBeInTheDocument();
     expect(controls.getByRole('checkbox', { name: 'Mostrar sin fecha (1)' })).toBeChecked();

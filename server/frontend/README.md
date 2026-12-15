@@ -129,8 +129,27 @@ stages, and this section says what is true now.
   page's views, AOI comparison and Subsurface & interpretive
   (`AoiComparison`, `InterpretiveLayers`); and the last two, the Property Map
   and the Digital Twin (`PropertyMap`, `PropertyMapCanvas`, `DigitalTwin`,
-  `DigitalTwinPerspective`), so every view of the GIS Workspace is extracted.
+  `DigitalTwinPerspective`), so every view of the GIS Workspace is extracted;
+  and the research and evidence group: the Research Hub's record tabs
+  (`ResearchHub`, `ResearchRecords`, `ResearchFindingCard`), case
+  reconstruction, the Cases page with its brief dialog and validation
+  tracker (`BriefTemplateDialog`, `CaseGateTracker`), the evidence state
+  strip and provenance inspector (`EvidenceStateStrip`,
+  `ProvenanceInspector`), the Evidence Inspector page and the Entity page.
   Every other page is still English only.
+- The evidence states are named in `src/lib/evidenceState.js`. Each axis,
+  value, edge state and contradiction state keeps its English `label` and
+  `description` and also carries a catalogue key (`labelKey`, `noteKey`);
+  the strip and the inspector show the key's text, so a state reads in the
+  language on screen wherever those two components appear. Callers that
+  read `label` directly (`IntelligenceWorkspace`, `NodeDetails`) still show
+  English.
+- In the research and evidence group these stay as stored, in either
+  language: a research record's status code, a relationship type, a basis
+  sentence a record carries, ids and citations. The PDF a case brief
+  produces keeps English headings (they come from
+  `src/lib/case-brief-templates.js`). The Research Hub's assistant tab
+  (`ResearchAssistant` and the chat components) is still English only.
 - Inside an extracted page, these are still English because they belong to a
   later group: the task-group names from `src/lib/task-utils.js`; in the
   producer workspaces, what each tab loads from another component: the
@@ -145,10 +164,12 @@ stages, and this section says what is true now.
   or terrain is not bound. Location Intel's distance basis is the Hub's own
   sentence. The GeoJSON and USD exports are the same files in both
   languages.
-- In the AOI comparison and Subsurface & interpretive views, sentences that
-  are built in `src/gis/` rather than in the component are still English: the
-  store-basis sentence (`describeStore`), the multiplicity note and the AOI
-  validation errors (`aoiComparison.js`). The downloaded receipt and the
+- In the AOI comparison and Subsurface & interpretive views, the sentences
+  built in `src/gis/` follow the language on screen: the store-basis sentence
+  (`storeBasisText` in `storeBasis.js`), the multiplicity note and the AOI
+  refusals (`aoiComparison.js` returns each as English text plus a catalogue
+  key and its values: `multiplicityMessage`, `errorMessages`, `error.i18n`).
+  The English text is what the receipt carries. The downloaded receipt and the
   profile CSV are the same bytes in both languages: the on-screen banner is
   translated, the `NOT_A_FINDING` constant and the name a typed box carries
   (`Study (bbox)`) are not. A category, stream, municipio, layer or provider

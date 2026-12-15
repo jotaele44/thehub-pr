@@ -11,6 +11,9 @@
 //  - AOIs must be pairwise disjoint, so no record or area is counted twice.
 //  - Counts are over the served store, which may be a bounded sample; the
 //    caller states that (storeBasis.js), and the receipt carries it.
+//  - Sentences are returned twice: as English text, which the receipt carries
+//    unchanged, and as a catalogue key with its values (`multiplicityMessage`,
+//    `errorMessages`, `error.i18n`), which the screen translates.
 import { SPATIAL_CONTRACT, bboxAreaM2, boundaryName, foldPlaceName, geometryContains, parseBboxText, polygonAreaM2 } from './propertyMap';
 import { describeStore } from './storeBasis';
 
@@ -94,8 +97,19 @@ export function formatP(p) {
   return p < 0.001 ? '<0.001' : p.toFixed(3);
 }
 
+// An Error that also carries the catalogue key and values for its sentence.
+function refusal(message, key, values) {
+  return Object.assign(new Error(message), { i18n: { key, values } });
+}
+
 export function aoiFromBbox(id, label, text) {
-  const [west, south, east, north] = parseBboxText(text);
+  let box;
+  try {
+    box = parseBboxText(text);
+  } catch (error) {
+    throw refusal(error.message, 'gis.aoi.error.bbox');
+  }
+  const [west, south, east, north] = box;
   const geometry = { type: 'Polygon', coordinates: [[[west, south], [east, south], [east, north], [west, north], [west, south]]] };
   return aoi(id, label, 'bbox', geometry, bboxAreaM2([west, south, east, north]), 'typed or drawn bounding box');
 }
@@ -103,10 +117,10 @@ export function aoiFromBbox(id, label, text) {
 // A municipio by its recorded name (accent, case and "Municipio" folded, as the
 // Property Map joins them); a name that matches no boundary is refused.
 export function aoiFromMunicipio(id, name, boundaries) {
-  if (!boundaries?.features) throw new Error('the municipio boundary layer is not loaded');
+  if (!boundaries?.features) throw refusal('the municipio boundary layer is not loaded', 'gis.aoi.error.no_boundaries');
   const wanted = foldPlaceName(name);
   const hit = boundaries.features.find((item) => foldPlaceName(boundaryName(item.properties)) === wanted);
-  if (!hit) throw new Error(`the loaded boundary layer has no municipio named "${name}"`);
+  if (!hit) throw refusal(`the loaded boundary layer has no municipio named "${name}"`, 'gis.aoi.error.no_municipio', { name });
   return aoi(id, boundaryName(hit.properties), 'municipio', hit.geometry, polygonAreaM2(hit.geometry),
     'TIGERweb municipios 2025 (census-tigerweb-pr-municipios-2025)');
 }
@@ -170,22 +184,31 @@ export function aoisOverlap(a, b) {
 
 // ── Comparison ───────────────────────────────────────────────────────────────
 
+// Each problem is { text, key, aois }: the English sentence, its catalogue key,
+// and the AOIs it names (by placeholder), so the screen can show their names in
+// its own language.
 function problems(study, controls) {
   const errors = [];
-  if (!controls.length) errors.push('At least one control AOI is required.');
+  if (!controls.length) errors.push({ text: 'At least one control AOI is required.', key: 'gis.aoi.error.no_control', aois: {} });
   for (const item of [study, ...controls]) {
-    if (!(item.areaM2 > 0)) errors.push(`${item.label} has no area.`);
+    if (!(item.areaM2 > 0)) errors.push({ text: `${item.label} has no area.`, key: 'gis.aoi.error.no_area', aois: { label: item } });
   }
   if (errors.length) return errors;
   for (const control of controls) {
     if (aoisOverlap(study.geometry, control.geometry)) {
-      errors.push(`Control "${control.label}" overlaps the study AOI "${study.label}"; controls must be disjoint from it.`);
+      errors.push({
+        text: `Control "${control.label}" overlaps the study AOI "${study.label}"; controls must be disjoint from it.`,
+        key: 'gis.aoi.error.overlaps_study', aois: { control, study },
+      });
     }
   }
   for (let i = 0; i < controls.length; i += 1) {
     for (let j = i + 1; j < controls.length; j += 1) {
       if (aoisOverlap(controls[i].geometry, controls[j].geometry)) {
-        errors.push(`Controls "${controls[i].label}" and "${controls[j].label}" overlap; a record or area would be counted twice.`);
+        errors.push({
+          text: `Controls "${controls[i].label}" and "${controls[j].label}" overlap; a record or area would be counted twice.`,
+          key: 'gis.aoi.error.controls_overlap', aois: { a: controls[i], b: controls[j] },
+        });
       }
     }
   }
@@ -209,8 +232,8 @@ function statistics(studyCount, controlCount, studyKm2, controlsKm2) {
 // features: spatial features (point features with declared precision); study:
 // one AOI; controls: AOIs disjoint from it and from each other.
 export function compareAois({ features, study, controls }) {
-  const errors = problems(study, controls);
-  if (errors.length) return { errors };
+  const found = problems(study, controls);
+  if (found.length) return { errors: found.map((item) => item.text), errorMessages: found.map(({ key, aois }) => ({ key, aois })) };
   const cells = new Map();
   let outside = 0;
   for (const item of features) {
@@ -258,6 +281,9 @@ export function compareAois({ features, study, controls }) {
     multiplicity: comparisons
       ? `${comparisons} comparison${comparisons === 1 ? ' was' : 's were'} tested; p-values are not adjusted for multiple comparisons.`
       : `No comparison reached the minimum of ${MIN_COMBINED_RECORDS} combined records.`,
+    multiplicityMessage: comparisons
+      ? { key: comparisons === 1 ? 'gis.aoi.multiplicity.one' : 'gis.aoi.multiplicity.other', values: { n: comparisons } }
+      : { key: 'gis.aoi.multiplicity.none', values: { min: MIN_COMBINED_RECORDS } },
   };
 }
 

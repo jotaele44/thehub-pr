@@ -55,6 +55,7 @@ def _run(tmp_path: Path, *, pr_ok: bool = False, push_ok: bool = True):
     tools = tmp_path / "tools"
     tools.mkdir()
     (tools / "check_docs_sync.py").write_text("raise SystemExit(0)\n")
+    (tools / "check_merge_integrity.py").write_text("raise SystemExit(0)\n")
     env = dict(os.environ)
     env.update({
         "PATH": str(bin_dir) + os.pathsep + os.environ.get("PATH", ""),
@@ -105,16 +106,18 @@ def test_failed_push_opens_nothing_and_deletes_nothing(tmp_path: Path) -> None:
     assert "git push origin :refs/heads/" not in calls
 
 
-def test_successful_publication_keeps_the_branch_and_records_docs_sync(tmp_path: Path) -> None:
+def test_successful_publication_keeps_the_branch_and_records_required_statuses(tmp_path: Path) -> None:
     result, calls = _run(tmp_path, pr_ok=True)
     assert result.returncode == 0, result.stderr
     actions = calls.splitlines()
     checkout = next(i for i, line in enumerate(actions) if line.startswith("git checkout -b "))
     publish = next(i for i, line in enumerate(actions) if line.startswith("git push origin HEAD:refs/heads/"))
     create_pr = next(i for i, line in enumerate(actions) if line.startswith("gh pr create --draft "))
-    status = next(i for i, line in enumerate(actions) if "statuses/fake-commit-sha" in line)
-    assert checkout < publish < create_pr < status
-    assert "-f context=docs-sync" in actions[status]
+    statuses = [i for i, line in enumerate(actions) if "statuses/fake-commit-sha" in line]
+    assert len(statuses) == 2
+    assert checkout < publish < create_pr < statuses[0]
+    assert "-f context=docs-sync" in actions[statuses[0]]
+    assert "-f context=merge-integrity" in actions[statuses[1]]
     assert "git push origin :refs/heads/" not in calls
     assert "git push --force" not in calls
 
