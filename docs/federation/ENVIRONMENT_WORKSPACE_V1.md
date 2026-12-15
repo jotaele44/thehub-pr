@@ -222,6 +222,9 @@ its own lazy chunk, `EnvironmentWorkspace` (18,196 B), fetched when the tab is o
 line) and the main chunk by 254 B (695,888 B to 696,142 B: the two catalogue entries for the tab's label and loading line, in both languages, about 270 B of source). The
 other 137 chunks are byte-for-byte the same size.
 
+Adding the weather panel (P7-B, measured on the commit before it, `5c281b22`, and on `82bc7d93`) changes one chunk: `EnvironmentWorkspace` grows from 18,196 B to 40,404 B (the decoder, the reader, the words and
+the panel). The main chunk, the `AguaYLuz` chunk and every Sky chunk are the same size as before, and no chunk is added: the 350 kB fixture of real answers is read by the tests and is not in the bundle.
+
 The first build of the tab did not look like that: the panel took its field, input, select and button from the Sky workspace, whose `format` module imports the
 astronomy engine, and the build put a 63,106 B shared chunk (and a 4,584 B one beside it) behind the Environment tab. The panel now has its own form pieces
 (`fields.jsx`), and `server/frontend/src/environment/boundary.test.js` reads the Environment sources and fails on an import of the Sky workspace, the astronomy engine,
