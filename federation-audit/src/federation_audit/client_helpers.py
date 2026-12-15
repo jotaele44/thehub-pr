@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
-from .resolver import METHOD_OPTION, ResolutionIndex, ResolvedRoute
+from .resolver import ResolutionIndex, ResolvedRoute
 
 IDENT = r"[A-Za-z_$][\w$]*"
 CALLEE = re.compile(rf"(?<![\w$.])(?:({IDENT})\s*\.\s*)?({IDENT})\s*\(")
@@ -440,25 +440,122 @@ def _target(argument: str) -> tuple[str, bool] | None:
     return path, base
 
 
-def _method(options: str) -> str | None:
-    """HTTP method of a fetch options argument; None when it cannot be known.
+HTTP_METHODS = frozenset({"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"})
+METHOD_KEY = re.compile(r"(['\"]?)method\1")
 
-    Caller options reach here already substituted (as ``({...})``). A bare
-    identifier that could still carry a method (``init.method``, ``...init``)
-    means the caller's choice was not followed, so no method is assumed.
-    """
-    literal = METHOD_OPTION.search(options)
-    if literal:
-        return literal.group(1).upper()
-    masked = _mask(options)
-    if re.search(rf"(?<![\w$.)\]]){IDENT}\s*\.\s*method\b", masked) or re.search(
-        rf"\.\.\.\s*{IDENT}", masked
-    ):
+
+def _unwrap(expression: str) -> str:
+    """Drop parentheses that enclose the whole expression."""
+    value = expression.strip()
+    while value.startswith("(") and _matching(_mask(value), 0) == len(value) - 1:
+        value = value[1:-1].strip()
+    return value
+
+
+def _method_literal(value: str) -> str | None:
+    if len(value) >= 2 and value[0] in "'\"" and value[-1] == value[0]:
+        method = value[1:-1].upper()
+        if method in HTTP_METHODS:
+            return method
+    return None
+
+
+def _top_level_index(masked: str, tokens: tuple[str, ...], last: bool) -> tuple[int, str] | None:
+    """Offset of the first (or last) depth-0 occurrence of any token."""
+    found: tuple[int, str] | None = None
+    depth = 0
+    index = 0
+    while index < len(masked):
+        char = masked[index]
+        if char in "([{":
+            depth += 1
+        elif char in ")]}":
+            depth -= 1
+        elif depth == 0:
+            token = next((t for t in tokens if masked.startswith(t, index)), None)
+            if token is not None:
+                found = (index, token)
+                if not last:
+                    return found
+                index += len(token)
+                continue
+        index += 1
+    return found
+
+
+def _member_method(expression: str) -> str | None:
+    """Method read as ``<options>.method``: '' when unset, None when unknown."""
+    value = expression.strip()
+    if not value.endswith("method") or value[:-6].rstrip()[-1:] != ".":
         return None
-    fallback = re.search(
-        r"\|\|\s*['\"](GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)['\"]", options, re.I
-    )
-    return fallback.group(1).upper() if fallback else "GET"
+    base = value[:-6].rstrip()[:-1].rstrip()
+    if base.endswith("?"):  # optional chaining, ``options?.method``
+        base = base[:-1]
+    return _options_method(base)
+
+
+def _method_value(expression: str) -> str | None:
+    """The value of a ``method:`` property: the method, '' for undefined, or None."""
+    value = _unwrap(expression)
+    literal = _method_literal(value)
+    if literal is not None:
+        return literal
+    if value == "undefined":
+        return ""
+    fallback = _top_level_index(_mask(value), ("||", "??"), last=True)
+    if fallback is not None:
+        position, token = fallback
+        default = _method_literal(value[position + len(token) :].strip())
+        if default is None:
+            return None
+        chosen = _member_method(value[:position])
+        if chosen is None:
+            return None
+        return chosen or default
+    return _member_method(value)
+
+
+def _options_method(expression: str) -> str | None:
+    """Method set by a fetch options expression: '' when it sets none, None when unknown.
+
+    Caller options reach here already substituted (as ``({...})``) and absent
+    arguments as ``undefined``. Anything still opaque, such as a bare
+    identifier, a call or a spread of one, may carry any method, so nothing is
+    assumed. Properties apply in order, as in JavaScript: a later spread or
+    ``method`` replaces an earlier one.
+    """
+    value = _unwrap(expression)
+    if value in ("", "undefined", "null"):
+        return ""
+    if not value.startswith("{") or _matching(_mask(value), 0) != len(value) - 1:
+        return None
+    method: str | None = ""
+    for entry in _split_top_level(value[1:-1]):
+        if entry.startswith("..."):
+            spread = _options_method(entry[3:])
+            if spread != "":
+                method = spread
+            continue
+        colon = _top_level_index(_mask(entry), (":",), last=False)
+        if colon is None:
+            # Shorthand (``method``) or a method definition (``method() {}``).
+            if re.match(r"method\b", entry):
+                method = None
+            continue
+        key = entry[: colon[0]].strip()
+        if key.startswith("["):
+            method = None  # a computed key may name ``method``
+        elif METHOD_KEY.fullmatch(key):
+            method = _method_value(entry[colon[0] + 1 :])
+    return method
+
+
+def _method(options: str) -> str | None:
+    """HTTP method of a fetch options argument; None when it cannot be known."""
+    method = _options_method(options)
+    if method is None:
+        return None
+    return method or "GET"
 
 
 def _segments_match(actual: list[str], requested: list[str]) -> bool:
@@ -771,7 +868,10 @@ def _bind(
             continue
         value = arguments[position] if position < len(arguments) else default
         if value is None:
-            mapping.pop(name, None)
+            # An absent argument with no default is undefined, as in JavaScript.
+            # Binding it keeps `fetch(url, init)` called without `init` apart
+            # from options the caller passed but the inliner could not follow.
+            mapping[name] = "undefined"
             continue
         if position >= len(arguments) and FETCH_WRAPPER_DEFAULT.fullmatch(value.strip()):
             mapping[name] = "fetch"
