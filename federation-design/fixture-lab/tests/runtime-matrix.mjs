@@ -168,15 +168,33 @@ async function runShellChecks(page, fixture, width, engineName) {
   return checks
 }
 
-// Critical and serious axe findings on the page as it stands. Returned as
-// "rule: selector" strings so a failure names the element.
+// Critical and serious axe findings on the page as it settles. Returned as
+// "rule: selector" strings so a failure names the element; a contrast finding
+// also carries the colours and ratio axe measured.
+//
+// The scan waits for the page's finite animations to finish first (at most
+// 2 s; endless ones such as a spinner are not waited for). The glass sidebar
+// slides and fades in when it opens, and its rows rise in one after another
+// (shell.css, FEDERATION_GUI_STANDARD.md section 4.1); scanned mid-way, a row
+// is measured at whatever opacity that frame had, so the result depended on
+// runner speed. Every scan still runs, with the same rules and impact filter,
+// on the state a reader is left with.
 async function blockingAxe(page) {
   if (!(await page.evaluate(() => Boolean(window.axe)))) await page.addScriptTag({ content: axeSource })
   return page.evaluate(async () => {
+    const finite = document.getAnimations().filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+    await Promise.race([
+      Promise.allSettled(finite.map((animation) => animation.finished)),
+      new Promise((resolve) => setTimeout(resolve, 2000)),
+    ])
     const result = await window.axe.run(document, { resultTypes: ['violations'] })
+    const measured = (node) => {
+      const data = node.any?.find((check) => check.data?.contrastRatio !== undefined)?.data
+      return data ? ` (${data.fgColor} on ${data.bgColor}, ${data.contrastRatio}:1, needs ${data.expectedContrastRatio})` : ''
+    }
     return result.violations
       .filter((violation) => violation.impact === 'critical' || violation.impact === 'serious')
-      .flatMap((violation) => violation.nodes.map((node) => `${violation.id}: ${node.target.join(' ')}`))
+      .flatMap((violation) => violation.nodes.map((node) => `${violation.id}: ${node.target.join(' ')}${measured(node)}`))
   })
 }
 
