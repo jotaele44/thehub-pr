@@ -5,6 +5,83 @@ versioning; each entry states its impact class, as the governance section of
 `docs/FEDERATION_DESIGN_SYSTEM_V1.md` requires. Versions before 0.6 predate
 this file; their scope is recorded in `docs/FEDERATION_DESIGN_SYSTEM_v0_4_CANDIDATE.md`.
 
+## 0.6.0-rc.2 (unreleased)
+
+Impact: **minor, with one visible change.** The sidebar is now a glass overlay
+panel that can be hidden (FEDERATION_GUI_STANDARD.md §4.1) instead of an
+always-visible column. Tokens stay at 2.0.0; the token file gains `glass`,
+`layout.sidebarPanel`, `motion.sidebar` and `motion.sidebarEasing`.
+
+### Added
+
+- `FederationAppShell` props `navDock`, `primaryNavCount`, `defaultSidebarOpen`,
+  `sidebarCollapsible`, `sidebarStorageKey`, `openNavLabel`, `closeNavLabel`;
+  `FederationModuleNav` prop `primaryCount`.
+- `FederationSidebarToggle`, `FederationSidebarSettings`,
+  `FederationSidebarOpacityControl`, `FEDERATION_SIDEBAR_OPACITY` and
+  `useFederationSidebar` (all unfrozen). The open state and the person's
+  opacity are stored under `fd-sidebar:<repo>`.
+- CSS custom properties `--fd-glass-blur`, `--fd-glass-saturate`,
+  `--fd-sidebar-opacity`, `--fd-motion-sidebar`, `--fd-motion-slow`,
+  `--fd-shadow-3`, `--fd-layout-sidebar-panel`; classes `.fd-pill`,
+  `.fd-sidebar-toggle`, `.fd-nav__link--primary`, `.fd-shell__nav-dock`.
+- Overlay components for the spatial-first profile (ADR 0020, GUI standard
+  §4.1), all unfrozen: `FederationOverlayPanel`, `FederationOverlayToggle`,
+  `useFederationOverlayLayout`, `federationOverlayPanelId`,
+  `federationOverlayToggleId`, `FEDERATION_NO_INSETS`,
+  `federationInsetPadding` and `federationInsetOffset`. They are the shared
+  form of what `spiderweb-pr`, `skywatcher-pr` and `ovnis-pr` each built
+  locally; no application consumes them yet. Additive: nothing existing
+  changes.
+  `useFederationOverlayLayout` opens on its defaults, without persistence,
+  where the browser refuses access to `localStorage`.
+- `styles/overlay.css`, included in `styles.css` after `shell.css`: classes
+  `.fd-overlay-frame`, `.fd-overlay-panel` and `.fd-overlay-toggle`. Every
+  rule is scoped to those classes; it declares no custom property and reads
+  an optional `--fd-overlay-opacity` (default: `--fd-sidebar-opacity`).
+- Fixture lab page `overlay.html` and an `overlay` suite in the runtime
+  matrix.
+
+### Changed
+
+- Below the breakpoint the sidebar is a full-screen overlay (closed by
+  default) instead of being removed; the bottom bar is unchanged.
+- The sidebar no longer takes a grid column: the shell pads its content by
+  the panel's width while it is open.
+
+### Fixed
+
+Focus and overflow fixes asked for by the designated review of 2026-12-01
+(`federation-audit/experience-program/qa/independent_review_20261201.json`,
+item 1). No API change.
+
+- `FederationMenu` / `FederationItemMenu`: an action that removes the menu's
+  own item (Unpin, remove from recent) no longer leaves focus on `<body>`;
+  focus moves to the next item of the same list, else the previous one, else
+  the nearest tab stop in page order. Focus that something else has taken is
+  left alone.
+- `FederationMenu` closes when focus leaves the button and the menu by any
+  route (a script, assistive technology), not only by Tab or a click outside.
+- `FederationDialog` removed from the page while open returns focus to its
+  opener, as it already did when closed.
+- `FederationScrollRegion` re-checks whether it needs a tab stop when its
+  content changes without the box rendering or resizing (MutationObserver),
+  and a hidden control inside it no longer counts as a tab stop.
+- Under React 19 the content behind the open full-screen sidebar overlay
+  (header, status bar, main and inspector) stayed focusable: the shell set
+  `inert=""`, which React 19 treats as false and removes. The shell now passes
+  `true` to React 19 and keeps the empty string for React 18, which drops a
+  boolean. Both render `inert=""`.
+
+Found by the fixture matrix, where WebKit intermittently failed
+`menu_stays_inside_viewport`. No API change.
+
+- `FederationMenu` / `FederationItemMenu`: a menu opened from a button outside
+  the viewport (focused, then scrolled away, then opened from the keyboard)
+  opened partly or wholly off-screen, with focus on an action that could not
+  be seen. The menu is now pulled inside the viewport from above and below,
+  as it already was from the sides, at the edge nearest its button.
+
 ## 0.6.0-rc.1 (unreleased)
 
 Impact: **minor, additive.** No export, class name or custom property is

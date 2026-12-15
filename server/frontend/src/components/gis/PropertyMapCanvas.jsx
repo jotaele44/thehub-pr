@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { maplibregl } from '@/gis/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { circlePolygon, featureCollection } from '@/gis/propertyMap';
+import { useT } from '@/i18n/useT';
 
 // MapLibre surface for the Property Map. It only draws what it is given: Hub
 // points styled by declared precision, outlines (municipio area references by
@@ -84,8 +85,9 @@ function sameView(a, b) {
 export default function PropertyMapCanvas({
   basemap, initialView, features, paint, outline, selectedId, intelPoint, radiusM, focusPoint, onSelectFeature, onPickPoint,
   view, onViewChange, outlineStyle = DEFAULT_OUTLINE, profile = null, testId = 'property-map-canvas',
-  label = 'Property Map. Every mapped record is also listed under Mapped records.',
+  label,
 }) {
+  const { t } = useT();
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const applyingRef = useRef(false);
@@ -193,7 +195,7 @@ export default function PropertyMapCanvas({
       data-feature-count={features.length}
       data-drawn-count={drawn}
       role="region"
-      aria-label={label}
+      aria-label={label ?? t('gis.property.map_label')}
       className="h-full w-full"
     />
   );

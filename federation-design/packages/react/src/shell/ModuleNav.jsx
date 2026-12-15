@@ -72,10 +72,14 @@ export function FederationModuleNav({
   collectionMoreLabel = 'More',
   collectionLessLabel = 'Show fewer',
   label = 'Primary',
+  primaryCount = 0,
   className,
   ...props
 }) {
   const baseId = useId()
+  // The first `primaryCount` entries of the first plain group are the
+  // panel's headline entries, drawn large (the glass sidebar, section 4.1).
+  const firstPlain = (groups || []).find((group) => !isNavCollection(group))
   const active = matchFederationNavItem(groups, current, { isActive })
   const shared = { onSelect, onNavigate, renderLink, labelContext }
   return (
@@ -104,12 +108,12 @@ export function FederationModuleNav({
           <div className="fd-nav__group" key={headingId || index}>
             {groupLabel ? <p className="fd-nav__group-label" id={headingId}>{groupLabel}</p> : null}
             <ul className="fd-nav__list" aria-labelledby={headingId}>
-              {group.items.map((item) => (
+              {group.items.map((item, itemIndex) => (
                 <li key={item.id}>
                   <NavEntry
                     item={item}
                     active={item === active}
-                    className="fd-nav__link"
+                    className={group === firstPlain && itemIndex < primaryCount ? 'fd-nav__link fd-nav__link--primary' : 'fd-nav__link'}
                     onSelect={onSelect}
                     onNavigate={onNavigate}
                     renderLink={renderLink}

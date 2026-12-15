@@ -1,0 +1,149 @@
+/* Overlays for the spatial-first profile (docs/FEDERATION_GUI_STANDARD.md,
+ * section 4.1): panels that float over a full-window map, and the buttons
+ * that show and hide them.
+ *
+ * Every rule is scoped to an .fd-overlay-* class, so this file changes
+ * nothing for a page that renders no overlay. Layers, sizes and the glass
+ * surface come from the custom properties in shell.css and foundation.css;
+ * no layer number or size is written here.
+ */
+/* The box overlays are placed in: it covers the map and lets every pointer
+ * event through, so the map outside an overlay's own box stays usable
+ * (rule 5). Only the overlays themselves take the pointer. */
+.fd-overlay-frame {
+  position: absolute;
+  inset: 0;
+  z-index: var(--fd-layer-overlay);
+  pointer-events: none;
+}
+.fd-overlay-frame > * { pointer-events: auto; }
+
+.fd-overlay-panel {
+  position: absolute;
+  z-index: var(--fd-layer-overlay);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  /* Never wider or taller than the box it floats in, less the gap around it. */
+  width: min(var(--fd-layout-overlay-panel), calc(100% - 2 * var(--fd-layout-overlay-gap)));
+  max-height: calc(100% - 2 * var(--fd-layout-overlay-gap));
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--fd-border) 55%, transparent);
+  border-radius: var(--fd-radius-xl);
+  background: color-mix(in srgb, var(--fd-surface) calc(var(--fd-overlay-opacity, var(--fd-sidebar-opacity)) * 100%), transparent);
+  -webkit-backdrop-filter: blur(var(--fd-glass-blur)) saturate(var(--fd-glass-saturate));
+  backdrop-filter: blur(var(--fd-glass-blur)) saturate(var(--fd-glass-saturate));
+  box-shadow: var(--fd-shadow-3);
+  color: var(--fd-text);
+}
+/* `display: flex` above would otherwise show a panel the markup says is hidden. */
+.fd-overlay-panel[hidden] { display: none; }
+.fd-overlay-panel[data-side="left"] {
+  top: var(--fd-layout-overlay-gap);
+  left: var(--fd-layout-overlay-gap);
+}
+.fd-overlay-panel[data-side="right"] {
+  top: var(--fd-layout-overlay-gap);
+  right: var(--fd-layout-overlay-gap);
+}
+.fd-overlay-panel__header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  min-width: 0;
+  padding: .25rem .25rem .25rem .875rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--fd-border) 55%, transparent);
+}
+.fd-overlay-panel__title {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: .8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fd-overlay-panel__close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--fd-touch-min);
+  height: var(--fd-touch-min);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--fd-radius-md);
+  background: none;
+  color: var(--fd-text-muted);
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color var(--fd-motion-fast), color var(--fd-motion-fast);
+}
+.fd-overlay-panel__close:hover {
+  background: color-mix(in srgb, var(--fd-text) 10%, transparent);
+  color: var(--fd-text);
+}
+.fd-overlay-panel__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.fd-overlay-toggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  min-width: var(--fd-touch-min);
+  min-height: var(--fd-touch-min);
+  margin: 0;
+  padding: 0 .75rem;
+  border: 1px solid color-mix(in srgb, var(--fd-border) 55%, transparent);
+  border-radius: var(--fd-radius-md);
+  background: color-mix(in srgb, var(--fd-surface) calc(var(--fd-overlay-opacity, var(--fd-sidebar-opacity)) * 100%), transparent);
+  -webkit-backdrop-filter: blur(var(--fd-glass-blur));
+  backdrop-filter: blur(var(--fd-glass-blur));
+  color: var(--fd-text);
+  font: inherit;
+  font-size: .8125rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--fd-motion-fast), color var(--fd-motion-fast), border-color var(--fd-motion-fast);
+}
+.fd-overlay-toggle:hover { background: color-mix(in srgb, var(--fd-surface-2) 85%, transparent); }
+/* Shown panel: the button reads as pressed without relying on colour alone. */
+.fd-overlay-toggle[aria-pressed="true"] {
+  border-color: var(--fd-accent-strong);
+  box-shadow: inset 0 -2px 0 var(--fd-accent-strong);
+  color: var(--fd-text);
+}
+.fd-overlay-toggle__icon {
+  display: inline-flex;
+  width: 1rem;
+  height: 1rem;
+}
+.fd-overlay-toggle__icon > svg {
+  width: 100%;
+  height: 100%;
+}
+/* Icon alone. The label stays in the accessibility tree as the button's name. */
+.fd-overlay-toggle[data-compact="true"] { padding: 0; }
+.fd-overlay-toggle[data-compact="true"] > .fd-overlay-toggle__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

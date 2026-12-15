@@ -16,6 +16,14 @@
   --fd-shadow-2: 0 4px 12px rgba(0,0,0,.22);
   --fd-motion-fast: 120ms cubic-bezier(.2,.8,.2,1);
   --fd-motion-normal: 180ms cubic-bezier(.2,.8,.2,1);
+  --fd-motion-slow: 260ms cubic-bezier(.2,.8,.2,1);
+  --fd-motion-sidebar: 320ms cubic-bezier(.32,.72,0,1);
+  --fd-shadow-3: 0 12px 32px rgba(0,0,0,.28);
+  /* The glass sidebar (tokens.glass). --fd-sidebar-opacity is the user's
+   * setting; the shell writes it inline, this is the default. */
+  --fd-glass-blur: 24px;
+  --fd-glass-saturate: 1.6;
+  --fd-sidebar-opacity: .72;
   --fd-touch-min: 2.75rem;
   --fd-focus-width: 2px;
   --fd-focus-offset: 2px;

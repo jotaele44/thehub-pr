@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/thehub-pr",
-  "source_commit": "dfc7a9074b2c4546ba24d05bde258edf8dadca14",
+  "source_commit": "2485f158d9296b76f9194087c0360b60071c578a",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -647,11 +647,11 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/pages/ResearchAssistant.jsx:210:unlabeled-control",
+      "pattern": "server/frontend/src/pages/ResearchAssistant.jsx:213:unlabeled-control",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/pages/ResearchAssistant.jsx:210"
+        "server/frontend/src/pages/ResearchAssistant.jsx:213"
       ]
     },
     {
@@ -735,19 +735,19 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/pages/Cases.jsx:73:} > PDF",
+      "pattern": "server/frontend/src/pages/Cases.jsx:80:} > PDF",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/pages/Cases.jsx:73"
+        "server/frontend/src/pages/Cases.jsx:80"
       ]
     },
     {
-      "pattern": "server/frontend/src/pages/Cases.jsx:90:New Case",
+      "pattern": "server/frontend/src/pages/Cases.jsx:92:New Case",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/pages/Cases.jsx:90"
+        "server/frontend/src/pages/Cases.jsx:92"
       ]
     },
     {
@@ -967,51 +967,51 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/MessageBubble.jsx:25:setOpen((o) => !o)} className= >",
+      "pattern": "server/frontend/src/components/research/MessageBubble.jsx:27:setOpen((o) => !o)} className= >",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/research/MessageBubble.jsx:25"
+        "server/frontend/src/components/research/MessageBubble.jsx:27"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/MemoryPanel.jsx:25:unlabeled-control",
+      "pattern": "server/frontend/src/components/research/MemoryPanel.jsx:27:unlabeled-control",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/research/MemoryPanel.jsx:25"
+        "server/frontend/src/components/research/MemoryPanel.jsx:27"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/MemoryPanel.jsx:36:unlabeled-control",
+      "pattern": "server/frontend/src/components/research/MemoryPanel.jsx:38:unlabeled-control",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/research/MemoryPanel.jsx:36"
+        "server/frontend/src/components/research/MemoryPanel.jsx:38"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/ModuleChat.jsx:145:setShowMemory((s) => !s)} className= > Memory",
+      "pattern": "server/frontend/src/components/research/ModuleChat.jsx:171:setShowMemory((s) => !s)} className= > Memory",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/research/ModuleChat.jsx:145"
+        "server/frontend/src/components/research/ModuleChat.jsx:171"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/ModuleChat.jsx:155:Clear",
+      "pattern": "server/frontend/src/components/research/ModuleChat.jsx:181:Clear",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/research/ModuleChat.jsx:155"
+        "server/frontend/src/components/research/ModuleChat.jsx:181"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/ModuleChat.jsx:213:unlabeled-control",
+      "pattern": "server/frontend/src/components/research/ModuleChat.jsx:245:unlabeled-control",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/research/ModuleChat.jsx:213"
+        "server/frontend/src/components/research/ModuleChat.jsx:245"
       ]
     },
     {
@@ -1023,35 +1023,35 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/OperatorChat.jsx:90:New session",
+      "pattern": "server/frontend/src/components/research/OperatorChat.jsx:148:New session",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/research/OperatorChat.jsx:90"
+        "server/frontend/src/components/research/OperatorChat.jsx:148"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/OperatorChat.jsx:117:setFiles((arr) => arr.filter((_, idx) => idx !== i))}>",
+      "pattern": "server/frontend/src/components/research/OperatorChat.jsx:180:setFiles((arr) => arr.filter((_, idx) => idx !== i))}>",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/research/OperatorChat.jsx:117"
+        "server/frontend/src/components/research/OperatorChat.jsx:180"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/OperatorChat.jsx:127:fileInputRef.current?.click()} disabled= title=\"Attach files for the operator to read\" >",
+      "pattern": "server/frontend/src/components/research/OperatorChat.jsx:190:fileInputRef.current?.click()} disabled= title=\"Attach files for the operator to read\" >",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/research/OperatorChat.jsx:127"
+        "server/frontend/src/components/research/OperatorChat.jsx:190"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/OperatorChat.jsx:144:unlabeled-control",
+      "pattern": "server/frontend/src/components/research/OperatorChat.jsx:209:unlabeled-control",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/research/OperatorChat.jsx:144"
+        "server/frontend/src/components/research/OperatorChat.jsx:209"
       ]
     },
     {
@@ -1583,35 +1583,35 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/MessageBubble\\.jsx:25:setOpen\\(\\(o\\)\\ =>\\ !o\\)\\}\\ className=\\ >",
+      "pattern": "server/frontend/src/components/research/MessageBubble\\.jsx:27:setOpen\\(\\(o\\)\\ =>\\ !o\\)\\}\\ className=\\ >",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
       "evidence": [
-        "server/frontend/src/components/research/MessageBubble.jsx:25"
+        "server/frontend/src/components/research/MessageBubble.jsx:27"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/ModuleChat\\.jsx:145:setShowMemory\\(\\(s\\)\\ =>\\ !s\\)\\}\\ className=\\ >\\ Memory",
+      "pattern": "server/frontend/src/components/research/ModuleChat\\.jsx:171:setShowMemory\\(\\(s\\)\\ =>\\ !s\\)\\}\\ className=\\ >\\ Memory",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
       "evidence": [
-        "server/frontend/src/components/research/ModuleChat.jsx:145"
+        "server/frontend/src/components/research/ModuleChat.jsx:171"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/OperatorChat\\.jsx:117:setFiles\\(\\(arr\\)\\ =>\\ arr\\.filter\\(\\(_,\\ idx\\)\\ =>\\ idx\\ !==\\ i\\)\\)\\}>",
+      "pattern": "server/frontend/src/components/research/OperatorChat\\.jsx:180:setFiles\\(\\(arr\\)\\ =>\\ arr\\.filter\\(\\(_,\\ idx\\)\\ =>\\ idx\\ !==\\ i\\)\\)\\}>",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
       "evidence": [
-        "server/frontend/src/components/research/OperatorChat.jsx:117"
+        "server/frontend/src/components/research/OperatorChat.jsx:180"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/OperatorChat\\.jsx:127:fileInputRef\\.current\\?\\.click\\(\\)\\}\\ disabled=\\ title=\"Attach\\ files\\ for\\ the\\ operator\\ to\\ read\"\\ >",
+      "pattern": "server/frontend/src/components/research/OperatorChat\\.jsx:190:fileInputRef\\.current\\?\\.click\\(\\)\\}\\ disabled=\\ title=\"Attach\\ files\\ for\\ the\\ operator\\ to\\ read\"\\ >",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
       "evidence": [
-        "server/frontend/src/components/research/OperatorChat.jsx:127"
+        "server/frontend/src/components/research/OperatorChat.jsx:190"
       ]
     },
     {
@@ -1808,21 +1808,21 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/components/gis/DigitalTwin\\.jsx:[0-9]+:.*Maximize.*",
+      "pattern": "server/frontend/src/components/gis/DigitalTwin\\.jsx:[0-9]+:.*(?:Maximize|gis\\.twin\\.maximize).*",
       "classification": "CLIENT_STATE",
       "rationale": "The maximize control updates the tested panel query state and does not represent a backend operation.",
       "evidence": [
-        "server/frontend/src/components/gis/DigitalTwin.jsx:58",
+        "server/frontend/src/components/gis/DigitalTwin.jsx:60",
         "server/frontend/src/components/gis/DigitalTwin.test.jsx:155"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/gis/DigitalTwin\\.jsx:[0-9]+:Fullscreen",
+      "pattern": "server/frontend/src/components/gis/DigitalTwin\\.jsx:64:unlabeled-control",
       "classification": "BROWSER_ACTION",
-      "rationale": "The control calls the browser Fullscreen API on the current panel and has no server-side target.",
+      "rationale": "The control calls the browser Fullscreen API on the current panel and has no server-side target. Its visible name now comes from the language catalogue, so the audit reports it as an unlabeled control at this line.",
       "evidence": [
         "server/frontend/src/components/gis/DigitalTwin.jsx:48",
-        "server/frontend/src/components/gis/DigitalTwin.jsx:62"
+        "server/frontend/src/components/gis/DigitalTwin.jsx:64"
       ]
     },
     {
@@ -1854,20 +1854,20 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/OvnisResearchTabs\\.jsx:[0-9]+:Open report",
+      "pattern": "server/frontend/src/components/research/OvnisResearchTabs\\.jsx:(?:[0-9]+:Open report|45:unlabeled-control)",
       "classification": "INTERNAL_NAVIGATION",
       "rationale": "The report link navigates to the tested case-reconstruction route using the producer case identifier.",
       "evidence": [
-        "server/frontend/src/components/research/OvnisResearchTabs.jsx:41",
+        "server/frontend/src/components/research/OvnisResearchTabs.jsx:45",
         "server/frontend/src/pages/CaseReconstruction.test.jsx:103"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/OvnisResearchTabs\\.jsx:[0-9]+:Primary source",
+      "pattern": "server/frontend/src/components/research/OvnisResearchTabs\\.jsx:(?:[0-9]+:Primary source|72:unlabeled-control)",
       "classification": "EXTERNAL_NAVIGATION",
       "rationale": "The anchor is emitted only for an explicit HTTP source URL and opens that cited external source.",
       "evidence": [
-        "server/frontend/src/components/research/OvnisResearchTabs.jsx:66",
+        "server/frontend/src/components/research/OvnisResearchTabs.jsx:72",
         "server/frontend/src/pages/CaseReconstruction.test.jsx:123"
       ]
     },
@@ -1890,11 +1890,11 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/pages/CaseReconstruction\\.jsx:[0-9]+:(?:Source provenance|Provenance|Case composition)",
+      "pattern": "server/frontend/src/pages/CaseReconstruction\\.jsx:[0-9]+:(?:Source provenance|Provenance|Case composition|unlabeled-control)",
       "classification": "INTERNAL_NAVIGATION",
       "rationale": "These links preserve API-supplied evidence and entity identifiers when navigating to canonical Hub routes.",
       "evidence": [
-        "server/frontend/src/pages/CaseReconstruction.jsx:118",
+        "server/frontend/src/pages/CaseReconstruction.jsx:121-125",
         "server/frontend/src/pages/CaseReconstruction.test.jsx:51"
       ]
     },
@@ -1903,17 +1903,17 @@
       "classification": "INTERNAL_NAVIGATION",
       "rationale": "Entity, relationship, and evidence links use API-supplied stable identifiers and tested canonical routes.",
       "evidence": [
-        "server/frontend/src/pages/EntityPage.jsx:71",
-        "server/frontend/src/pages/EntityPage.jsx:121",
+        "server/frontend/src/pages/EntityPage.jsx:74",
+        "server/frontend/src/pages/EntityPage.jsx:125",
         "server/frontend/src/pages/EntityPage.test.jsx:61"
       ]
     },
     {
-      "pattern": "server/frontend/src/pages/EvidenceInspector\\.jsx:[0-9]+:Entity composition",
+      "pattern": "server/frontend/src/pages/EvidenceInspector\\.jsx:[0-9]+:(?:Entity composition|unlabeled-control)",
       "classification": "INTERNAL_NAVIGATION",
       "rationale": "The evidence inspector links an entity-stream record to its canonical entity-composition route.",
       "evidence": [
-        "server/frontend/src/pages/EvidenceInspector.jsx:41",
+        "server/frontend/src/pages/EvidenceInspector.jsx:43",
         "server/frontend/tests/visual/gui-parity.spec.js:292"
       ]
     },
@@ -1949,40 +1949,41 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/components/gis/AoiComparison\\.jsx:136:Download receipt \\(JSON\\)",
+      "pattern": "server/frontend/src/components/gis/AoiComparison\\.jsx:153:unlabeled-control",
       "classification": "BROWSER_ACTION",
-      "rationale": "This control serializes the already-computed AOI comparison receipt in the browser and passes it to downloadText; it performs no Hub backend mutation and requires no separate backend endpoint.",
+      "rationale": "This control serializes the already-computed AOI comparison receipt in the browser and passes it to downloadText; it performs no Hub backend mutation and requires no separate backend endpoint. Its visible name now comes from the language catalogue, so the audit reports it as an unlabeled control at this line.",
       "evidence": [
-        "server/frontend/src/components/gis/AoiComparison.jsx:136",
-        "server/frontend/src/components/gis/AoiComparison.jsx:252-257",
+        "server/frontend/src/components/gis/AoiComparison.jsx:153",
+        "server/frontend/src/components/gis/AoiComparison.jsx:266-272",
         "server/frontend/src/lib/download.js"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/gis/AoiComparison\\.jsx:241:unlabeled-control",
+      "pattern": "server/frontend/src/components/gis/AoiComparison\\.jsx:255:unlabeled-control",
       "classification": "BROWSER_ACTION",
       "rationale": "This dynamically labeled control invokes loadBoundary, which acquires the declared TIGERweb municipio boundary source directly through the browser-side acquisition facade and stores the result in local component state; it is not a Hub backend mutation.",
       "evidence": [
-        "server/frontend/src/components/gis/AoiComparison.jsx:151-160",
-        "server/frontend/src/components/gis/AoiComparison.jsx:241-243",
+        "server/frontend/src/components/gis/AoiComparison.jsx:172-179",
+        "server/frontend/src/components/gis/AoiComparison.jsx:255-257",
         "server/frontend/src/gis/acquisitionFacade.js"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/gis/AoiComparison\\.jsx:244:Compare",
+      "pattern": "server/frontend/src/components/gis/AoiComparison\\.jsx:258:unlabeled-control",
       "classification": "CLIENT_STATE",
-      "rationale": "This control runs compareAois deterministically over the spatial records already loaded into the page and updates local comparison/error state; it does not call or mutate a backend route.",
+      "rationale": "This control runs compareAois deterministically over the spatial records already loaded into the page and updates local comparison/error state; it does not call or mutate a backend route. Its visible name now comes from the language catalogue, so the audit reports it as an unlabeled control at this line.",
       "evidence": [
-        "server/frontend/src/components/gis/AoiComparison.jsx:162-184",
-        "server/frontend/src/components/gis/AoiComparison.jsx:244"
+        "server/frontend/src/components/gis/AoiComparison.jsx:181-210",
+        "server/frontend/src/components/gis/AoiComparison.jsx:258"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/gis/InterpretiveLayers\\.jsx:125:Download CSV",
+      "pattern": "server/frontend/src/components/gis/InterpretiveLayers\\.jsx:141:unlabeled-control",
       "classification": "BROWSER_ACTION",
-      "rationale": "This control serializes the already-computed interpretive profile to CSV and invokes the browser download helper; it has no distinct backend mutation or missing server target.",
+      "rationale": "This control serializes the already-computed interpretive profile to CSV and invokes the browser download helper; it has no distinct backend mutation or missing server target. Its visible name now comes from the language catalogue, so the audit reports it as an unlabeled control at this line.",
       "evidence": [
-        "server/frontend/src/components/gis/InterpretiveLayers.jsx:125",
+        "server/frontend/src/components/gis/InterpretiveLayers.jsx:141",
+        "server/frontend/src/components/gis/InterpretiveLayers.jsx:272",
         "server/frontend/src/lib/download.js"
       ]
     },
@@ -2137,6 +2138,26 @@
       ]
     },
     {
+      "pattern": "federation-design/packages/react/src/overlay/OverlayPanel\\.jsx:[0-9]+:×",
+      "classification": "CLIENT_STATE",
+      "rationale": "The overlay panel's close control calls the host's onClose and returns focus to the panel's toggle; the design-system component holds no data and makes no backend request. Exercised in three browsers by the fixture matrix's overlay suite.",
+      "evidence": [
+        "federation-design/packages/react/src/overlay/OverlayPanel.jsx",
+        "federation-design/packages/react/tests/overlay-contracts.test.mjs",
+        "federation-design/fixture-lab/tests/runtime-matrix.mjs"
+      ]
+    },
+    {
+      "pattern": "federation-design/packages/react/src/overlay/OverlayToggle\\.jsx:[0-9]+:unlabeled-control",
+      "classification": "CLIENT_STATE",
+      "rationale": "The overlay toggle calls the host's onToggle to show or hide a client-side panel over the map; its label is a required prop and it makes no backend request. Exercised in three browsers by the fixture matrix's overlay suite.",
+      "evidence": [
+        "federation-design/packages/react/src/overlay/OverlayToggle.jsx",
+        "federation-design/packages/react/tests/overlay-contracts.test.mjs",
+        "federation-design/fixture-lab/tests/runtime-matrix.mjs"
+      ]
+    },
+    {
       "pattern": "federation-design/packages/react/src/shell/parts\\.jsx:[0-9]+:unlabeled-control",
       "classification": "CLIENT_STATE",
       "rationale": "A state-driven navigation entry calls the host's onSelect; the design-system component performs no backend request and the host application binds the behaviour. Exercised by the fixture matrix (sidebar_click_moves_current, sheet_entry_navigates).",
@@ -2174,6 +2195,25 @@
         "server/frontend/src/pages/BuildObservatory.jsx",
         "server/frontend/src/features/observatory/status.js",
         "server/frontend/src/features/observatory/status.test.js"
+      ]
+    },
+    {
+      "pattern": "federation-design/packages/react/src/shell/Sidebar\\.jsx:[0-9]+:unlabeled-control",
+      "classification": "CLIENT_STATE",
+      "rationale": "The sidebar toggle and the opacity Reset button change the shell's open state and panel opacity, which live in the browser (component state and localStorage under fd-sidebar:<repo>); the design-system component makes no backend request. Exercised by the fixture matrix (sidebar toggle hides and restores, opacity variable applied).",
+      "evidence": [
+        "federation-design/packages/react/src/shell/Sidebar.jsx",
+        "federation-design/packages/react/tests/shell-contracts.test.mjs",
+        "federation-design/fixture-lab/tests/runtime-matrix.mjs"
+      ]
+    },
+    {
+      "pattern": "server/frontend/src/components/layout/AppLayout\\.jsx:[0-9]+:Open command palette",
+      "classification": "CLIENT_STATE",
+      "rationale": "The sidebar's search pill opens the in-page command palette, which only navigates to routes already in the navigation registry; it sends nothing to the Hub backend, so it has no server-side target.",
+      "evidence": [
+        "server/frontend/src/components/layout/AppLayout.jsx",
+        "server/frontend/src/components/command/CommandPalette.jsx"
       ]
     }
   ],

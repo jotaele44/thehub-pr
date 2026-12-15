@@ -6,11 +6,13 @@ import { Card } from "@/components/ui/card";
 import ReactMarkdown from "react-markdown";
 import { cn } from "@/lib/utils";
 import MemoryPanel from "@/components/research/MemoryPanel";
+import { useT } from "@/i18n/useT";
 import { Loader2, Send, Trash2, Globe, MessageSquare, Brain } from "lucide-react";
 
 // Per-module (per-child) LLM chat session. Each module keeps its own
 // independent, persisted conversation scoped to module + current analyst.
 export default function ModuleChat({ module, scopeLine, webGrounded, langInstruction = "" }) {
+  const { t } = useT();
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -75,7 +77,7 @@ LANGUAGE: ${langInstruction}`;
         "Module research chat",
       );
       if (res === null || res === undefined) {
-        throw new Error("The research provider returned no response.");
+        throw new Error(t('research.chat.no_response'));
       }
       const assistantContent = typeof res === "string" ? res : JSON.stringify(res);
       const userMsg = await federation.entities.ResearchChat.create({
@@ -91,7 +93,7 @@ LANGUAGE: ${langInstruction}`;
       setMessages((m) => [...m, userMsg, assistantMsg]);
       setInput("");
     } catch (e) {
-      setError(e.message || "Research chat failed.");
+      setError(e.message || t('research.chat.failed'));
     } finally {
       setLoading(false);
     }
@@ -137,7 +139,7 @@ ${transcript}`;
         "Research memory",
       );
       if (res === null || res === undefined) {
-        throw new Error("The research provider returned no response.");
+        throw new Error(t('research.chat.no_response'));
       }
       const payload = {
         module,
@@ -151,7 +153,7 @@ ${transcript}`;
         : await federation.entities.ResearchMemory.create(payload);
       setMemory(saved);
     } catch (e) {
-      setError(e.message || "Could not summarize this session.");
+      setError(e.message || t('research.chat.distill_failed'));
     } finally {
       setDistilling(false);
     }
@@ -162,7 +164,7 @@ ${transcript}`;
       <div className="flex items-center justify-between px-4 py-2.5 border-b border-border">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           {webGrounded ? <Globe className="h-3.5 w-3.5 text-blue-300" /> : <MessageSquare className="h-3.5 w-3.5" />}
-          <span>{webGrounded ? "Web-grounded session" : "Session"} · {module}</span>
+          <span>{webGrounded ? t('research.chat.session.web') : t('research.chat.session.plain')} · {module}</span>
         </div>
         <div className="flex items-center gap-1">
           {(messages.length > 0 || memory) && (
@@ -172,12 +174,12 @@ ${transcript}`;
               onClick={() => setShowMemory((s) => !s)}
               className={cn("h-7 text-xs", showMemory ? "text-blue-200" : "text-muted-foreground")}
             >
-              <Brain className="h-3.5 w-3.5" /> Memory
+              <Brain className="h-3.5 w-3.5" /> {t('research.chat.memory')}
             </Button>
           )}
           {messages.length > 0 && (
             <Button variant="ghost" size="sm" onClick={clearSession} className="h-7 text-xs text-muted-foreground">
-              <Trash2 className="h-3.5 w-3.5" /> Clear
+              <Trash2 className="h-3.5 w-3.5" /> {t('research.chat.clear')}
             </Button>
           )}
         </div>
@@ -204,7 +206,7 @@ ${transcript}`;
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
         {messages.length === 0 && !loading && (
           <div className="h-full flex items-center justify-center text-sm text-muted-foreground">
-            Start the {module} research session.
+            {t('research.chat.start', { module })}
           </div>
         )}
         {messages.map((m) => (
@@ -216,9 +218,9 @@ ${transcript}`;
               {m.role === "user" ? (
                 <p className="leading-relaxed whitespace-pre-wrap">{m.content}</p>
               ) : (
-                <ReactMarkdown className="prose prose-sm prose-invert max-w-none [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_a]:text-blue-300">
-                  {m.content}
-                </ReactMarkdown>
+                <div className="prose prose-sm prose-invert max-w-none [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_a]:text-blue-300">
+                  <ReactMarkdown>{m.content}</ReactMarkdown>
+                </div>
               )}
             </div>
           </div>
@@ -226,7 +228,7 @@ ${transcript}`;
         {loading && (
           <div className="flex justify-start">
             <div className="rounded-2xl px-4 py-2.5 bg-card border border-border text-sm text-muted-foreground flex items-center gap-2">
-              <Loader2 className="h-4 w-4 animate-spin" /> Thinking…
+              <Loader2 className="h-4 w-4 animate-spin" /> {t('research.chat.thinking')}
             </div>
           </div>
         )}
@@ -237,10 +239,10 @@ ${transcript}`;
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
-          placeholder={`Message the ${module} assistant…`}
+          placeholder={t('research.chat.placeholder', { module })}
           className="min-h-11 max-h-32 resize-none"
         />
-        <Button onClick={send} disabled={loading || !input.trim()} size="icon" className="shrink-0" aria-label="Send message">
+        <Button onClick={send} disabled={loading || !input.trim()} size="icon" className="shrink-0" aria-label={t('research.chat.send')}>
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
         </Button>
       </div>

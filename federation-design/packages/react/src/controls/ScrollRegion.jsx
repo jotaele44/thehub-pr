@@ -14,24 +14,43 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
  */
 export function useScrollable(ref) {
   const [scrollable, setScrollable] = useState(false)
-  // Content can change without the box changing size, so measure after every
-  // render as well as on resize. setState with an unchanged value is a no-op.
+  const measureRef = useRef(() => {})
+  // Content that already holds a tab stop (links, buttons) is scrolled by
+  // moving focus through it, so the box needs no stop of its own. A hidden
+  // control is no such stop, so only controls that are drawn count.
+  measureRef.current = () => {
+    const node = ref.current
+    if (!node) return
+    const overflows = node.scrollHeight > node.clientHeight + 1 || node.scrollWidth > node.clientWidth + 1
+    setScrollable(overflows && ![...node.querySelectorAll(FOCUSABLE)].some((child) => child.getClientRects().length > 0))
+  }
+  // A render of the box can change what it holds; setState with an unchanged
+  // value is a no-op.
+  useEffect(() => { measureRef.current() })
+  // Content can also change without the box rendering (a child's own state,
+  // a script) and without the box changing size, so changes inside it are
+  // watched as well as its size and the size of what it holds.
   useEffect(() => {
     const node = ref.current
     if (!node) return undefined
-    // Content that already holds a tab stop (links, buttons) is scrolled by
-    // moving focus through it, so the box needs no stop of its own.
-    const measure = () => setScrollable(
-      (node.scrollHeight > node.clientHeight + 1 || node.scrollWidth > node.clientWidth + 1)
-      && !node.querySelector(FOCUSABLE),
-    )
-    measure()
-    if (typeof ResizeObserver !== 'function') return undefined
-    const observer = new ResizeObserver(measure)
-    observer.observe(node)
-    for (const child of node.children) observer.observe(child)
-    return () => observer.disconnect()
-  })
+    const measure = () => measureRef.current()
+    const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null
+    const watchChildren = () => {
+      if (!resize) return
+      resize.disconnect()
+      resize.observe(node)
+      for (const child of node.children) resize.observe(child)
+    }
+    watchChildren()
+    const mutation = typeof MutationObserver === 'function'
+      ? new MutationObserver(() => { watchChildren(); measure() })
+      : null
+    mutation?.observe(node, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'disabled', 'tabindex', 'href', 'style', 'class'] })
+    return () => {
+      resize?.disconnect()
+      mutation?.disconnect()
+    }
+  }, [ref])
   return scrollable
 }
 

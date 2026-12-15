@@ -13,7 +13,7 @@ Status of each part:
 | Tokens (`--fd-*`) | Published in `@pr-federation/react`. Single-source rule applies at adoption. |
 | Language (`es-PR` and `en`) | Rule fixed here (§14). Implemented in `@pr-federation/react` (unreleased) and proven by the fixture matrix. No repository has adopted it yet. |
 | Shared shell | Contract fixed here (§4). Implemented in `@pr-federation/react` 0.6.0-rc.1 and proven in three browsers by the fixture matrix. Adopted by `thehub-pr`, with the token bridge; no producer has adopted it yet, and the package is not yet released. |
-| Spatial-first profile | Rule fixed here (§4.1, §4.2); decision in [ADR 0020](adr/0020-spatial-first-layout-profile.md), proposed. Tokens published in `federation-design/`. No component in `@pr-federation/react`; each adopting repository implements it locally. `spiderweb-pr` is the reference implementation, in progress. |
+| Spatial-first profile | Rule fixed here (§4.1, §4.2); decision in [ADR 0020](adr/0020-spatial-first-layout-profile.md), proposed. Tokens published in `federation-design/`. The overlay panel, its toggle, the layout hook and the inset helpers are in `@pr-federation/react` (unreleased, unfrozen) and proven in the fixture matrix; no repository consumes them yet. `spiderweb-pr`, `skywatcher-pr` and `ovnis-pr` have each adopted the profile with a local build. The map host, the map-only mode and the tool registry stay in each repository. |
 
 ## 1. Scope
 
@@ -119,9 +119,9 @@ Exactly one entry is current: the longest matching path prefix.
 uses one, and an option nobody uses is surface to test in three browsers for
 nothing. It can be added without breaking anything if a repository needs it.
 
-**Small screens.** Below the shell breakpoint the navigation becomes a bottom
-bar of at most five entries; when there are more, the fifth is "More" and opens
-the rest. The breakpoint is 768px by default and may be set to 1280px
+**Small screens.** Below the shell breakpoint a bottom bar of at most five
+entries is added; when there are more, the fifth is "More" and opens the rest.
+The sidebar itself becomes a full-screen overlay (§4.1) rather than disappearing. The breakpoint is 768px by default and may be set to 1280px
 (`mobileBelow`); those are the token breakpoints, and no other value is
 available. Interactive targets are at least 44 by 44 CSS pixels. No page
 scrolls horizontally, down to 320 pixels wide.
@@ -130,6 +130,41 @@ scrolls horizontally, down to 320 pixels wide.
 one labelled primary navigation, exactly one `aria-current="page"`, and a main
 region that can take focus after navigation (`focusMainOnNavigate`). A
 repository does not re-implement these.
+
+### 4.1 Glass sidebar
+
+The sidebar is a translucent, blurred panel over the page, not a column in the
+page's grid. Every federation GUI follows this one specification; the shared
+shell implements it (`FederationAppShell`, `styles/shell.css`), and an
+application that has not yet adopted the shell implements the same values.
+
+- **Hide and show.** A toggle in the header ("Open navigation" / "Close
+  navigation", `aria-expanded`, `aria-controls`, at least 44 by 44 pixels), and
+  Ctrl/Cmd+Backslash. Hidden means gone: `display: none` after the transition, so
+  it cannot take focus and is not read. The panel starts open on wide screens
+  and closed below the breakpoint; the wide-screen choice is remembered.
+- **Overlay.** At and above the breakpoint a floating panel (`--fd-layout-sidebar-panel`,
+  a 0.75rem inset, rounded, `--fd-shadow-3`) while the page moves over by its
+  width. Below it the panel covers the screen; Escape, the close button or a
+  left swipe closes it, and choosing a destination closes it.
+- **Glass.** The surface colour mixed with transparency by `--fd-sidebar-opacity`,
+  over `backdrop-filter: blur(var(--fd-glass-blur)) saturate(var(--fd-glass-saturate))`.
+  Without `backdrop-filter` support the panel is almost opaque; with forced
+  colours it is opaque.
+- **Opacity.** The person sets it from 35 % to 100 % (default 72 %) with a slider
+  in the sidebar settings (`FederationSidebarOpacityControl`). Both the open state
+  and the opacity are stored per application as
+  `{ "desktopOpen": boolean, "opacity": number }` under `fd-sidebar:<repo>`.
+- **Motion.** 320 ms (`--fd-motion-sidebar`): the panel slides, fades and the rows rise
+  in one after another (20 ms apart, at most eight). Under `prefers-reduced-motion`
+  the transition is effectively instant.
+- **Content.** The first three entries are headline entries (`primaryNavCount`),
+  drawn large; group headings follow, then rows of at least 44 pixels. The `navDock`
+  slot floats pills at the bottom: an accent pill for the application's primary
+  action where it has one, and a pill with search and the sidebar settings.
+- **Tokens.** `glass.*`, `layout.sidebarPanel`, `motion.sidebar` and
+  `motion.sidebarEasing` in `federation.tokens.json`; an application that cannot yet
+  read them uses the same values under the same `--fd-*` names.
 
 **Pinned and recent.** A registry group with `kind: 'pinned'` or
 `kind: 'recent'` holds entries the application supplies at render time through
@@ -157,9 +192,10 @@ For a view whose subject is the map. The decision is
 views of `spiderweb-pr`, `skywatcher-pr` and `ovnis-pr`. A view whose records
 are not drawn on the map stays data-first, in the same application.
 
-`@pr-federation/react` does not supply this profile yet. A repository builds it
-in its own code, and these rules are what it is built to. Each is written so
-that a test can check it.
+`@pr-federation/react` supplies the overlay parts of this profile (see "Shared
+overlay components" below). The map host, the map-only mode and the registry of
+tools and layers are the repository's own code. These rules are what both are
+built to. Each is written so that a test can check it.
 
 **The map is the backdrop.**
 
@@ -210,10 +246,43 @@ that a test can check it.
 a sheet from the bottom, one at a time, and the map stays mounted behind it.
 
 **Accessibility.** A closed overlay is `inert` and hidden from assistive
-technology. Opening a panel moves focus into it and closing returns focus to
-the control that opened it. Every overlay control is reachable by keyboard.
+technology. A panel is not a dialog: opening it leaves focus on the control
+that opened it, which says that the panel is shown (`aria-pressed`) and which
+panel it controls (`aria-controls`). Closing a panel with its own close button
+returns focus to that control. Every overlay control is reachable by keyboard.
 Movement respects `prefers-reduced-motion`. The map has a labelled landmark,
 and the view keeps a heading even when it is not visible.
+
+**Shared overlay components.** `@pr-federation/react` carries the parts the
+three map-led repositories each wrote for themselves:
+
+| Export | Rules it implements |
+|---|---|
+| `FederationOverlayPanel` | 5 (non-modal), 6, 9, 10, and the accessibility paragraph: a labelled `<section>` that stays mounted when closed, `hidden` and `inert`. |
+| `FederationOverlayToggle` | 6 and the accessibility paragraph: `aria-pressed`, `aria-controls`; `compact` draws the icon alone and keeps the name. |
+| `useFederationOverlayLayout(storageKey, ids, { defaultOpen, exclusive })` | 6 and 8: panels are closed unless listed in `defaultOpen`, the open set is stored, and `exclusive` keeps one panel open on a small screen. |
+| `FEDERATION_NO_INSETS`, `federationInsetPadding`, `federationInsetOffset` | 4: what the overlays cover, as the padding or the offset a camera move takes. |
+| `.fd-overlay-frame` (CSS) | 5: the box overlays are placed in lets the pointer through to the map. |
+
+They know no map engine. Element ids are `overlay-panel-<id>` and
+`overlay-toggle-<id>`, the ids the three local builds already use, and the
+stored layout is the same JSON array of open ids, so a repository's tests and a
+person's saved layout survive the switch.
+
+**Migrating a local build.** A repository can switch only once a package
+release that contains these exports is published (the package's pinning policy:
+an immutable release tarball, never `main`). Then, one repository at a time:
+
+| Repository | Replace with the package | Keep local |
+|---|---|---|
+| `skywatcher-pr` | `frontend/src/components/overlay/OverlayPanel.jsx` and `useOverlayLayout.js`; the `.ov-panel*` and `.ov-toggle` rules in `frontend/src/styles/overlay-shell.css`. Pin moves from 0.3.0. | `MapViewFrame.jsx`, `ShellContext.jsx`, the shared map host, map-only mode. |
+| `ovnis-pr` | `dashboard/src/components/overlay/*`; `.ovnis-overlay-panel` in `dashboard/src/index.css`; `NO_INSETS` and `insetOffset` in `CaseMap.jsx`. Pin moves from 0.3.0. | `.ovnis-chrome-button` layout rules, the map host, map-only mode, the non-modal case record. |
+| `spiderweb-pr` | `OverlayPanel`, `OverlayToggle` and `useOverlayLayout` under `server/frontend/src/`; `NO_INSETS`. It has no dependency on the package today: this adds one (an amendment to ADR 0014 decision 6, to be decided with that change) and a type declaration for the JSX exports. | `SPATIAL_PANELS`, the spatial runtime and both engines. |
+
+In each: take the overlay rules from the package stylesheet
+(`@pr-federation/react/styles.css`), replace the local class names, pass the localised `closeLabel`, and run
+that repository's own end-to-end tests for rules 1 to 13 unchanged. A local
+build that is not replaced stays valid: the rules bind, not the package.
 
 ### 4.2 Glass sidebar
 

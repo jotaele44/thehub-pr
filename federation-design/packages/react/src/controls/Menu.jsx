@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { cx } from './util.js'
+import { cx, rescueFocus, menuPosition } from './util.js'
 
 const EDGE = 8
 
@@ -10,7 +10,12 @@ const EDGE = 8
  * on the last; the arrows move and wrap; Home and End jump; a letter jumps to
  * the next action starting with it; Escape closes; Tab closes and moves on.
  * Choosing an action, or closing with Escape, returns focus to the button.
- * A click outside closes without moving focus.
+ * A click outside closes without moving focus, and so does focus leaving the
+ * menu and its button by any other route (a script, assistive technology).
+ *
+ * An action can remove the item the menu belongs to (Unpin, Remove from
+ * recent), and the button with it. Focus then moves to the nearest item
+ * that is still there rather than being dropped on the page.
  *
  * `items` is `[{ id, label, onSelect?, disabled?, destructive? }]`. The same
  * list can feed a toolbar or a context menu; this component only draws it.
@@ -24,6 +29,7 @@ export function FederationMenu({
   triggerClassName = 'fd-button fd-button--secondary',
   className,
   children,
+  onBlur,
   ...props
 }) {
   if (!label && !ariaLabel) throw new Error('FederationMenu requires label or aria-label')
@@ -35,6 +41,13 @@ export function FederationMenu({
   // Which action takes focus when the menu opens: 'first' or 'last'.
   const entryRef = useRef('first')
 
+  // Focus inside the menu when it is removed would otherwise land on <body>.
+  // A layout cleanup runs while the menu is still on the page.
+  useLayoutEffect(() => {
+    const root = rootRef.current
+    return () => rescueFocus(root)
+  }, [])
+
   const enabled = useCallback(() => [...(listRef.current?.querySelectorAll('[role="menuitem"]:not([aria-disabled="true"])') || [])], [])
   const close = useCallback((returnFocus) => {
     setOpen(false)
@@ -42,19 +55,22 @@ export function FederationMenu({
   }, [])
 
   // Fixed positioning keeps the menu out of any scrolling or clipping
-  // ancestor (a sidebar, a table). It flips above the button and is pulled
-  // inside the viewport when it would not fit.
+  // ancestor (a sidebar, a table). It opens below the button, flips above
+  // when it does not fit, and is pulled inside the viewport on every side,
+  // so it stays on screen even when the button has been scrolled away.
   const place = useCallback(() => {
     const list = listRef.current
     const trigger = triggerRef.current
     if (!list || !trigger) return
-    const anchor = trigger.getBoundingClientRect()
-    const width = list.offsetWidth
-    const height = list.offsetHeight
-    let top = anchor.bottom + 4
-    if (top + height > window.innerHeight - EDGE) top = Math.max(EDGE, anchor.top - 4 - height)
-    let left = align === 'end' ? anchor.right - width : anchor.left
-    left = Math.max(EDGE, Math.min(left, window.innerWidth - width - EDGE))
+    const { top, left } = menuPosition({
+      anchor: trigger.getBoundingClientRect(),
+      width: list.offsetWidth,
+      height: list.offsetHeight,
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
+      align,
+      edge: EDGE,
+    })
     list.style.top = `${top}px`
     list.style.left = `${left}px`
   }, [align])
@@ -85,6 +101,17 @@ export function FederationMenu({
   const openWith = (entry) => {
     entryRef.current = entry
     setOpen(true)
+  }
+  // Focus that leaves both the button and the menu closes it. Checked after
+  // the event: a window losing focus also fires this, but leaves the active
+  // element where it was, inside the menu.
+  const onFocusOut = (event) => {
+    onBlur?.(event)
+    if (!open) return
+    setTimeout(() => {
+      const root = rootRef.current
+      if (root && !root.contains(document.activeElement)) setOpen(false)
+    }, 0)
   }
   const onTriggerKeyDown = (event) => {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -124,7 +151,7 @@ export function FederationMenu({
   }
 
   return (
-    <span ref={rootRef} className={cx('fd-menu', className)} {...props}>
+    <span ref={rootRef} className={cx('fd-menu', className)} onBlur={onFocusOut} {...props}>
       <button
         ref={triggerRef}
         type="button"

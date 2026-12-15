@@ -7,3 +7,10 @@ export { FederationModuleNav } from './ModuleNav.jsx'
 export { FederationMobileNav } from './MobileNav.jsx'
 export { FederationInspectorPanel } from './InspectorPanel.jsx'
 export { FederationStatusBar } from './StatusBar.jsx'
+export {
+  FEDERATION_SIDEBAR_OPACITY,
+  FederationSidebarOpacityControl,
+  FederationSidebarSettings,
+  FederationSidebarToggle,
+  useFederationSidebar,
+} from './Sidebar.jsx'

@@ -225,7 +225,7 @@ function Result({ run, onDownload }) {
       <div className="space-y-1 rounded-md border border-border p-3 text-xs">
         <button type="button" className={button} onClick={onDownload}>Download the receipt (JSON)</button>
         <p>
-          File <Mono>{receiptFileName(receipt)}</Mono>. SHA-256 of the receipt body: <Mono data-testid="digest">{receipt.contentDigest ?? 'not computed (no secure context)'}</Mono>.
+          File <Mono>{receiptFileName(receipt)}</Mono>. SHA-256 of the receipt body: <Mono data-testid="digest" className="font-mono break-all">{receipt.contentDigest ?? 'not computed (no secure context)'}</Mono>.
         </p>
         <p className="text-muted-foreground">{receipt.privacy}</p>
       </div>
@@ -248,6 +248,10 @@ export default function ExclusionPanel({ observer, instant, satelliteData }) {
   // A run can finish after the form was cleared or another run was started (the terrain read is a network call). Each run takes a number;
   // clearing or starting another run moves the counter on, and a run whose number is no longer current is dropped.
   const runId = useRef(0);
+  // The same for the tracks file: a read can finish after the form was cleared or another file was picked. Each pick takes a number
+  // (an empty pick and a refused one as well), clearing moves it on, and a read whose number is no longer current is dropped.
+  const fileId = useRef(0);
+  const fileInput = useRef(null); // the native input is uncontrolled: Clear has to empty it itself, or it goes on showing a file the form has dropped
 
   const set = (key) => (event) => setDraft((previous) => ({ ...previous, [key]: event.target.type === 'checkbox' ? event.target.checked : event.target.value }));
   const setDecl = (key) => (event) => setDeclaration((previous) => ({ ...previous, [key]: event.target.value }));
@@ -256,13 +260,17 @@ export default function ExclusionPanel({ observer, instant, satelliteData }) {
   const declFieldError = (key) => (error?.field === `declaration.${key}` ? error.message : undefined);
 
   const onFile = async (event) => {
+    const mine = ++fileId.current;
     const picked = event.target.files?.[0];
     setFileError('');
     if (!picked) { setFile(null); return; }
     if (picked.size > MAX_FILE_CHARACTERS) { setFile(null); setFileError(`The file is ${(picked.size / 1048576).toFixed(1)} MB; this check takes at most ${MAX_FILE_CHARACTERS / 1048576} MB.`); return; }
     try {
-      setFile({ name: picked.name, size: picked.size, text: await readFileText(picked) });
+      const text = await readFileText(picked);
+      if (mine !== fileId.current) return;
+      setFile({ name: picked.name, size: picked.size, text });
     } catch (e) {
+      if (mine !== fileId.current) return;
       setFile(null);
       setFileError(`The file could not be read: ${e.message}`);
     }
@@ -315,6 +323,8 @@ export default function ExclusionPanel({ observer, instant, satelliteData }) {
 
   const clear = () => {
     runId.current += 1;
+    fileId.current += 1;
+    if (fileInput.current) fileInput.current.value = '';
     setDraft(EMPTY_OBSERVATION_DRAFT);
     setDeclaration(EMPTY_DECLARATION_DRAFT);
     setTerrain({ enabled: false, draft: DEFAULT_TERRAIN_DRAFT });
@@ -385,7 +395,7 @@ export default function ExclusionPanel({ observer, instant, satelliteData }) {
             A CSV with the columns time, lat, lon, altitude (and optionally id, callsign) or a GeoJSON file. It is read in this browser and never uploaded. Say where it came from and what its altitudes are:
             a height is not guessed, and a row without one is rejected. A callsign is a label, not an identity.
           </p>
-          <Field id="ex-file" label="Tracks file" error={fileError || errorFor('tracks')}><input id="ex-file" type="file" accept=".csv,.geojson,.json,text/csv,application/json,application/geo+json" className={field} onChange={onFile} aria-describedby={fileError ? 'ex-file-error' : undefined} /></Field>
+          <Field id="ex-file" label="Tracks file" error={fileError || errorFor('tracks')}><input id="ex-file" ref={fileInput} type="file" accept=".csv,.geojson,.json,text/csv,application/json,application/geo+json" className={field} onChange={onFile} aria-describedby={fileError ? 'ex-file-error' : undefined} /></Field>
           {file ? <p data-exclusion-file className="text-xs">Loaded <Mono>{file.name}</Mono>, {(file.size / 1024).toFixed(1)} KB, held in memory only.</p> : null}
           {file ? (
             <div className="grid gap-2 sm:grid-cols-2">

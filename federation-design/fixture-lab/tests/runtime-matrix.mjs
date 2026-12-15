@@ -41,9 +41,9 @@ const launchOptions = (engineName) => ({
   ...(engineName === 'chromium' && process.env.GUI_CHROMIUM_EXECUTABLE ? { executablePath: process.env.GUI_CHROMIUM_EXECUTABLE } : {}),
 })
 // GUI_SUITES narrows a local run to some suites (baseline, shell, controls,
-// reduced-motion). CI runs all of them; the expected cell counts in the
+// overlay, reduced-motion). CI runs all of them; the expected cell counts in the
 // summary assume that.
-const suites = new Set((process.env.GUI_SUITES || 'baseline,shell,controls,reduced-motion').split(',').map((name) => name.trim()))
+const suites = new Set((process.env.GUI_SUITES || 'baseline,shell,controls,overlay,reduced-motion').split(',').map((name) => name.trim()))
 const results = []
 let failed = false
 
@@ -83,6 +83,27 @@ async function runShellChecks(page, fixture, width, engineName) {
   checks.sidebar_matches_viewport = verdict((await visibleCount(page, '.fd-shell__nav')) === (mobile ? 0 : 1))
   checks.bottom_bar_matches_viewport = verdict((await visibleCount(page, '.fd-shell__mobile-nav')) === (mobile ? 1 : 0))
 
+  // The glass sidebar (section 4.1): hidden completely and shown again from
+  // the header toggle, with the user's opacity applied as a custom property.
+  // It starts open on wide screens and closed below the breakpoint.
+  const toggle = page.locator('.fd-shell__header .fd-sidebar-toggle')
+  const navShown = async () => (await visibleCount(page, '.fd-shell__nav')) === 1
+  checks.sidebar_toggle_present = verdict((await toggle.count()) === 1 && await toggle.getAttribute('aria-expanded') === String(!mobile))
+  const opacity = Number(await page.locator('.fd-shell').evaluate((node) => getComputedStyle(node).getPropertyValue('--fd-sidebar-opacity')))
+  checks.sidebar_opacity_applied = verdict(opacity >= 0.35 && opacity <= 1)
+  await toggle.click()
+  await page.waitForFunction((open) => document.querySelector('.fd-shell').dataset.sidebar === (open ? 'open' : 'closed'), mobile)
+  await page.waitForTimeout(450)
+  const flipped = (await navShown()) === mobile
+  checks.sidebar_toggle_flips = verdict(flipped && await toggle.getAttribute('aria-expanded') === String(mobile))
+  checks.no_horizontal_overflow_toggled = verdict(await noOverflow(page))
+  // On a small screen the open panel covers the header, so it is closed with
+  // its own button; on a wide one the header toggle is still reachable.
+  if (mobile) await page.locator('.fd-shell__nav-close').click()
+  else await toggle.click()
+  await page.waitForTimeout(450)
+  checks.sidebar_toggle_restores = verdict((await navShown()) === !mobile)
+
   if (mobile) {
     const bar = await page.evaluate(() => [...document.querySelectorAll('.fd-mobile-nav__list > li > *')].map((node) => {
       const box = node.getBoundingClientRect()
@@ -112,6 +133,7 @@ async function runShellChecks(page, fixture, width, engineName) {
       checks.no_horizontal_overflow_after_sheet = verdict(await noOverflow(page))
     }
   } else {
+    await sidebarSettled(page)
     checks.sidebar_touch_targets = verdict(await page.evaluate(() => [...document.querySelectorAll('.fd-shell__nav .fd-nav__link')].every((node) => node.getBoundingClientRect().height >= 44)))
     if (fixture.second) {
       await page.locator('.fd-shell__nav .fd-nav__link', { hasText: fixture.second }).first().click()
@@ -147,9 +169,33 @@ async function runShellChecks(page, fixture, width, engineName) {
   return checks
 }
 
-// Critical and serious axe findings on the page as it stands. Returned as
-// "rule: selector" strings so a failure names the element.
+// Wait until every running animation and transition that ends has ended: the
+// shell's entrance (the sidebar fades in, its rows rise in one after another)
+// plays on first render. Measuring mid-entrance reads half-transparent text,
+// so contrast and geometry depend on timing. Infinite animations (the skeleton
+// pulse) never end and are not waited for; the wait is capped so a stuck
+// animation cannot hang the matrix, and the check then runs on what is there.
+async function settled(page) {
+  await page.evaluate(() => Promise.race([
+    Promise.all(document.getAnimations()
+      .filter((animation) => animation.playState === 'running' && Number.isFinite(animation.effect?.getComputedTiming().endTime))
+      .map((animation) => animation.finished.catch(() => {}))),
+    new Promise((resolve) => setTimeout(resolve, 3000)),
+  ]))
+}
+
+// The sidebar rows rise in one after another when the panel opens (shell.css).
+// In WebKit, settled() alone still let the touch-target measurement run during
+// that entrance (webkit, 1440, SHELL_SIDEBAR), so wait on the rows themselves:
+// no animation left on any row and every row fully opaque. Resolves at once
+// when no sidebar row is shown; capped so a stuck row cannot hang the matrix.
+const sidebarSettled = (page) => page.waitForFunction(() => [...document.querySelectorAll('.fd-shell__nav .fd-nav__list > li')]
+  .every((node) => node.getAnimations().length === 0 && getComputedStyle(node).opacity === '1'), null, { timeout: 5000 }).catch(() => {})
+
+// Critical and serious axe findings on the page as it stands, once it has
+// settled. Returned as "rule: selector" strings so a failure names the element.
 async function blockingAxe(page) {
+  await settled(page)
   if (!(await page.evaluate(() => Boolean(window.axe)))) await page.addScriptTag({ content: axeSource })
   return page.evaluate(async () => {
     const result = await window.axe.run(document, { resultTypes: ['violations'] })
@@ -161,6 +207,11 @@ async function blockingAxe(page) {
 
 const activeMenuItem = (page) => page.evaluate(() => document.activeElement?.getAttribute('data-menu-item-id') || null)
 const menuOpen = (page, root) => page.evaluate((sel) => Boolean(document.querySelector(`${sel} [role="menu"]`)), root)
+// Whether the open menu lies wholly inside the viewport.
+const menuInsideViewport = (page, root) => page.locator(`${root} [role="menu"]`).evaluate((node) => {
+  const box = node.getBoundingClientRect()
+  return box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight
+})
 const dialogState = (page, selector) => page.evaluate((sel) => {
   const node = document.querySelector(sel)
   return { open: Boolean(node?.open), modal: Boolean(node?.matches(':modal')) }
@@ -186,6 +237,7 @@ async function driveControls(page, width, engineName, repo, theme, checks, notes
   const mobile = width < 768
   await page.goto(`${BASE_URL}/controls.html?repo=${repo}&theme=${theme}`, { waitUntil: 'domcontentloaded', timeout: 30000 })
   await page.locator('[data-fixture-id="CONTROLS"]').waitFor({ timeout: 30000 })
+  await settled(page)
   await page.screenshot({ path: path.join(OUT, `${engineName}-${width}-CONTROLS.png`), fullPage: true })
   checks.no_horizontal_overflow = verdict(await noOverflow(page))
 
@@ -204,16 +256,19 @@ async function driveControls(page, width, engineName, repo, theme, checks, notes
   await page.keyboard.press('End')
   await page.waitForFunction(() => document.querySelector('#scroll').scrollTop > 0, null, { timeout: 3000 }).catch(() => {})
   checks.scroll_region_scrolls_from_keyboard = verdict(await page.locator('#scroll').evaluate((node) => node.scrollTop > 0))
+  // Content that grows from a child's own state, with no render of the box
+  // and no change to its size, still makes it a tab stop.
+  const growStart = await page.locator('#grow').getAttribute('tabindex')
+  await page.evaluate(() => window.dispatchEvent(new Event('lab:grow')))
+  await page.waitForFunction(() => document.querySelector('#grow')?.getAttribute('tabindex') === '0', null, { timeout: 3000 }).catch(() => {})
+  checks.scroll_region_follows_added_content = verdict(growStart === null && await page.locator('#grow').getAttribute('tabindex') === '0')
 
   // Menu button: arrows open, move, wrap and skip the disabled action.
   const trigger = page.locator('#menu .fd-menu__trigger')
   await trigger.focus()
   await page.keyboard.press('ArrowDown')
   checks.menu_arrow_down_opens_on_first = verdict(await activeMenuItem(page) === 'rename')
-  checks.menu_stays_inside_viewport = verdict(await page.locator('#menu [role="menu"]').evaluate((node) => {
-    const box = node.getBoundingClientRect()
-    return box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight
-  }))
+  checks.menu_stays_inside_viewport = verdict(await menuInsideViewport(page, '#menu'))
   const walk = []
   for (const key of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'End', 'Home', 'ArrowUp', 'u']) {
     await page.keyboard.press(key)
@@ -227,6 +282,29 @@ async function driveControls(page, width, engineName, repo, theme, checks, notes
   checks.menu_arrow_up_opens_on_last = verdict(await activeMenuItem(page) === 'delete')
   await page.locator('#page-title').click()
   checks.menu_outside_click_closes = verdict(!(await menuOpen(page, '#menu')))
+  // Focus moved away by a script (or assistive technology) closes it too.
+  await trigger.focus()
+  await page.keyboard.press('ArrowDown')
+  const openedBeforeFocusMove = await menuOpen(page, '#menu')
+  await page.evaluate(() => document.getElementById('primary').focus())
+  await page.waitForFunction(() => !document.querySelector('#menu [role="menu"]'), null, { timeout: 3000 }).catch(() => {})
+  checks.menu_closes_when_focus_leaves = verdict(openedBeforeFocusMove && !(await menuOpen(page, '#menu')) && await focusIs(page, '#primary'))
+  // A button scrolled out of view still opens its menu from the keyboard
+  // (focus it, scroll the page away, press a key). The menu then opens inside
+  // the viewport, not off-screen with focus on an action nobody can see. At
+  // the top of this page the button is below the fold at every width.
+  await page.evaluate(() => {
+    document.querySelector('#menu .fd-menu__trigger').focus({ preventScroll: true })
+    window.scrollTo(0, 0)
+  })
+  const buttonOffScreen = await trigger.evaluate((node) => {
+    const box = node.getBoundingClientRect()
+    return box.top >= window.innerHeight || box.bottom <= 0
+  })
+  await page.keyboard.press('ArrowDown')
+  const openedFromOffScreen = await menuOpen(page, '#menu')
+  checks.menu_inside_viewport_when_button_scrolled_away = verdict(buttonOffScreen && openedFromOffScreen && await menuInsideViewport(page, '#menu'))
+  await page.keyboard.press('Escape')
 
   // Rename: opened from the menu, validated, and focus comes back.
   const rename = 'dialog.fd-rename-dialog'
@@ -284,6 +362,15 @@ async function driveControls(page, width, engineName, repo, theme, checks, notes
   await page.keyboard.press('Escape')
   await waitClosed(page, dialog)
   checks.dialog_escape_returns_focus = verdict(await focusIs(page, '#open-dialog'))
+  // A dialog the host removes while it is open sends focus back too.
+  await page.locator('#open-transient').focus()
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(() => document.querySelector('#transient-dialog')?.open, null, { timeout: 3000 })
+  const transientFocused = await focusIs(page, '#finish-transient')
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(() => !document.querySelector('#transient-dialog'), null, { timeout: 3000 })
+  await page.waitForFunction(() => document.activeElement !== document.body, null, { timeout: 3000 }).catch(() => {})
+  checks.dialog_removed_while_open_returns_focus = verdict(transientFocused && await focusIs(page, '#open-transient'))
 
   // Pinned and recent groups.
   checks.one_current_page = verdict(await visibleCount(page, 'nav[aria-label="Primary"] [aria-current="page"]') === 1)
@@ -298,6 +385,21 @@ async function driveControls(page, width, engineName, repo, theme, checks, notes
       && await sheet.locator('.fd-nav__group[data-kind="recent"]').count() === 2,
     )
     checks.sheet_item_menu_named_after_item = verdict(await sheet.getByRole('button', { name: 'Actions for Budget review 2026', exact: true }).count() === 1)
+    // An action that removes its own row leaves focus on the row still
+    // there, inside the sheet, not on the page.
+    await sheet.locator('.fd-nav__group[data-kind="pinned"] .fd-menu__trigger').nth(1).focus()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await page.waitForFunction(() => document.activeElement !== document.body, null, { timeout: 3000 }).catch(() => {})
+    notes.focus_after_unpin = await page.evaluate(() => {
+      const node = document.activeElement
+      return node === document.body ? 'body' : `${node.tagName.toLowerCase()}:${node.textContent.trim().slice(0, 40)}`
+    })
+    checks.sheet_item_removing_its_row_keeps_focus = verdict(
+      await sheet.locator('.fd-nav__group[data-kind="pinned"] .fd-nav__row').count() === 1
+      && await focusIs(page, 'dialog.fd-mobile-nav__sheet .fd-nav__group[data-kind="pinned"] .fd-nav__link'),
+    )
     await page.keyboard.press('Escape')
     await waitClosed(page, 'dialog.fd-mobile-nav__sheet')
   } else {
@@ -332,6 +434,14 @@ async function driveControls(page, width, engineName, repo, theme, checks, notes
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
     checks.item_action_reaches_host = verdict(await page.locator('#log').getAttribute('data-log') === 'unpin:case-2' && await pinned.locator('.fd-nav__row').count() === 1)
+    // That action removed its own row and the menu button with it: focus
+    // goes to the row still there, not to <body>.
+    await page.waitForFunction(() => document.activeElement !== document.body, null, { timeout: 3000 }).catch(() => {})
+    notes.focus_after_unpin = await page.evaluate(() => {
+      const node = document.activeElement
+      return node === document.body ? 'body' : `${node.tagName.toLowerCase()}:${node.textContent.trim().slice(0, 40)}`
+    })
+    checks.item_action_removing_its_row_keeps_focus = verdict(await focusIs(page, '.fd-shell__nav .fd-nav__group[data-kind="pinned"] .fd-nav__link'))
   }
 
   // Language switch: named by language, driven from the keyboard, and the
@@ -367,6 +477,121 @@ async function driveControls(page, width, engineName, repo, theme, checks, notes
 
   checks.no_horizontal_overflow_after_use = verdict(await noOverflow(page))
   checks.blocking_axe = verdict((notes.axe = await blockingAxe(page)).length === 0)
+  return { checks, notes }
+}
+
+// The overlay fixture (overlay.html) at one width: a full-window backdrop
+// with two floating panels. The checks are the spatial-first rules
+// (docs/FEDERATION_GUI_STANDARD.md section 4.1) and the contracts in
+// packages/react/tests/overlay-contracts.test.mjs, exercised in a real browser.
+const overlayState = (page, id) => page.evaluate((panelId) => {
+  const panel = document.getElementById(`overlay-panel-${panelId}`)
+  const toggle = document.getElementById(`overlay-toggle-${panelId}`)
+  const box = panel.getBoundingClientRect()
+  return {
+    shown: !panel.hidden && panel.getClientRects().length > 0,
+    hidden: panel.hidden,
+    inert: panel.inert === true,
+    pressed: toggle.getAttribute('aria-pressed'),
+    controls: toggle.getAttribute('aria-controls'),
+    inside: box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight,
+  }
+}, id)
+const backdropFillsWindow = (page) => page.locator('#map').evaluate((node) => {
+  const box = node.getBoundingClientRect()
+  return box.x === 0 && box.y === 0 && box.width === window.innerWidth && box.height === window.innerHeight
+})
+
+async function runOverlayChecks(page, width, engineName) {
+  const checks = {}
+  const notes = {}
+  try {
+    return await driveOverlay(page, width, engineName, checks, notes)
+  } catch (error) {
+    error.message = `${error.message} (after check: ${Object.keys(checks).at(-1) || 'none'})`
+    throw error
+  }
+}
+
+async function driveOverlay(page, width, engineName, checks, notes) {
+  const narrow = width < 768
+  await page.goto(`${BASE_URL}/overlay.html`, { waitUntil: 'domcontentloaded', timeout: 30000 })
+  await page.locator('[data-fixture-id="OVERLAY"]').waitFor({ timeout: 30000 })
+  const cases = page.locator('#overlay-toggle-cases')
+  const layers = page.locator('#overlay-toggle-layers')
+
+  // A view opens on the map: nothing is open until a person opens it.
+  let state = { cases: await overlayState(page, 'cases'), layers: await overlayState(page, 'layers') }
+  checks.backdrop_fills_window = verdict(await backdropFillsWindow(page))
+  checks.starts_on_the_map = verdict(!state.cases.shown && !state.layers.shown)
+  checks.closed_panel_hidden_and_inert = verdict(state.cases.hidden && state.cases.inert && state.layers.hidden && state.layers.inert)
+  checks.toggle_names_its_panel = verdict(state.cases.controls === 'overlay-panel-cases' && state.cases.pressed === 'false')
+  // Tab through the page: focus must never land inside a closed panel.
+  const landed = []
+  for (let step = 0; step < 8; step += 1) {
+    await page.keyboard.press('Tab')
+    landed.push(await page.evaluate(() => Boolean(document.activeElement?.closest('.fd-overlay-panel'))))
+  }
+  checks.closed_panel_not_in_tab_order = verdict(!landed.includes(true))
+
+  // Open from the keyboard. The panel is not a dialog: focus stays put.
+  await cases.focus()
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(() => !document.getElementById('overlay-panel-cases').hidden, null, { timeout: 5000 })
+  state.cases = await overlayState(page, 'cases')
+  checks.panel_opens_and_toggle_is_pressed = verdict(state.cases.shown && !state.cases.inert && state.cases.pressed === 'true')
+  checks.opening_keeps_focus_on_toggle = verdict(await focusIs(page, '#overlay-toggle-cases'))
+  checks.panel_stays_inside_window = verdict(state.cases.inside)
+  checks.backdrop_unchanged_with_panel = verdict(await backdropFillsWindow(page))
+  checks.no_horizontal_overflow_with_panel = verdict(await noOverflow(page))
+  await page.screenshot({ path: path.join(OUT, `${engineName}-${width}-OVERLAY.png`) })
+
+  // The map beside the panel is still usable, and using it closes nothing.
+  await page.locator('#map-target').click()
+  checks.map_usable_beside_open_panel = verdict(await page.locator('#map-clicks').innerText() === '1')
+  checks.map_click_does_not_close_panel = verdict((await overlayState(page, 'cases')).shown)
+  // What the panel covers reaches the camera as an offset, not as a resize.
+  notes.camera_offset = await page.locator('#camera-offset').innerText()
+  checks.inset_reported_to_camera = verdict(notes.camera_offset === (narrow ? '0,0' : '-166,0'))
+
+  await page.locator('#case-note').fill('ponce')
+
+  // A second panel: beside the first where two fit, instead of it where one does.
+  await layers.click()
+  await page.waitForFunction(() => !document.getElementById('overlay-panel-layers').hidden, null, { timeout: 5000 })
+  state = { cases: await overlayState(page, 'cases'), layers: await overlayState(page, 'layers') }
+  checks.second_panel_matches_viewport = verdict(state.layers.shown && state.cases.shown === !narrow && state.cases.pressed === String(!narrow))
+  checks.backdrop_unchanged_with_two_panels = verdict(await backdropFillsWindow(page))
+  // Icon-only on a narrow screen, and still named.
+  checks.compact_toggle_keeps_its_name = verdict(await page.getByRole('button', { name: 'Layers', exact: true }).count() === 1)
+  const labelWidth = await layers.locator('.fd-overlay-toggle__label').evaluate((node) => node.getBoundingClientRect().width)
+  checks.compact_label_hidden_matches_viewport = verdict(narrow ? labelWidth <= 1 : labelWidth > 1)
+
+  // Close with the panel's own button: focus goes back to its toggle.
+  await page.locator('#overlay-panel-layers .fd-overlay-panel__close').click()
+  await page.waitForFunction(() => document.getElementById('overlay-panel-layers').hidden, null, { timeout: 5000 })
+  state.layers = await overlayState(page, 'layers')
+  checks.close_button_closes = verdict(!state.layers.shown && state.layers.inert && state.layers.pressed === 'false')
+  checks.close_returns_focus_to_toggle = verdict(await focusIs(page, '#overlay-toggle-layers'))
+
+  // A closed panel keeps what was typed into it.
+  if ((await overlayState(page, 'cases')).shown) {
+    await page.locator('#overlay-panel-cases .fd-overlay-panel__close').click()
+    await page.waitForFunction(() => document.getElementById('overlay-panel-cases').hidden, null, { timeout: 5000 })
+  }
+  await cases.click()
+  await page.waitForFunction(() => !document.getElementById('overlay-panel-cases').hidden, null, { timeout: 5000 })
+  checks.closed_panel_keeps_its_state = verdict(await page.locator('#case-note').inputValue() === 'ponce')
+
+  checks.blocking_axe = verdict((notes.axe = await blockingAxe(page)).length === 0)
+
+  // The layout is remembered across a reload.
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.locator('[data-fixture-id="OVERLAY"]').waitFor({ timeout: 30000 })
+  state = { cases: await overlayState(page, 'cases'), layers: await overlayState(page, 'layers') }
+  checks.layout_is_remembered = verdict(state.cases.shown && !state.layers.shown)
+  checks.backdrop_fills_window_after_use = verdict(await backdropFillsWindow(page))
+  checks.no_horizontal_overflow_after_use = verdict(await noOverflow(page))
   return { checks, notes }
 }
 
@@ -508,6 +733,55 @@ for (const [engineName, engine] of Object.entries(engines)) {
       }
     }
 
+    for (const width of suites.has('overlay') ? viewports : []) {
+      const context = await browser.newContext({ viewport: { width, height: width < 768 ? 844 : 900 } })
+      const page = await context.newPage()
+      const pageErrors = []
+      page.on('pageerror', (err) => pageErrors.push(String(err)))
+      try {
+        const { checks, notes } = await runOverlayChecks(page, width, engineName)
+        const failures = Object.entries(checks).filter(([, value]) => value === 'FAIL').map(([name]) => name)
+        push({
+          engine: engineName,
+          viewport: width,
+          fixture: 'OVERLAY',
+          suite: 'overlay',
+          status: pageErrors.length === 0 && failures.length === 0 ? 'PASS' : 'FAIL',
+          page_errors: pageErrors,
+          failed_checks: failures,
+          notes,
+          ...checks,
+        })
+      } catch (error) {
+        push({ engine: engineName, viewport: width, fixture: 'OVERLAY', suite: 'overlay', status: 'FAIL', error: String(error), page_errors: pageErrors })
+      } finally {
+        await context.close()
+      }
+    }
+
+    // Every repository accent in both themes, with both panels open.
+    for (const repo of suites.has('overlay') ? controlRepos : []) {
+      for (const theme of ['light', 'dark']) {
+        const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+        const page = await context.newPage()
+        try {
+          await page.goto(`${BASE_URL}/overlay.html?repo=${repo}&theme=${theme}`, { waitUntil: 'domcontentloaded', timeout: 30000 })
+          await page.locator('[data-fixture-id="OVERLAY"]').waitFor({ timeout: 30000 })
+          const findings = { rest: await blockingAxe(page) }
+          await page.locator('#overlay-toggle-layers').click()
+          await page.locator('#overlay-toggle-cases').click()
+          await page.waitForFunction(() => !document.getElementById('overlay-panel-cases').hidden && !document.getElementById('overlay-panel-layers').hidden, null, { timeout: 5000 })
+          findings.panels_open = await blockingAxe(page)
+          const total = Object.values(findings).flat().length
+          push({ engine: engineName, viewport: 1280, fixture: 'OVERLAY', suite: 'overlay-axe', repo, theme, status: total === 0 ? 'PASS' : 'FAIL', findings })
+        } catch (error) {
+          push({ engine: engineName, viewport: 1280, fixture: 'OVERLAY', suite: 'overlay-axe', repo, theme, status: 'FAIL', error: String(error) })
+        } finally {
+          await context.close()
+        }
+      }
+    }
+
     for (const fixture of suites.has('reduced-motion') ? [...fixtures, ...shellFixtures.map((entry) => entry.id)] : []) {
       const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' })
       const page = await context.newPage()
@@ -531,6 +805,8 @@ const shell = results.filter((r) => r.suite === 'shell')
 const reduced = results.filter((r) => r.mode === 'reduced-motion')
 const controls = results.filter((r) => r.suite === 'controls')
 const controlsAxe = results.filter((r) => r.suite === 'controls-axe')
+const overlay = results.filter((r) => r.suite === 'overlay')
+const overlayAxe = results.filter((r) => r.suite === 'overlay-axe')
 const summary = {
   schema_version: '1.0',
   fixtures: fixtures.length,
@@ -550,6 +826,12 @@ const summary = {
   expected_controls_axe_cells: Object.keys(engines).length * controlAxeWidths.length * controlRepos.length * 2,
   observed_controls_axe_cells: controlsAxe.length,
   controls_axe_cells_passed: controlsAxe.filter((r) => r.status === 'PASS').length,
+  expected_overlay_cells: Object.keys(engines).length * viewports.length,
+  observed_overlay_cells: overlay.length,
+  overlay_cells_passed: overlay.filter((r) => r.status === 'PASS').length,
+  expected_overlay_axe_cells: Object.keys(engines).length * controlRepos.length * 2,
+  observed_overlay_axe_cells: overlayAxe.length,
+  overlay_axe_cells_passed: overlayAxe.filter((r) => r.status === 'PASS').length,
   expected_reduced_motion_cells: (fixtures.length + shellFixtures.length) * Object.keys(engines).length,
   observed_reduced_motion_cells: reduced.length,
   keyboard_cells_passed: baseline.filter((r) => r.keyboard_only === 'PASS').length,
@@ -569,6 +851,10 @@ console.log(JSON.stringify({
   controls_cells_passed: summary.controls_cells_passed,
   expected_controls_axe_cells: summary.expected_controls_axe_cells,
   controls_axe_cells_passed: summary.controls_axe_cells_passed,
+  expected_overlay_cells: summary.expected_overlay_cells,
+  overlay_cells_passed: summary.overlay_cells_passed,
+  expected_overlay_axe_cells: summary.expected_overlay_axe_cells,
+  overlay_axe_cells_passed: summary.overlay_axe_cells_passed,
   expected_reduced_motion_cells: summary.expected_reduced_motion_cells,
   observed_reduced_motion_cells: summary.observed_reduced_motion_cells,
   keyboard_cells_passed: summary.keyboard_cells_passed,

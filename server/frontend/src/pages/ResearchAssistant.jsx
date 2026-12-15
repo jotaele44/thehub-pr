@@ -12,6 +12,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import ModuleChat from "@/components/research/ModuleChat";
 import OperatorChat from "@/components/research/OperatorChat";
+import { useT } from "@/i18n/useT";
 import { Sparkles, Loader2, Search, AlertTriangle, Languages } from "lucide-react";
 
 const LANGUAGES = [
@@ -21,12 +22,12 @@ const LANGUAGES = [
 ];
 
 const MODULE_SCOPES = [
-  { value: "Any", label: "Any module / general" },
-  { value: "Spiderweb-PR", label: "Spiderweb-PR — infrastructure & terrain" },
-  { value: "Ovnis-PR", label: "Ovnis-PR — UAP/USO cases" },
-  { value: "AguaYLuz-PR", label: "AguaYLuz-PR — water & power" },
-  { value: "MoneySweep-PR", label: "MoneySweep-PR — contracts & vendors" },
-  { value: "Skywatcher-PR", label: "Skywatcher-PR — aviation" },
+  { value: "Any", labelKey: 'research.assistant.scope.any' },
+  { value: "Spiderweb-PR", labelKey: 'research.assistant.scope.spiderweb' },
+  { value: "Ovnis-PR", labelKey: 'research.assistant.scope.ovnis' },
+  { value: "AguaYLuz-PR", labelKey: 'research.assistant.scope.aguayluz' },
+  { value: "MoneySweep-PR", labelKey: 'research.assistant.scope.moneysweep' },
+  { value: "Skywatcher-PR", labelKey: 'research.assistant.scope.skywatcher' },
 ];
 
 // Per-child chat sessions: each module (plus the parent Hub) gets its own
@@ -68,6 +69,7 @@ const RESPONSE_SCHEMA = {
 };
 
 export default function ResearchAssistant() {
+  const { t } = useT();
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState("Any");
   const [loading, setLoading] = useState(false);
@@ -109,7 +111,7 @@ LANGUAGE: ${langInstruction}`;
       }), "Structured research");
       setResult(res);
     } catch (e) {
-      setError(e.message || "Research query failed.");
+      setError(e.message || t('research.assistant.failed'));
     } finally {
       setLoading(false);
     }
@@ -120,21 +122,21 @@ LANGUAGE: ${langInstruction}`;
   return (
     <div>
       <PageHeader
-        title="Research Assistant"
-        description="A configured LLM provider is required for internet-grounded research. Results are source-backed leads for analyst review, not conclusions."
+        title={t('research.assistant.title')}
+        description={t('research.assistant.description')}
         icon={Sparkles}
       />
 
       <Tabs defaultValue="chat" className="w-full">
         <TabsList className="mb-5">
-          <TabsTrigger value="chat">Module Chat Sessions</TabsTrigger>
-          <TabsTrigger value="operator">Research Operator</TabsTrigger>
-          <TabsTrigger value="query">Structured Research</TabsTrigger>
+          <TabsTrigger value="chat">{t('research.assistant.tab.chat')}</TabsTrigger>
+          <TabsTrigger value="operator">{t('research.assistant.tab.operator')}</TabsTrigger>
+          <TabsTrigger value="query">{t('research.assistant.tab.query')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="operator">
           <p className="text-sm text-muted-foreground mb-4">
-            This workflow requires configured agent and file-storage backends. Diagnostic deployments report these services as unavailable instead of creating a simulated conversation.
+            {t('research.assistant.operator_note')}
           </p>
           <OperatorChat />
         </TabsContent>
@@ -142,13 +144,13 @@ LANGUAGE: ${langInstruction}`;
         <TabsContent value="chat">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
             <p className="text-sm text-muted-foreground">
-              Each module keeps its own independent, persisted conversation with the LLM.
+              {t('research.assistant.chat_note')}
             </p>
             <div className="flex items-center gap-3 shrink-0">
               <div className="flex items-center gap-2">
                 <Languages className="h-3.5 w-3.5 text-muted-foreground" />
                 <Select value={language} onValueChange={setLanguage}>
-                  <SelectTrigger aria-label="Answer language" className="h-8 w-40 text-xs">
+                  <SelectTrigger aria-label={t('research.assistant.answer_language')} className="h-8 w-40 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -160,7 +162,7 @@ LANGUAGE: ${langInstruction}`;
               </div>
               <div className="flex items-center gap-2">
                 <Switch id="web-grounded" checked={webGrounded} onCheckedChange={setWebGrounded} />
-                <Label htmlFor="web-grounded" className="text-xs text-muted-foreground">Web search</Label>
+                <Label htmlFor="web-grounded" className="text-xs text-muted-foreground">{t('research.assistant.web_search')}</Label>
               </div>
             </div>
           </div>
@@ -181,24 +183,24 @@ LANGUAGE: ${langInstruction}`;
         <TabsContent value="query">
       <Card className="p-4 space-y-3 mb-6">
         <Textarea
-          placeholder="Describe what to research, e.g. 'Recent FEMA-funded reservoir repair contracts in Ponce' or 'Documented UAP sightings near Cabo Rojo radar'..."
+          placeholder={t('research.assistant.query_placeholder')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className="min-h-24"
         />
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
           <Select value={scope} onValueChange={setScope}>
-            <SelectTrigger aria-label="Module scope" className="sm:w-72">
+            <SelectTrigger aria-label={t('research.assistant.module_scope')} className="sm:w-72">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {MODULE_SCOPES.map((s) => (
-                <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                <SelectItem key={s.value} value={s.value}>{t(s.labelKey)}</SelectItem>
               ))}
             </SelectContent>
           </Select>
           <Select value={language} onValueChange={setLanguage}>
-            <SelectTrigger aria-label="Answer language" className="sm:w-44">
+            <SelectTrigger aria-label={t('research.assistant.answer_language')} className="sm:w-44">
               <Languages className="h-3.5 w-3.5 text-muted-foreground" />
               <SelectValue />
             </SelectTrigger>
@@ -210,7 +212,7 @@ LANGUAGE: ${langInstruction}`;
           </Select>
           <Button onClick={run} disabled={loading || !query.trim()} className="sm:ml-auto">
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-            {loading ? "Researching…" : "Run Research"}
+            {loading ? t('research.assistant.researching') : t('research.assistant.run')}
           </Button>
         </div>
       </Card>
@@ -224,7 +226,7 @@ LANGUAGE: ${langInstruction}`;
 
       {loading && (
         <div className="flex items-center justify-center py-16 text-muted-foreground gap-2 text-sm">
-          <Loader2 className="h-4 w-4 animate-spin" /> Searching the web and synthesizing leads…
+          <Loader2 className="h-4 w-4 animate-spin" /> {t('research.assistant.searching')}
         </div>
       )}
 
@@ -232,7 +234,7 @@ LANGUAGE: ${langInstruction}`;
         <div className="space-y-4">
           {result.overview && (
             <Card className="p-4">
-              <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70 mb-1">Overview</div>
+              <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70 mb-1">{t('research.assistant.overview')}</div>
               <p className="text-sm text-muted-foreground leading-relaxed">{result.overview}</p>
             </Card>
           )}
@@ -241,13 +243,13 @@ LANGUAGE: ${langInstruction}`;
               {findings.map((f, i) => <ResearchFindingCard key={i} finding={f} index={i} />)}
             </div>
           ) : (
-            <EmptyState icon={Search} title="No leads returned" description="Try rephrasing or broadening the query." />
+            <EmptyState icon={Search} title={t('research.assistant.none.title')} description={t('research.assistant.none.description')} />
           )}
         </div>
       )}
 
       {!result && !loading && !error && (
-        <EmptyState icon={Sparkles} title="Run a research query" description="Web-grounded findings will appear here with evidence tiers and sources." />
+        <EmptyState icon={Sparkles} title={t('research.assistant.start.title')} description={t('research.assistant.start.description')} />
       )}
         </TabsContent>
       </Tabs>

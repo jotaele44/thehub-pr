@@ -58,8 +58,17 @@ function Layout({ children }) {
   router gives items an `id` instead of a `path` and handles `onSelect`.
 - Exactly one entry is current: the longest matching path prefix wins. `end`
   makes an item match exactly; `match` adds prefixes.
-- Below `mobileBelow` (`'tablet'`, 768px, by default; `'desktop'`, 1280px) the
-  sidebar becomes a bottom bar of at most five entries, the fifth being "More".
+- Below `mobileBelow` (`'tablet'`, 768px, by default; `'desktop'`, 1280px) a
+  bottom bar of at most five entries is added, the fifth being "More".
+- The sidebar is a glass panel over the page that the person can hide
+  (FEDERATION_GUI_STANDARD.md §4.1). It starts open on wide screens and is a
+  full-screen overlay below `mobileBelow`. Props: `navDock` (pills floating at
+  the bottom), `primaryNavCount` (headline entries, default 3),
+  `defaultSidebarOpen`, `sidebarCollapsible` (default true), `sidebarStorageKey`
+  (default `fd-sidebar`; use `fd-sidebar:<repo>`), `openNavLabel`, `closeNavLabel`.
+  `FederationSidebarSettings` (the settings pill, with the opacity slider),
+  `FederationSidebarOpacityControl`, `FederationSidebarToggle` and
+  `useFederationSidebar()` are exported for the dock and for settings pages.
 - `FederationInspectorPanel`, in the `inspector` slot, is a column beside main
   at 1280px and above and a modal drawer below.
 - `flattenFederationNav(nav)` lists every entry for a command palette.
@@ -189,6 +198,62 @@ Rename is for objects whose name the person owns. A record's identity or an
 evidence citation is not renamed with it.
 
 These exports are unfrozen: their API may change before 0.6.0.
+
+## Overlays (spatial-first views)
+
+For a view whose subject is a full-window map (FEDERATION_GUI_STANDARD.md
+§4.1). The package supplies the floating panels; the map, and the element it
+renders into, are the application's.
+
+```jsx
+import {
+  FederationOverlayPanel, FederationOverlayToggle,
+  federationInsetPadding, useFederationOverlayLayout,
+} from '@pr-federation/react'
+
+function MapView({ narrow }) {
+  const layout = useFederationOverlayLayout('myapp.panels', ['layers', 'cases'], {
+    defaultOpen: ['cases'],
+    exclusive: narrow, // one panel at a time where two do not fit
+  })
+  return (
+    <>
+      <FederationOverlayToggle id="cases" label="Case list" open={layout.isOpen('cases')} onToggle={() => layout.toggle('cases')} />
+      <div className="fd-overlay-frame">
+        <FederationOverlayPanel id="cases" title="Case list" side="right" closeLabel="Close case list"
+          open={layout.isOpen('cases')} onClose={() => layout.close('cases')}>
+          …
+        </FederationOverlayPanel>
+      </div>
+    </>
+  )
+}
+```
+
+| Export | Use |
+|---|---|
+| `FederationOverlayPanel` | A non-modal panel over the map. Requires `id` and `title`. Closed, it stays mounted (`keepMounted`, default true) but is `hidden` and `inert`. `side` (`"left"`, `"right"`) places it; without it the host does. `panelRef` gives the host the element, to measure what it covers. |
+| `FederationOverlayToggle` | The button for one panel: `aria-pressed`, `aria-controls`. `compact` with an `icon` draws the icon alone; the label stays the name. |
+| `useFederationOverlayLayout` | `{ isOpen(id), open(id), close(id), toggle(id), closeAll(), anyOpen }`. The open set is a JSON array under `storageKey`. |
+| `federationInsetPadding(insets)` | `{ top, right, bottom, left }` in pixels, for a camera move that takes a padding (MapLibre). |
+| `federationInsetOffset(insets)` | `[x, y]` in pixels, for one that takes an offset. `FEDERATION_NO_INSETS` is the zero value. |
+| `federationOverlayPanelId(id)`, `federationOverlayToggleId(id)` | The element ids: `overlay-panel-<id>` and `overlay-toggle-<id>`. |
+
+- `.fd-overlay-frame` is the box panels are placed in. It is `position:
+  absolute; inset: 0` in its container, which the application puts over the
+  map. It lets the pointer through, so the map beside a panel stays usable.
+- A panel never resizes the map. Measure the open panels, pass the result to
+  `federationInsetPadding` or `federationInsetOffset`, and give that to the
+  engine's camera moves.
+- A panel is not a dialog. Opening it leaves focus on its toggle; its close
+  button returns focus there. For a decision that must interrupt, use
+  `FederationDialog`.
+- The glass follows `--fd-sidebar-opacity`; set `--fd-overlay-opacity` to give
+  panels their own.
+- The package has no "hide all overlays" for a map-only mode: which chrome is
+  essential differs per application. `closeAll()` closes the panels.
+
+These exports are unfrozen: no application consumes them yet.
 
 ## shadcn bridge
 

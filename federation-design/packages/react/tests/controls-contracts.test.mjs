@@ -21,7 +21,7 @@ test('the controls export exactly their documented surface', () => {
     'FederationScrollRegion', 'FederationResponsiveLabel', 'FederationStatusMark', 'FederationTextField',
     'FederationDialog', 'FederationRenameDialog', 'FederationMenu', 'FederationItemMenu',
   ]) assert.ok(exported.has(name), `${name} is not exported`)
-  for (const internal of ['useScrollable', 'cx']) assert.ok(!exported.has(internal), `${internal} leaked into the public API`)
+  for (const internal of ['useScrollable', 'cx', 'menuPosition']) assert.ok(!exported.has(internal), `${internal} leaked into the public API`)
 })
 
 test('the controls depend on React and this package only, and run on React 18', () => {
@@ -38,8 +38,14 @@ test('a scroll region is named, and a tab stop only while the keyboard needs it'
   assert.match(source, /requires label, aria-label or aria-labelledby/)
   assert.match(source, /tabIndex=\{scrollable \? 0 : undefined\}/)
   assert.match(source, /scrollHeight > node\.clientHeight \+ 1 \|\| node\.scrollWidth > node\.clientWidth \+ 1/)
-  assert.match(source, /&& !node\.querySelector\(FOCUSABLE\)/)
-  assert.match(source, /observer\.disconnect\(\)/)
+  // Only a control that is drawn makes the box's own stop unnecessary.
+  assert.match(source, /!\[\.\.\.node\.querySelectorAll\(FOCUSABLE\)\]\.some\(\(child\) => child\.getClientRects\(\)\.length > 0\)/)
+  // Content can change without the box rendering or resizing.
+  assert.match(source, /new MutationObserver\(/)
+  assert.match(source, /mutation\?\.observe\(node, \{ childList: true, subtree: true, characterData: true, attributes: true/)
+  assert.match(source, /resize\?\.disconnect\(\)\s*mutation\?\.disconnect\(\)/)
+  // Children added later are watched for size as well.
+  assert.match(source, /new MutationObserver\(\(\) => \{ watchChildren\(\); measure\(\) \}\)/)
   assert.match(css, /\.fd-scroll-region:focus-visible/)
   // The one scrolling box in the package with nothing focusable inside it.
   assert.match(readFileSync(join(pkgRoot, 'src', 'gis', 'index.jsx'), 'utf8'), /aria-label="Dataset records" tabIndex=\{scrollable \? 0 : undefined\}/)
@@ -89,6 +95,8 @@ test('the dialog is a native modal that is labelled and returns focus', () => {
   assert.match(source, /if \(!dismissible\) event\.preventDefault\(\)/)
   assert.match(source, /event\.target === event\.currentTarget/)
   assert.match(source, /\[data-autofocus\]/)
+  // Removed while open, it fires no close event: focus still goes back.
+  assert.match(source, /useEffect\(\(\) => \(\) => \{[\s\S]*?const opener = openerRef\.current[\s\S]*?\(!active \|\| active === document\.body\) && opener\.isConnected\) opener\.focus\?\.\(\)[\s\S]*?\}, \[\]\)/)
 })
 
 test('rename validates, reports a failed save and stores nothing', () => {
@@ -119,6 +127,26 @@ test('the menu follows the menu-button keyboard pattern and returns focus', () =
   assert.match(source, /addEventListener\('pointerdown', outside, true\)/)
   assert.match(source, /removeEventListener\('pointerdown', outside, true\)/)
   assert.match(source, /if \(item\.disabled\) return/)
+  // Focus leaving the button and the menu by any route closes it.
+  assert.match(source, /onBlur=\{onFocusOut\}/)
+  assert.match(source, /if \(root && !root\.contains\(document\.activeElement\)\) setOpen\(false\)/)
+  // An action that removes the menu's own item does not drop focus.
+  assert.match(source, /useLayoutEffect\(\(\) => \{\s*const root = rootRef\.current\s*return \(\) => rescueFocus\(root\)\s*\}, \[\]\)/)
+  // Placed by menuPosition (tests/controls-placement.test.mjs), which keeps
+  // the menu inside the viewport even when its button is not.
+  assert.match(source, /import \{[^}]*\bmenuPosition\b[^}]*\} from '\.\/util\.js'/)
+  assert.match(source, /menuPosition\(\{/)
+})
+
+test('focus rescued from a removed item goes to the nearest one still there', () => {
+  const source = files['util.js']
+  assert.match(source, /export function rescueFocus\(root\)/)
+  assert.match(source, /!root\?\.contains\(document\.activeElement\)\) return/)
+  // Next item of the same list, then the previous, then page order.
+  assert.match(source, /const candidates = \[\.\.\.after, \.\.\.before, \.\.\.later, \.\.\.earlier\]/)
+  // Never pulls focus from where something else has put it.
+  assert.match(source, /if \(active && active !== document\.body\) return/)
+  assert.match(source, /node\.getClientRects\(\)\.length > 0/)
 })
 
 test('an item menu is named after the item it acts on', () => {

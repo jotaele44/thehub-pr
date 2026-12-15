@@ -1274,7 +1274,7 @@
       "feature_flag": "VITE_LOCALE_SWITCH",
       "tracking": "https://github.com/jotaele44/thehub-pr/pull/492",
       "expires_on": "2027-02-28",
-      "rationale": "The Hub's chrome in Puerto Rican Spanish and English (docs/FEDERATION_GUI_STANDARD.md section 14): the navigation labels, the shell's own words, the header, the theme toggle, the notification center's labels, the command palette and the not-found page are looked up from src/i18n/messages by key, and dates in the notification center are formatted for the language. Staged: the language switch is rendered only when VITE_LOCALE_SWITCH=1, because the pages are still English only and the standard forbids showing the switch until the document language can match the text on the page. The default stays English, so nothing changes for a visitor. No backend request is added or changed; the notification center keeps reading the alerts it read before. Second stage: the shared record components (filter bar, record sheet, status chip, empty state) and the Hub, Sources, Programs, Gates and Search pages read their own words from the catalogue; a stored value from a controlled vocabulary is translated for display only and is compared, saved and coloured as stored. Third stage: the six producer workspaces, the feed and leaderboard tabs and the monitored-sources table. Two existing buttons are listed by id because only their words changed: the feed refresh button (its accessible name) and the staging queue Promote button (its tooltip) now come from the catalogue; what each one does, and the request the Promote button leads to, is unchanged. Fourth stage: the Event Timeline, the program timeline, the producer map tab and the GIS workspace page. The workbench's two date inputs are listed by id because only their accessible names changed, from fixed English to the catalogue; they still set the start and end of the imagery search.",
+      "rationale": "The Hub's chrome in Puerto Rican Spanish and English (docs/FEDERATION_GUI_STANDARD.md section 14): the navigation labels, the shell's own words, the header, the theme toggle, the notification center's labels, the command palette and the not-found page are looked up from src/i18n/messages by key, and dates in the notification center are formatted for the language. Staged: the language switch is rendered only when VITE_LOCALE_SWITCH=1, because the pages are still English only and the standard forbids showing the switch until the document language can match the text on the page. The default stays English, so nothing changes for a visitor. No backend request is added or changed; the notification center keeps reading the alerts it read before. Second stage: the shared record components (filter bar, record sheet, status chip, empty state) and the Hub, Sources, Programs, Gates and Search pages read their own words from the catalogue; a stored value from a controlled vocabulary is translated for display only and is compared, saved and coloured as stored. Third stage: the six producer workspaces, the feed and leaderboard tabs and the monitored-sources table. Two existing buttons are listed by id because only their words changed: the feed refresh button (its accessible name) and the staging queue Promote button (its tooltip) now come from the catalogue; what each one does, and the request the Promote button leads to, is unchanged. Fourth stage: the Event Timeline, the program timeline, the producer map tab and the GIS workspace page. The workbench's two date inputs are listed by id because only their accessible names changed, from fixed English to the catalogue; they still set the start and end of the imagery search. Fifth stage: the AOI comparison and the subsurface and interpretive views, and the label of the digital twin's perspective panel. No control changed what it does; the downloaded receipt and profile CSV are unchanged in either language. Sixth stage: the Property Map and the Digital Twin, which completes the GIS workspace. A declared precision is named in the language on screen while its code is unchanged; the GeoJSON and USD exports are the same files in either language. Seventh stage: the research and evidence group: the Research Hub record tabs, case reconstruction, the Cases page with its brief dialog and validation tracker, the evidence state strip, the provenance inspector, the Evidence Inspector page and the Entity page. An evidence state is named in the language on screen while the stored value is unchanged; no control changed what it does and the case brief PDF is the same file in either language. Eighth stage: the research assistant (its three tabs, the module chats, the operator chat, the memory panel) and the OVNIS reports and show-log tabs. Seven existing controls are listed by id because only their words or accessible names changed, from fixed English to the catalogue: one in the memory panel, the disclosure button of a tool call (which now also states whether it is open), one in the module chat, three in the operator chat (among them the remove-attachment button, which had no accessible name, and the file input) and the structured-research text box. What each one does is unchanged; what a model, an operator or a producer wrote is shown as written.",
       "frontend": {
         "components": [
           "server/frontend/src/i18n/index.js",
@@ -1298,14 +1298,25 @@
           "server/frontend/src/pages/language.records.test.jsx",
           "server/frontend/src/pages/language.workspaces.test.jsx",
           "server/frontend/src/components/feed/language.feed.test.jsx",
-          "server/frontend/src/pages/language.maps.test.jsx"
+          "server/frontend/src/pages/language.maps.test.jsx",
+          "server/frontend/src/components/gis/language.gis.test.jsx",
+          "server/frontend/src/components/gis/language.twin.test.jsx",
+          "server/frontend/src/pages/language.research.test.jsx",
+          "server/frontend/src/components/research/language.assistant.test.jsx"
         ]
       },
       "candidate_ids": [
         "gui_control:server/frontend/src/components/feed/LiveIndicator.jsx:button#450eec4dcf7e",
         "gui_control:server/frontend/src/components/feed/StagingQueue.jsx:button#ad4b003c06de",
         "gui_control:server/frontend/src/pages/GISWorkspace.jsx:input#0e11a62d790a",
-        "gui_control:server/frontend/src/pages/GISWorkspace.jsx:input#ba5d39bf258d"
+        "gui_control:server/frontend/src/pages/GISWorkspace.jsx:input#ba5d39bf258d",
+        "gui_control:server/frontend/src/components/research/MemoryPanel.jsx:button#1af41ac1d162",
+        "gui_control:server/frontend/src/components/research/MessageBubble.jsx:button#dcf9e5b9b9fa",
+        "gui_control:server/frontend/src/components/research/ModuleChat.jsx:button#f7931ec54d84",
+        "gui_control:server/frontend/src/components/research/OperatorChat.jsx:button#0903bead9626",
+        "gui_control:server/frontend/src/components/research/OperatorChat.jsx:button#7866edc8ba24",
+        "gui_control:server/frontend/src/components/research/OperatorChat.jsx:input#511cd3c7b007",
+        "gui_control:server/frontend/src/pages/ResearchAssistant.jsx:textarea#9a476660021b"
       ]
     }
   ],

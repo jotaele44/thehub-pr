@@ -56,8 +56,8 @@ test('the shell provides a skip link, landmarks and a focusable main', () => {
   assert.match(shell, /className="fd-shell__skip"/)
   assert.match(shell, /href=\{`#\$\{mainId\}`\}/)
   assert.match(shell, /<main id=\{mainId\} ref=\{mainRef\} tabIndex=\{-1\}/)
-  assert.match(shell, /<header className="fd-shell__header">/)
-  assert.match(shell, /if \(focusMainOnNavigate\) mainRef\.current\?\.focus\(\)/)
+  assert.match(shell, /<header className="fd-shell__header"/)
+  assert.match(shell, /else mainRef\.current\?\.focus\(\)/)
   // Focus moves only when `current` changes. A "have I mounted" flag is not
   // enough: StrictMode runs the effect twice on mount, and the second run
   // would take focus from the skip link on first load.
@@ -106,5 +106,19 @@ test('components follow the package conventions', () => {
     assert.match(files[name], /className=\{cx\('fd-/, `${name}: fd- class on the root`)
     assert.match(files[name], /\{\.\.\.props\}/, `${name}: rest props reach the root`)
     assert.doesNotMatch(files[name], /forwardRef|\buse\(|useActionState|useOptimistic/, `${name}: must run on React 18`)
+  }
+})
+
+test('content behind the full-screen overlay is inert in React 18 and 19', () => {
+  const shell = files['AppShell.jsx']
+  // React 19 removes inert="" and React 18 removes inert={true}, so the value
+  // is chosen by major version. A literal here loses one of the two.
+  assert.match(shell, /const INERT_ON = Number\.parseInt\(React\.version, 10\) >= 19 \? true : ''/)
+  assert.match(shell, /const covered = overlayOpen \? INERT_ON : undefined/)
+  const uses = [...all.matchAll(/\binert=(\{[^}]*\}|"[^"]*"|'[^']*')/g)].map((match) => match[1])
+  assert.equal(uses.length, 4, 'header, status bar, main and inspector are the covered regions')
+  for (const value of uses) assert.equal(value, '{covered}')
+  for (const region of ['fd-shell__header', 'fd-shell__status', 'fd-shell__main', 'fd-shell__inspector']) {
+    assert.match(shell, new RegExp(`className="${region}" inert=\\{covered\\}`), `${region} is not inert behind the overlay`)
   }
 })

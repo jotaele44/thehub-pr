@@ -34,4 +34,6 @@ export function Select({ id, error, options, ...rest }) {
   );
 }
 
-export const Mono = ({ children, ...rest }) => <span className="font-mono" {...rest}>{children}</span>;
+// Digests, file names and ids have no break points; let them wrap only where they would
+// otherwise push the page sideways (a 64-hex digest at tablet width beside the sidebar).
+export const Mono = ({ children, ...rest }) => <span className="font-mono wrap-anywhere" {...rest}>{children}</span>;

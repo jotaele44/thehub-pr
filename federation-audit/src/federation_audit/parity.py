@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .jsx_text import TextSegment, iter_text_segments, source_dialect
 from .scanner import is_test_source
 from .strict_scan import strict_scan_repository
 
@@ -19,10 +20,16 @@ NAV_RE = re.compile(
     r"|\bpath\s*:\s*[\"']([^\"']+)[\"']",
     re.S,
 )
-RISKY_LABEL_RE = re.compile(
-    r"[\"']([^\"']*\b(?:CERTIFIED|CURRENT|LIVE|CONFIRMED|AUTHORITATIVE)\b[^\"']*)[\"']",
-    re.I,
-)
+# High-strength state words. They are looked for only in text a user can see
+# (string literals, template literals and JSX text, via ``iter_text_segments``),
+# never in comments, identifiers or attribute names.
+RISKY_WORD_RE = re.compile(r"\b(?:CERTIFIED|CURRENT|LIVE|CONFIRMED|AUTHORITATIVE)\b", re.I)
+# A claim word inside code is not copy: module specifiers, URL and API paths, storage and
+# message keys, element ids, enum values and CSS class lists.
+CODE_JOINER_RE = re.compile(r"[/@_.:]")
+CSS_TOKEN_RE = re.compile(r"[a-z0-9:/\[\]().%_!#-]+")
+TOKEN_EDGE = "\"'`()[]{},;:!?."
+PLACEHOLDER = "${\u2026}"
 
 
 @dataclass(frozen=True)
@@ -317,12 +324,46 @@ def _risky_claims(root: Path, contract: dict[str, Any]) -> list[tuple[str, str, 
     for path in _iter_files(root, frontend):
         rel = path.relative_to(root).as_posix()
         source = _read(path)
-        for match in RISKY_LABEL_RE.finditer(source):
-            text = " ".join(match.group(1).split())[:180]
-            claims.append((text, rel, source[:match.start()].count("\n") + 1))
+        for segment in iter_text_segments(source, dialect=source_dialect(path)):
+            match = next(
+                (m for m in RISKY_WORD_RE.finditer(segment.text) if _reads_as_copy(segment, m)), None
+            )
+            if match is None:
+                continue
+            text = " ".join(segment.text.split())[:180]
+            # A template's text joins its parts with "${…}", so only its start
+            # offset maps back to the source; other segments are raw slices.
+            offset = segment.offset if segment.kind == "template" else segment.offset + match.start()
+            claims.append((text, rel, source.count("\n", 0, offset) + 1))
             if len(claims) >= 250:
                 return claims
     return claims
+
+
+def _reads_as_copy(segment: TextSegment, match: re.Match[str]) -> bool:
+    """Whether a claim word is one a person reads, rather than part of code."""
+    text = segment.text.strip()
+    if not any(ch.isspace() for ch in text):
+        if segment.kind == "jsx":
+            return True  # a word between tags is always shown
+        # A one-token literal is a key, id, path, module specifier or enum value, unless
+        # it is a word with capitals, such as a 'LIVE' or 'Live' badge.
+        if CODE_JOINER_RE.search(text) or text.islower():
+            return False
+        return True
+    tokens = [token for token in text.split() if token != PLACEHOLDER]
+    css_like = [token for token in tokens if CSS_TOKEN_RE.fullmatch(token)]
+    marked = [token for token in tokens if "-" in token or any(ch.isdigit() for ch in token)]
+    if tokens and len(css_like) == len(tokens) and 2 * len(marked) >= len(tokens):
+        return False  # a CSS class list
+    start, end = match.start(), match.end()
+    raw = segment.text
+    while start and not raw[start - 1].isspace():
+        start -= 1
+    while end < len(raw) and not raw[end].isspace():
+        end += 1
+    token = raw[start:end].strip(TOKEN_EDGE)
+    return not (token.startswith(("/", "@", "./", "../")) or "://" in token)
 
 
 def _claim_declared(text: str, contract: dict[str, Any]) -> bool:

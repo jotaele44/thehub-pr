@@ -125,15 +125,64 @@ stages, and this section says what is true now.
   tabs and on the Source monitor page; the Event Timeline page; the program
   timeline on the Command Dashboard (`ProgramTimeline`), including its phase
   names; the map tab of a producer workspace (`ModuleMapTab`); and the GIS
-  Workspace page with its view switch and workbench.
+  Workspace page with its view switch and workbench; and two more of that
+  page's views, AOI comparison and Subsurface & interpretive
+  (`AoiComparison`, `InterpretiveLayers`); and the last two, the Property Map
+  and the Digital Twin (`PropertyMap`, `PropertyMapCanvas`, `DigitalTwin`,
+  `DigitalTwinPerspective`), so every view of the GIS Workspace is extracted;
+  and the research and evidence group: the Research Hub's record tabs
+  (`ResearchHub`, `ResearchRecords`, `ResearchFindingCard`), case
+  reconstruction, the Cases page with its brief dialog and validation
+  tracker (`BriefTemplateDialog`, `CaseGateTracker`), the evidence state
+  strip and provenance inspector (`EvidenceStateStrip`,
+  `ProvenanceInspector`), the Evidence Inspector page and the Entity page;
+  and the research assistant (`ResearchAssistant`, `ModuleChat`,
+  `OperatorChat`, `MessageBubble`, `MemoryPanel`) with the OVNIS Reports and
+  Show Log tabs (`OvnisResearchTabs`).
   Every other page is still English only.
+- The evidence states are named in `src/lib/evidenceState.js`. Each axis,
+  value, edge state and contradiction state keeps its English `label` and
+  `description` and also carries a catalogue key (`labelKey`, `noteKey`);
+  the strip and the inspector show the key's text, so a state reads in the
+  language on screen wherever those two components appear. Callers that
+  read `label` directly (`IntelligenceWorkspace`, `NodeDetails`) still show
+  English.
+- In the research and evidence group these stay as stored, in either
+  language: a research record's status code, a relationship type, a basis
+  sentence a record carries, ids and citations. The PDF a case brief
+  produces keeps English headings (they come from
+  `src/lib/case-brief-templates.js`).
+- In the research assistant, the words around a conversation follow the
+  language on screen. These do not: what a model or an operator wrote, a
+  distilled memory, a tool call's name and payload, and a reason a service
+  gives for being unavailable (the Hub's own fallback sentence is
+  translated). The instructions the Hub sends to the model are English in
+  either language; the language of the *answer* is the separate "Answer
+  language" choice on that page, which defaults to Spanish.
 - Inside an extracted page, these are still English because they belong to a
   later group: the task-group names from `src/lib/task-utils.js`; in the
   producer workspaces, what each tab loads from another component: the
-  Workspace tab (`IntelligenceWorkspace`), the Ovnis Reports and Show Log
-  tabs, and the Sky tab; and, on the GIS Workspace page, the four views other
-  than the workbench (Property Map, Digital Twin, Subsurface & interpretive,
-  AOI comparison), whose components are in `src/components/gis/`.
+  Workspace tab (`IntelligenceWorkspace`) and the Sky tab.
+- In the Property Map and the Digital Twin, a declared precision is named and
+  explained in the language on screen; its code (`OBSERVED_POINT`) is never
+  changed. Text that `src/gis/` formats or holds as a fact about a source is
+  still English: an area (`formatArea`), a height with its datum
+  (`formatElevation`, `formatHeight`), the bounding-box errors, a basemap's
+  note, the CUDEM height caveats, the GEOID18 caveats and the reason a geoid
+  or terrain is not bound. Location Intel's distance basis is the Hub's own
+  sentence. The GeoJSON and USD exports are the same files in both
+  languages.
+- In the AOI comparison and Subsurface & interpretive views, the sentences
+  built in `src/gis/` follow the language on screen: the store-basis sentence
+  (`storeBasisText` in `storeBasis.js`), the multiplicity note and the AOI
+  refusals (`aoiComparison.js` returns each as English text plus a catalogue
+  key and its values: `multiplicityMessage`, `errorMessages`, `error.i18n`).
+  The English text is what the receipt carries. The downloaded receipt and the
+  profile CSV are the same bytes in both languages: the on-screen banner is
+  translated, the `NOT_A_FINDING` constant and the name a typed box carries
+  (`Study (bbox)`) are not. A category, stream, municipio, layer or provider
+  name, a certification or acquisition status, and the `INTERPRETIVE` class
+  are shown as recorded.
 - On the GIS workbench, renderer names and states (`2D MapLibre`,
   `3D Cesium`, `PASS`), a source's runtime status and certification, and
   basemap, provider and dataset names read the same in both languages. On the

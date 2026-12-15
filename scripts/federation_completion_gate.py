@@ -3,7 +3,14 @@
 
 This gate intentionally does not certify local worktrees, private fixtures, source
 exhaustion, or production readiness. It classifies the *remote GitHub* PR surface
-using current-base merge-result evidence and emits a machine-readable ledger.
+using current-base evidence and emits a machine-readable ledger.
+
+Current-base evidence is CI on the PR's current merge commit when any exists. GitHub
+Actions ``pull_request`` runs report their checks on the PR head commit, not on the
+merge commit, so in practice that surface is usually empty. The gate then accepts the
+head commit's checks, but only when the head already contains the observed ``main``
+tip (so the head *is* the current-base result) and GitHub reports the PR ``clean``.
+Anything short of that stays BLOCKED.
 """
 from __future__ import annotations
 
@@ -186,6 +193,18 @@ def main_overlap(owner: str, repo: str, base_ref: str, head_sha: str, number: in
     return sorted(changed_paths(owner, repo, number, token) & main_paths)
 
 
+def _head_contains_main(owner: str, repo: str, main_sha: str, head_sha: str, token: str) -> bool:
+    """True only when the head already includes the observed main tip.
+
+    ``compare/{main}...{head}`` reports ``behind_by`` = commits on main missing from the
+    head. Zero means the head's own checks ran on code that includes current main. A
+    missing or malformed answer is treated as "not contained" (fail closed).
+    """
+    data = request_json(f"{API}/repos/{owner}/{repo}/compare/{main_sha}...{head_sha}", token)
+    behind_by = data.get("behind_by") if isinstance(data, dict) else None
+    return isinstance(behind_by, int) and behind_by == 0
+
+
 MERGEABLE_POLL_ATTEMPTS = 3
 MERGEABLE_POLL_DELAY_SECONDS = 2
 
@@ -281,12 +300,24 @@ def classify(repo_full: str, pr: dict[str, Any], observed_main_sha: str, token: 
             state = "BLOCKED"
         elif pr.get("draft"):
             state = "BLOCKED"
-        elif not merge_sha or merge_total == 0 or merge_bad or threads:
+        elif not merge_sha or merge_bad or threads:
             state = "BLOCKED"
-        else:
-            # Current-base merge-result CI is the promotion evidence. Exact-head
-            # checks are retained as independent evidence but cannot substitute for it.
+        elif merge_total > 0:
+            # Current-base merge-result CI is the preferred promotion evidence.
             state = "MERGE_READY"
+        elif (
+            mergeable_state == "clean"
+            and head_total > 0
+            and not head_bad
+            and _head_contains_main(owner, repo, observed_main_sha, head_sha, token)
+        ):
+            # No checks on the merge commit (Actions reports pull_request runs on the
+            # head). The head already contains current main, so its green checks ran on
+            # the current-base result.
+            reasons.append("HEAD_CHECKS_ON_CURRENT_BASE")
+            state = "MERGE_READY"
+        else:
+            state = "BLOCKED"
 
     return Disposition(
         repository=repo_full,

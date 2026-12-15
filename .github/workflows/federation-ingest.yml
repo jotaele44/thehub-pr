@@ -24,7 +24,8 @@ on:
 # that closes the ingest loop: it pushes a branch carrying the refreshed fixture
 # and opens a pull request for it. `pull-requests: write` is the first in this
 # repo — the refreshed data is proposed for review, never committed to main.
-# `statuses: write` records the docs-sync verdict on that PR's head (see below).
+# `statuses: write` records the docs-sync and merge-integrity verdicts on that
+# PR's head (see below).
 permissions:
   contents: write
   pull-requests: write
@@ -111,8 +112,8 @@ jobs:
           # No secret: the branch push needs only this job's `contents: write`,
           # and the PR needs the repository setting "Allow GitHub Actions to
           # create and approve pull requests". CI on a PR this token opens waits
-          # for a maintainer to approve it, so the docs-sync status `main`
-          # requires is recorded below instead.
+          # for a maintainer to approve it, so the docs-sync and merge-integrity
+          # statuses `main` requires are recorded below instead.
           GH_TOKEN: ${{ github.token }}
         run: |
           # A failed PR publication must not leak run-specific branches. The
@@ -148,7 +149,7 @@ jobs:
             "Producer exports were re-run and the bounded fixture was rebuilt." \
             "This candidate uses a unique branch; existing PR heads are unchanged." \
             "Review data/fixture.json, source identifiers, denominator deltas and collisions." \
-            "Opened with the built-in token: approve its CI runs to see them; docs-sync is recorded by the workflow." \
+            "Opened with the built-in token: approve its CI runs to see them; docs-sync and merge-integrity are recorded by the workflow." \
             "No certification or merge is implied.")"
           # Opening the PR precedes status posting. If GitHub refuses the PR, the
           # EXIT trap deletes the branch just pushed, so no in-review data changes.
@@ -161,6 +162,7 @@ jobs:
           unpublished_branch=""
 
           sha="$(git rev-parse HEAD)"
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           if python3 tools/check_docs_sync.py --base "$GITHUB_SHA" --head "$sha"; then
             state=success
           else
@@ -170,7 +172,19 @@ jobs:
             "repos/$GITHUB_REPOSITORY/statuses/$sha" \
             -f state="$state" -f context=docs-sync \
             -f description="docs-sync checked by federation-ingest.yml" \
-            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            -f target_url="$run_url"
+          # The same for merge-integrity.yml, which this token's push does not
+          # start either. The checkout is the commit just pushed.
+          if python3 tools/check_merge_integrity.py; then
+            state=success
+          else
+            state=failure
+          fi
+          gh api --silent -X POST \
+            "repos/$GITHUB_REPOSITORY/statuses/$sha" \
+            -f state="$state" -f context=merge-integrity \
+            -f description="merge-integrity checked by federation-ingest.yml" \
+            -f target_url="$run_url"
 
       - name: Note that the fixture was already current
         if: steps.drift.outputs.drift == 'false'
