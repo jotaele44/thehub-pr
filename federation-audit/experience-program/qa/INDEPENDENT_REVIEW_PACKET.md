@@ -46,6 +46,24 @@ a box that stops scrolling while focused keeps its role, name and tab stop after
 skywatcher-pr#445; the `Layout.jsx` toggle is tracked in skywatcher-pr#444. Item 3: review-bot findings on
 #520 are addressed in aguayluz-pr#521; re-check item 3 once it merges.
 
+**Item 1 accepted (2026-12-15):** thehub-pr#547 merged. At `main` `f490fae` the reviewer accepted item 1
+(`independent_review_20261215_item1c.json`); RC3 `independent_review` is PASS. Optional follow-ups: a press
+that ends without a click, where presses do not focus buttons, leaves the menu open with focus outside it;
+the press flag is not scoped to one pointer; the runtime check does not cover the phone sheet.
+
+**Item 2 re-reviewed (2026-12-15):** skywatcher-pr#445 merged. At `main` `89df3e3` the reviewer accepted
+item 2 with changes (`independent_review_20261215_item2c.json`): every earlier required change is met in
+Chromium, Firefox and WebKit, but the blur handler drops a focused box's tab stop when the window or tab loses
+focus, and Chromium moves focus to `<body>`. The change is in skywatcher-pr#446; re-check it with a real tab
+switch in Chromium (CDP `Emulation.setFocusEmulationEnabled(false)`, `Target.activateTarget`).
+
+**Item 3 re-reviewed (2026-12-15):** aguayluz-pr#520 and #521 merged. At `main` `b0b5692` the reviewer accepted
+item 3 with changes (`independent_review_20261215_item3b.json`): the guard, the radio group and the breadcrumbs
+hold in Chromium, Firefox and WebKit, but Recharts tick labels use an inline `#64748b` fill (3.75:1) the class
+guard cannot see, opacity on the untracked sector card takes its text to 3.31:1, and the EventDetailPage
+breadcrumb has no test. The changes are in aguayluz-pr#523; re-check `/analytics` tick contrast and the guard's
+literal-colour self-tests.
+
 Review each pull request at the head named below; if a
 head has moved, review the new head and say which one you reviewed.
 

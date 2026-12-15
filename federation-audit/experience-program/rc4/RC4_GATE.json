@@ -101,7 +101,7 @@
   "cross-engine/engine_matrix.json": "e143f994b264e9067b19a71a1f841a6e9a9989d1039fa5642c4d7bf568b39ec6",
   "cross-engine/commits.json": "5641ee58a720b7eacc3024b9eae0adc6e5135a4f240269589d23631b59f5b0f2",
   "cross-engine/routes.json": "0ebb124808e053c987aa990c5f88038d17f74d1cb46d7f82da3e87de8a166d32",
-  "qa/INDEPENDENT_REVIEW_PACKET.md": "cf40634a3517cc799311670d338cc7a0c9ae75b6ce063d3e01a4171999be286f",
+  "qa/INDEPENDENT_REVIEW_PACKET.md": "01eb6155e628660bd2d7d21b9e126957037befdf29b39a03368543fc3a22e359",
   "qa/macos_observations.json": "e5c05bb3abdab31641f9dea9eca17fccae0ad478697806e91c79120a0aea009b",
   "qa/MACOS_CHECKLIST.md": "752b218c589e18a870c5f6c8b78ca9132d7faf9086d0fd34993bcba262a2a9fb",
   "qa/manual/README.md": "6480eddd38e3dd0d63bfa2363c89bc6088638c20bd35086969d697edd34c223f",
@@ -121,10 +121,12 @@
   "qa/independent_review_20261209_item6.json": "7ee0528fe700a1755b37f45e5bd0a7b272ef3f0ce8af55743564c1e1040f53b8",
   "rc4/thehub_tabs_followup.json": "14429970a32035026e5da625bf49f8aaee701dd32b961d3798970eefa6b6706d",
   "qa/independent_review_20261215_item6b.json": "336a5ca9df005f908d8945b419d893d2adac3db95b42756125936d81c5a7d74f",
-  "qa/independent_review_20261215_item2b.json": "311fdb4398ab36e33eb6f7f1408e4e3333ba218925bba73530a5b5cf13dd37a4"
+  "qa/independent_review_20261215_item2b.json": "311fdb4398ab36e33eb6f7f1408e4e3333ba218925bba73530a5b5cf13dd37a4",
+  "qa/independent_review_20261215_item2c.json": "e8d1069f6df3ae05fef57c9e0ace63d53d87bb9f06e3c486c419988837d19743",
+  "qa/independent_review_20261215_item3b.json": "0d94961b3de400732e42b3b99d8e09ab11c44d790cfc3296f9e6bac72ed5525a"
  },
  "certification": "WITHHELD",
- "why_not_pass": "All eight applications are scanned in Chromium by the author and seven of them fixed. Pages and views were loaded or opened, not operated; no keyboard walk-through, screen reader or touch device was used; Firefox and WebKit were run against all eight applications; the engine-specific failures found in two were fixed and re-checked (cross_engine); surfaces that depend on live external data were seen only when that data happened to load; skywatcher-pr#375, aguayluz-pr#420, moneysweep-pr#719, ovnis-pr#204 and spiderweb-pr#473 are merged; centinelas-pr#198 and this pull request are not; the designated review (qa/independent_review_20261201.json) accepted two applications, accepted two with changes and rejected the Hub frontend over a tab bar defect; the fix (thehub-pr#495) and its follow-up (thehub-pr#503) were re-reviewed on 2026-12-15 and accepted with changes: the earlier findings are fixed, and two new minor ones remain; items 2 and 3 were changed (skywatcher-pr#441, aguayluz-pr#520, both merged), and item 2 was re-reviewed on 2026-12-15 and accepted with changes (one minor change in skywatcher-pr#445); item 3 awaits re-review.",
+ "why_not_pass": "All eight applications are scanned in Chromium by the author and seven of them fixed. Pages and views were loaded or opened, not operated; no keyboard walk-through, screen reader or touch device was used; Firefox and WebKit were run against all eight applications; the engine-specific failures found in two were fixed and re-checked (cross_engine); surfaces that depend on live external data were seen only when that data happened to load; skywatcher-pr#375, aguayluz-pr#420, moneysweep-pr#719, ovnis-pr#204 and spiderweb-pr#473 are merged; centinelas-pr#198 and this pull request are not; the designated review (qa/independent_review_20261201.json) accepted two applications, accepted two with changes and rejected the Hub frontend over a tab bar defect; the fix (thehub-pr#495) and its follow-up (thehub-pr#503) were re-reviewed on 2026-12-15 and accepted with changes: the earlier findings are fixed, and two new minor ones remain; items 2 and 3 were changed (skywatcher-pr#441, aguayluz-pr#520, both merged), and item 2 was re-reviewed twice on 2026-12-15 and accepted with changes both times (the blur change in skywatcher-pr#445 merged and holds; a new window-switch regression is fixed in skywatcher-pr#446, not merged); item 3 was re-reviewed on 2026-12-15 and accepted with changes (chart tick text below 4.5:1 outside the guard, a faded sector card, an untested breadcrumb; the changes are in aguayluz-pr#523, not merged).",
  "pilot": {
   "repository": "skywatcher-pr",
   "pull_request": "https://github.com/jotaele44/skywatcher-pr/pull/375",
@@ -514,7 +516,7 @@
       "what": "SideDrawer close button named 'Close <drawer title>' and its scroll box labelled; scrollRegion sets role and name only while the box scrolls, watches late children and focus-relevant attributes, and keeps focus on a focused box that stops scrolling. Answers the first two required_before_pass entries; the Layout.jsx toggle follow-up is filed as skywatcher-pr#444.",
       "verification": "author: vitest 240 passed; the 13 new or changed tests fail 6 on the old code; lint and build clean"
      },
-     "next_step": "Merge skywatcher-pr#445 (owner's decision), then have the reviewer re-check the blur finding. Stays OPEN until then.",
+     "next_step": "Merge skywatcher-pr#446 (owner's decision), then have the reviewer re-check the window-switch finding. Stays OPEN until then.",
      "history": [
       {
        "date": "2026-12-01",
@@ -527,6 +529,12 @@
        "verdict": "ACCEPT WITH CHANGES",
        "head": "skywatcher-pr@45c4478 (main, after skywatcher-pr#441 merged as c30bce9)",
        "evidence": "qa/independent_review_20261215_item2b.json"
+      },
+      {
+       "date": "2026-12-15",
+       "verdict": "ACCEPT WITH CHANGES",
+       "head": "skywatcher-pr@89df3e3 (main, after skywatcher-pr#445 merged)",
+       "evidence": "qa/independent_review_20261215_item2c.json"
       }
      ],
      "rereview": {
@@ -537,9 +545,21 @@
      },
      "followup_2": {
       "claim_class": "FACT",
-      "pull_request": "skywatcher-pr#445 (draft, not merged)",
+      "pull_request": "skywatcher-pr#445 (merged as 89df3e3)",
       "what": "scrollRegion re-measures on blur, so a box that no longer scrolls drops its role, name and focus-only tab stop once focus leaves; a resize observer's entries are no longer read as the focus flag. Tests for both, and the GUI backend contract rebound to the new commit.",
       "verification": "author: vitest 253/253, tsc within the 260 ceiling, lint and build clean, GUI parity PASS; Chromium probe: role, name and tabindex cleared after blur (kept on the old code). CI on 561e606: 28 checks successful."
+     },
+     "rereview_2": {
+      "claim_class": "FACT",
+      "evidence": "qa/independent_review_20261215_item2c.json",
+      "reviewer": "Claude review agent (one fresh agent with no prior session context); designated by the repository owner on 2026-12-01; not a human review",
+      "result": "All five earlier required changes met in Chromium, Firefox and WebKit (blur clears the focus-only state without a re-render; close-button name; named only while it scrolls; skywatcher-pr#444; drawer body stop). New minor regression: on a window or tab switch the blur listener drops a focused box's tab stop and Chromium moves focus to <body>. Minor: observers rebuilt per render. Nits: WebKit ResizeObserver loop error (pre-existing); /readiness listed under the map capability without a rationale; no dialog semantics on the drawer (pre-existing)."
+     },
+     "followup_3": {
+      "claim_class": "FACT",
+      "pull_request": "skywatcher-pr#446 (draft, not merged)",
+      "what": "scrollRegion's blur listener returns early while the box is still document.activeElement and the `blurred` override is removed, so a window or tab switch keeps focus, tabindex -1 and the name; unit and e2e steps for it; the capability rationale covers focus on window loss and why /readiness is the test route; the GUI backend contract rebound.",
+      "verification": "author: vitest 254/254, eslint clean, check_gui_parity PASS new=0; the new unit test and e2e step fail on the old code; real Chromium 153 tab switch on /readiness via CDP keeps focus and name away and back (main: <body>); contract audit PASS, residue 0; docs-sync 0."
      }
     },
     "3": {
@@ -552,12 +572,38 @@
       "what": "Contrast guard measures contrast from Tailwind 4's palette (all grey families, opacity, arbitrary values, ts/tsx; 17 bypass forms caught by a self-test); the Monitoring time range is a named radio group; breadcrumbs use three shades with the link in sky-300. Answers all three required_before_pass entries.",
       "verification": "author: vitest 407 passed, 3 failed in scripts/check-merge-integrity.test.mjs, which fail identically on origin/main; the new tests fail 4 on the old code; lint and build clean"
      },
-     "next_step": "Merge aguayluz-pr#521 (owner's decision), then have the reviewer re-check item 3 at the merged head.",
+     "next_step": "Merge aguayluz-pr#523 (owner's decision), then have the reviewer re-check the three new required changes. Stays OPEN until then.",
      "followup_2": {
       "claim_class": "FACT",
-      "pull_request": "aguayluz-pr#521 (draft, not merged)",
+      "pull_request": "aguayluz-pr#521 (merged as b0b5692)",
       "what": "Two review-bot findings on the merged #520: bracketed opacity fractions such as text-white/[0.9] were read as percentages (the guard now reads [0.9] as 0.9 and [90%] as 0.9, with self-tests for both bypass and pass forms); and a Playwright case for the Monitoring time range radio group (Home, End and arrow keys move aria-checked and focus, with wrap-around; one tab stop).",
       "verification": "author: the new tests fail on the old code; Playwright monitoring cases 8/8 in Chromium; GUI parity PASS; vitest 430 passed, 3 failed in scripts/check-merge-integrity.test.mjs, which fail identically on main; lint clean. CI: 37 successful, 1 skipped."
+     },
+     "history": [
+      {
+       "date": "2026-12-01",
+       "verdict": "ACCEPT WITH CHANGES",
+       "head": "aguayluz-pr@c60587e (PR head later 8f9f6c5)",
+       "evidence": "qa/independent_review_20261201.json"
+      },
+      {
+       "date": "2026-12-15",
+       "verdict": "ACCEPT WITH CHANGES",
+       "head": "aguayluz-pr@b0b5692 (main, after aguayluz-pr#520 and #521 merged)",
+       "evidence": "qa/independent_review_20261215_item3b.json"
+      }
+     ],
+     "rereview": {
+      "claim_class": "FACT",
+      "evidence": "qa/independent_review_20261215_item3b.json",
+      "reviewer": "Claude review agent (one fresh agent with no prior session context); designated by the repository owner on 2026-12-01; not a human review",
+      "result": "All three 2026-12-01 required changes met in Chromium, Firefox and WebKit (guard catches every named bypass and the reviewer's extra probes; named radio group with roving tabindex; three-shade breadcrumbs). New: Recharts tick text at 3.75:1 through inline fill literals the guard cannot see (major); opacity-60 on the untracked sector card at 3.31:1 (minor); EventDetailPage breadcrumb untested (minor); Tailwind 4 forms still outside the guard and scrollRegion observers rebuilt per render (minor). Correction: the 3 check-merge-integrity failures recorded as pre-existing do not occur on main after npm ci (6/6)."
+     },
+     "followup_3": {
+      "claim_class": "FACT",
+      "pull_request": "aguayluz-pr#523 (draft, not merged)",
+      "what": "Recharts tick fill and the DroughtMap export caption move from #64748b to #94a3b8; the untracked sector card is set apart by a dashed neutral frame instead of opacity-60; the guard also measures hex text colours in Recharts tick and label props, style={{ color }}, named *_STYLE objects and CSS color: declarations, with self-tests; breadcrumb test for EventDetailPage; untracked-card test for OverviewPage.",
+      "verification": "author, after npm ci: vitest 436/436, eslint clean, vite build OK, check_gui_parity PASS new=0, docs-sync 0; the guard fails on main's tick colours (3 pages, 3.08:1 on slate-800); the breadcrumb test fails on the pre-#520 page; the Overview test fails on main's card. The earlier check-merge-integrity failures came from a stale node_modules (vite 6.4.3 installed, 8.4.2 locked)."
      }
     },
     "4": {
@@ -632,7 +678,7 @@
      }
     }
    },
-   "next_step": "Item 1 (RC3): re-reviewed on 2026-12-15 (qa/independent_review_20261215_item1b.json) and accepted with changes; the Menu pointer change is in this pull request. Item 2: re-reviewed on 2026-12-15 (qa/independent_review_20261215_item2b.json) and accepted with changes; the blur change is in skywatcher-pr#445. Item 3: #520 merged; review-bot findings on it are addressed in aguayluz-pr#521, then the reviewer re-checks. Item 6: re-reviewed on 2026-12-15 at main 3222359 and accepted with changes (qa/independent_review_20261215_item6b.json); two minor changes remain before the reviewer re-checks. A human review is still recommended.",
+   "next_step": "Item 1 (RC3): accepted on 2026-12-15 at main f490fae (qa/independent_review_20261215_item1c.json). Item 2: re-reviewed on 2026-12-15 at main 89df3e3 after skywatcher-pr#445 (qa/independent_review_20261215_item2c.json) and accepted with changes; the blur change is confirmed, and a new window-switch regression is fixed in skywatcher-pr#446. Item 3: #520 and #521 merged; re-reviewed on 2026-12-15 at main b0b5692 (qa/independent_review_20261215_item3b.json) and accepted with changes; the three new required changes are in aguayluz-pr#523. Item 6: re-reviewed on 2026-12-15 at main 3222359 and accepted with changes (qa/independent_review_20261215_item6b.json); two minor changes remain before the reviewer re-checks. A human review is still recommended.",
    "evidence_rereview": "qa/independent_review_20261209_item6.json"
   },
   "screen_reader": {

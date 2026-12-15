@@ -1,0 +1,92 @@
+{
+ "schema": "federation.experience-program.independent-review/1",
+ "packet": "qa/INDEPENDENT_REVIEW_PACKET.md",
+ "reviewer": {
+  "name": "Claude review agent (one fresh agent with no prior session context)",
+  "designated_by": "repository owner (jotaele44), 2026-12-01; the same designation as qa/independent_review_20261201.json",
+  "relationship_to_work": "Not the author of the fixes; same model family as the authoring session. Given the code, the 2026-12-01 record for item 3 and the claims of aguayluz-pr#520 and #521 as claims to test, not the author's conclusions. Not a human review.",
+  "date": "2026-12-15",
+  "method": "Worktree at aguayluz-pr main b0b5692 after npm ci; vitest and eslint; bypass probes against the contrast guard beyond its self-test; tailwindcss 4.3.5 compile output compared with the guard's opacity parse; per-fix reverts against 70679f182 (main before #520); the #521 Playwright test in Chromium with a temporary config; a uvicorn backend and vite dev server on other ports driven by Playwright 1.63 in Chromium, Firefox and WebKit for the radio group, breadcrumbs and computed contrast. Servers stopped by PID; worktree removed."
+ },
+ "items": {
+  "3": {
+   "scope": "aguayluz-pr dashboard/ accessibility work from aguayluz-pr#420, as followed up by #520 (merged as 3349387) and #521 (merged as b0b5692): contrast guard, MonitoringCharts time range, AlertDetailPage and EventDetailPage breadcrumbs, the earlier minor findings",
+   "head": "aguayluz-pr@b0b5692 (main, after aguayluz-pr#521 merged); baseline 70679f182",
+   "engines": {
+    "playwright": "1.63 (probes); @playwright/test 1.66.0 (e2e)",
+    "chromium": "153.0.8010.12",
+    "firefox": "155.0",
+    "webkit": "26.6",
+    "tailwindcss": "4.3.5"
+   },
+   "verdict": "ACCEPT WITH CHANGES",
+   "tests": "vitest 433/433 (50 files); eslint clean; scripts/check-merge-integrity.test.mjs 6/6; the #521 radio-group e2e test passes in Chromium. Reverts: MonitoringCharts fails 3 of 4 unit tests and the e2e test; AlertDetailPage fails the breadcrumb test; EventDetailPage revert leaves the suite green (untested); restoring the one-divisor opacity parse fails the #521 self-test.",
+   "previous_required": {
+    "Tighten the contrast guard": "MET for Tailwind text- classes: every named bypass and the reviewer's extra probes (variants, important prefix and suffix, template literals, clsx and cn keys, @apply) are caught; #521's fraction parse matches Tailwind 4.3.5 output. Text coloured outside text- classes remains unguarded (new required item).",
+    "Name the range group or use radio semantics": "MET: radiogroup 'Time range', radios with aria-checked, roving tabindex, one tab stop, arrows, Home, End with wrap-around and Space, in Chromium, Firefox and WebKit; unit and e2e tests fail on revert.",
+    "Restore a distinct breadcrumb link shade": "MET in three engines: link sky-300 12.1:1, separator slate-400 7.66:1 aria-hidden, current slate-300 13.56:1 aria-current=page, inside nav 'Breadcrumb', underline on hover and focus. Only AlertDetailPage is tested.",
+    "Earlier minor: MonitoringCharts text tiers collapsed": "MET.",
+    "Earlier minor: scrollRegion inline ref rebuild, existingRef untested": "NOT MET (unchanged since c60587e)."
+   },
+   "findings": [
+    {
+     "severity": "major",
+     "where": "dashboard/src/pages/AnalyticsPage.jsx:79,91,103; SectorDetailPage.jsx:74-75; OverviewPage.jsx:247",
+     "what": "Recharts axis tick labels use inline fill '#64748b' (slate-500); the guard reads only Tailwind text- classes, so JS colour literals and CSS color: declarations are unguarded.",
+     "evidence": "/analytics: 15 tick labels in rgb(100,116,139) at 10px on rgb(15,23,42), 3.75:1, in Chromium, Firefox and WebKit."
+    },
+    {
+     "severity": "minor",
+     "where": "dashboard/src/pages/OverviewPage.jsx:215",
+     "what": "opacity-60 on the whole untracked sector card link takes its slate-400 text to 3.31:1; the card is an active link, so the inactive-component exemption does not apply.",
+     "evidence": "3.31:1 in all three engines."
+    },
+    {
+     "severity": "minor",
+     "where": "dashboard/src/lib/contrast-classes.test.js",
+     "what": "Tailwind 4 forms still not flagged: text-(--dim), text-[gray], opacity via a variable, runtime-built class names, and theme tokens such as text-muted-foreground (4.42:1 on slate-800). None of the first four appear in src today; the token is borderline.",
+     "evidence": "Probe results and tailwindcss 4.3.5 compile output."
+    },
+    {
+     "severity": "minor",
+     "where": "dashboard/src/pages/EventDetailPage.jsx",
+     "what": "The EventDetailPage breadcrumb fix has no test.",
+     "evidence": "Reverting EventDetailPage.jsx alone leaves vitest 433/433."
+    },
+    {
+     "severity": "minor",
+     "where": "dashboard/src/lib/scrollRegion.js",
+     "what": "Observers rebuilt on every render on virtualised lists; existingRef untested (earlier minor, carried over).",
+     "evidence": "Unchanged since c60587e21."
+    },
+    {
+     "severity": "minor (record)",
+     "where": "followup verification of aguayluz-pr#520 and #521",
+     "what": "The author's claim of 3 pre-existing failures in scripts/check-merge-integrity.test.mjs on main is not reproduced: 6/6 pass at b0b5692 after npm ci, and the scripts and locked versions are identical at 70679f182.",
+     "evidence": "vitest scripts/: 6 passed; empty diff for dashboard/scripts; identical lockfile versions."
+    },
+    {
+     "severity": "nit",
+     "where": "dashboard/src/lib/contrast-classes.test.js",
+     "what": "Decimal opacity /37.5 is read as /37; the guard blends in sRGB rather than oklab. Neither changes a current result.",
+     "evidence": "Probe output."
+    }
+   ],
+   "required_before_pass": [
+    "Change the Recharts tick fill '#64748b' to a passing colour (e.g. '#94a3b8') at AnalyticsPage.jsx:79,91,103, SectorDetailPage.jsx:74-75 and OverviewPage.jsx:247, and extend the guard to measure hex literals given to fill, color and stroke props and style objects (or route axis colours through one checked constant).",
+    "Stop dimming the untracked sector card's text below 4.5:1 (OverviewPage.jsx:215, opacity-60).",
+    "Add a breadcrumb test for EventDetailPage matching the AlertDetailPage one."
+   ],
+   "not_checked": [
+    "Tick contrast on OverviewPage and SectorDetailPage in a browser (same literal as /analytics)",
+    "Screen-reader output (accessibility tree and ARIA snapshots only)",
+    "The full gui-parity Playwright suite; the #521 test only in Chromium",
+    "check-merge-integrity run at 70679f182 itself (inferred from identical files and lockfile)",
+    "docs-sync on #520 and #521",
+    "Forced colours, high contrast and a light theme (dashboard is dark-only)",
+    "Coloured (non-grey) text across the app beyond spot values"
+   ]
+  }
+ },
+ "summary": "Item 3 accepted with changes at aguayluz-pr b0b5692: the three 2026-12-01 required changes are met in three engines; chart tick text at 3.75:1 outside the guard's reach, a faded untracked sector card at 3.31:1 and a missing EventDetailPage breadcrumb test must be fixed before pass."
+}
