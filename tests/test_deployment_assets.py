@@ -127,9 +127,11 @@ def test_ingest_preserves_review_heads_and_cleans_failed_publication():
     assert 'unpublished_branch=""' in workflow
 
 
-def test_ingest_records_docs_sync_on_its_pr_head():
-    """main requires docs-sync, and a PR the built-in token opens runs no CI."""
+def test_ingest_records_required_statuses_on_its_pr_head():
+    """main requires docs-sync and merge-integrity; a PR the built-in token opens runs no CI."""
     workflow = _ingest_workflow()
     assert "statuses: write" in workflow
     assert "tools/check_docs_sync.py" in workflow
     assert "-f context=docs-sync" in workflow
+    assert "tools/check_merge_integrity.py" in workflow
+    assert "-f context=merge-integrity" in workflow

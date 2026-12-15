@@ -313,6 +313,29 @@ waive it), then mark `docs-sync` as a required status check for `main`
 (`tools/require_docs_sync.py --apply`, run by a repository administrator). Repository settings
 are outside what a template can set, so until that last step the gate is `PROVISIONAL`.
 
+## Merge integrity
+
+`baseline/check_merge_integrity.py` fails on what a conflict resolution that keeps both
+sides leaves behind: a `.json` file that no longer parses, a key repeated in one object (valid
+JSON, but a parser keeps only the last value), a `.jsonl` line with either problem, and a
+leftover conflict marker in any tracked text file. Standard library only. A zero-byte file is
+skipped, since such a merge only adds lines; the hub keeps a zero-byte capture whose hash is
+pinned as evidence. `baseline/merge-integrity.yml` runs it on every branch push as well as on
+pull requests, so the damage shows on the branch that made it.
+
+The checker goes to every repository: aguayluz-pr, centinelas-pr, moneysweep-pr, ovnis-pr,
+skywatcher-pr, spiderweb-pr and thehub-pr, and each `main` passes it. aguayluz-pr keeps its
+own `merge-integrity.yml`, which adds a `javascript` job over its dashboard.
+
+A workflow that pushes with the built-in token starts no workflow run, so it records the
+verdict itself as a `merge-integrity` commit status, next to the `docs-sync` one:
+`federation-ingest.yml` in the hub, and centinelas-pr's push script for its scheduled data
+commits. aguayluz-pr's scheduled jobs push with a deploy key its ruleset lets bypass required
+checks, so they need no status. moneysweep-pr's jobs write only to their own branches,
+never to `main`, so they need none either.
+Like docs-sync, the gate blocks a merge only once `merge-integrity` is a required status check
+in the repository's ruleset, which a repository administrator sets.
+
 ## GUI rules (gui/)
 
 `gui/` holds the federation GUI rule as rendered files

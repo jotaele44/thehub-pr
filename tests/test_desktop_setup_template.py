@@ -167,6 +167,75 @@ def test_no_preferences_file_is_silent(tmp_path, monkeypatch):
     assert setup.load_preferences(warn=pytest.fail) == {}
 
 
+# ── Places on disk ───────────────────────────────────────────────────────────
+
+
+def test_env_dir_takes_only_a_non_empty_absolute_path(monkeypatch, tmp_path):
+    monkeypatch.setenv("PRII_TEST_DIR", str(tmp_path / "a" / ".." / "b"))
+    assert setup._env_dir("PRII_TEST_DIR") == tmp_path / "b"
+    for value in ("", "   ", "relative/dir", os.path.join(".", "dir"), "~/dir"):
+        monkeypatch.setenv("PRII_TEST_DIR", value)
+        assert setup._env_dir("PRII_TEST_DIR") is None, value
+    monkeypatch.delenv("PRII_TEST_DIR")
+    assert setup._env_dir("PRII_TEST_DIR") is None
+
+
+def test_env_dir_expands_a_home_prefix_only_when_asked(monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    monkeypatch.setenv("PRII_TEST_DIR", "~/logs")
+    assert setup._env_dir("PRII_TEST_DIR", expand_user=True) == tmp_path / "logs"
+    assert setup._env_dir("PRII_TEST_DIR") is None
+
+
+def test_log_dir_honours_an_absolute_override_and_ignores_a_relative_one(monkeypatch, tmp_path):
+    monkeypatch.setenv("PRII_LOG_DIR", str(tmp_path / "logs"))
+    assert setup.log_dir() == tmp_path / "logs"
+    assert (tmp_path / "logs").is_dir()
+    home = tmp_path / "home"
+    cwd = tmp_path / "cwd"
+    cwd.mkdir()
+    monkeypatch.chdir(cwd)
+    for var in ("HOME", "USERPROFILE"):
+        monkeypatch.setenv(var, str(home))
+    for var in ("XDG_STATE_HOME", "LOCALAPPDATA"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setenv("PRII_LOG_DIR", "logs")
+    assert home in setup.log_dir().parents  # the per-platform default
+    assert list(cwd.iterdir()) == []
+
+
+@pytest.mark.skipif(
+    os.name == "nt" or sys.platform == "darwin", reason="the XDG (Linux) locations"
+)
+def test_relative_xdg_values_fall_back_to_the_home_defaults(monkeypatch, tmp_path):
+    # The XDG Base Directory spec: a relative XDG_* value is invalid and ignored.
+    home = tmp_path / "home"
+    cwd = tmp_path / "cwd"
+    cwd.mkdir()
+    monkeypatch.chdir(cwd)
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.delenv("PRII_LOG_DIR", raising=False)
+    monkeypatch.setenv("XDG_STATE_HOME", "state")
+    monkeypatch.setenv("XDG_CONFIG_HOME", "config")
+    key = setup.APP_KEY
+    assert setup.log_dir() == home / ".local" / "state" / "prii" / key
+    assert setup.prefs_path() == home / ".config" / "prii" / key / "launcher.json"
+    assert list(cwd.iterdir()) == []
+
+
+@pytest.mark.skipif(
+    os.name == "nt" or sys.platform == "darwin", reason="the XDG (Linux) locations"
+)
+def test_absolute_xdg_values_are_used(monkeypatch, tmp_path):
+    monkeypatch.delenv("PRII_LOG_DIR", raising=False)
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    key = setup.APP_KEY
+    assert setup.log_dir() == tmp_path / "state" / "prii" / key
+    assert setup.prefs_path() == tmp_path / "config" / "prii" / key / "launcher.json"
+
+
 # ── Knowing when setup is needed ─────────────────────────────────────────────
 
 
