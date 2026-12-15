@@ -33,6 +33,20 @@ export function FederationDialog({
   const openRef = useRef(open)
   openRef.current = open
 
+  // Removed from the page while open, the dialog fires no close event and
+  // focus would be left on <body>: put it back on the opener instead, unless
+  // something else has taken it by then.
+  useEffect(() => () => {
+    // Read, not cleared: under StrictMode this cleanup also runs between
+    // two mounts of a dialog that stays open, and its close needs the opener.
+    const opener = openerRef.current
+    if (!opener) return
+    setTimeout(() => {
+      const active = document.activeElement
+      if ((!active || active === document.body) && opener.isConnected) opener.focus?.()
+    }, 0)
+  }, [])
+
   useEffect(() => {
     const dialog = dialogRef.current
     if (!dialog) return

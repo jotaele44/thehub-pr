@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 from .classifier import classify_trace
+from .client_helpers import client_helper_routes, synthesized_fetches
 from .models import Evidence, Trace
 from .resolver import ResolutionIndex, ResolvedRoute, build_resolution_index, network_intents
 from .scanner import (
@@ -416,6 +417,9 @@ def _expand_local_calls(
     index: ResolutionIndex,
 ) -> str:
     resolved = [body]
+    # (file, file source, text) for every body gathered, so client-helper calls in
+    # any of them can be followed from the file they were written in.
+    contexts = [(source_rel, source, body)]
     pending = [(source_rel, source, body, line)]
     visited: set[tuple[str, str, str]] = set()
     ignored = {
@@ -441,6 +445,7 @@ def _expand_local_calls(
                 helper = _mutation_callback_body(current_source, name, current_line)
                 if helper is not None:
                     resolved.append(helper)
+                    contexts.append((current_rel, current_source, helper))
                     next_pending.append((current_rel, current_source, helper, current_line))
             for call in FUNCTION_CALL.finditer(expression):
                 name = call.group(1)
@@ -455,6 +460,7 @@ def _expand_local_calls(
                         current_source, name, argument, helper
                     )
                     resolved.append(helper)
+                    contexts.append((current_rel, current_source, helper))
                     next_pending.append((current_rel, current_source, helper, current_line))
                     continue
                 target = index.resolve_symbol(current_rel, name)
@@ -470,6 +476,7 @@ def _expand_local_calls(
                     if hook_callback is not None:
                         hook_source_rel, hook_source, callback_body, hook_line = hook_callback
                         resolved.append(callback_body)
+                        contexts.append((hook_source_rel, hook_source, callback_body))
                         next_pending.append(
                             (
                                 hook_source_rel,
@@ -485,6 +492,7 @@ def _expand_local_calls(
                     if mutation_hook is not None:
                         hook_source_rel, hook_source, mutation_body, hook_line = mutation_hook
                         resolved.append(mutation_body)
+                        contexts.append((hook_source_rel, hook_source, mutation_body))
                         next_pending.append(
                             (hook_source_rel, hook_source, mutation_body, hook_line)
                         )
@@ -495,6 +503,7 @@ def _expand_local_calls(
                     if query_hook is not None:
                         hook_source_rel, hook_source, query_body, hook_line = query_hook
                         resolved.append(query_body)
+                        contexts.append((hook_source_rel, hook_source, query_body))
                         next_pending.append(
                             (hook_source_rel, hook_source, query_body, hook_line)
                         )
@@ -511,6 +520,7 @@ def _expand_local_calls(
                     if context_method is not None:
                         method_source_rel, method_source, method_body, method_line = context_method
                         resolved.append(method_body)
+                        contexts.append((method_source_rel, method_source, method_body))
                         next_pending.append(
                             (method_source_rel, method_source, method_body, method_line)
                         )
@@ -525,11 +535,20 @@ def _expand_local_calls(
                         target_source, target.name, argument, helper
                     )
                     resolved.append(helper)
+                    contexts.append((target.source, target_source, helper))
                     next_pending.append((target.source, target_source, helper, target.line))
         pending = next_pending
         if not pending:
             break
-    return "\n".join(resolved)
+    expanded = "\n".join(resolved)
+    if network_intents(expanded):
+        return expanded
+    # No direct request: follow wrapper and client-object calls (client_helpers).
+    # Each route it reports is rendered as a literal fetch of that exact route.
+    helper_routes = client_helper_routes(contexts, repo_root, index)
+    if helper_routes:
+        expanded += "\n" + synthesized_fetches(helper_routes)
+    return expanded
 
 
 def _component_props(source: str, component: str) -> str | None:
@@ -1679,6 +1698,66 @@ def _client_storage_target(
     return storage_key, digest
 
 
+def _link_click_navigation(
+    tag: str,
+    attributes: str,
+    body: str,
+    handler_found: bool,
+    frontend_routes: set[str],
+) -> str | None:
+    """Route a link still navigates to after its click handler runs.
+
+    ``<Link to="/" onClick={permitHomeEntry}>`` runs the handler and then follows
+    ``to``. That holds only for a static, declared route, and only when the handler
+    (which must have been read) does not cancel the default action.
+    """
+    if not handler_found or tag.lower() not in {"a", "link", "navlink"}:
+        return None
+    navigation = jsx_navigation_attribute(attributes)
+    if navigation is None:
+        return None
+    target_path, dynamic = navigation
+    if dynamic or target_path not in frontend_routes or "preventDefault" in body:
+        return None
+    return target_path
+
+
+def _link_click_trace(
+    trace: Trace,
+    index: ResolutionIndex,
+    surface: str,
+    source_rel: str,
+    link_target: str | None,
+    evidence: list[str],
+) -> Trace:
+    """Promote a link whose click handler leaves its navigation in place."""
+    if link_target is None:
+        return trace
+    receipt = index.receipt(
+        "gui-navigation",
+        surface,
+        link_target,
+        [*evidence, f"frontend-route:{link_target}"],
+    )
+    for stale in ("target_missing", "contract_mismatch"):
+        trace.observations.pop(stale, None)
+    trace.observations.update(
+        {
+            "handler_bound": True,
+            "handler_resolved": True,
+            "intent_observed": True,
+            "boundary_reached": True,
+            "contract_matched": True,
+            "target_resolution_evidence": True,
+            "resolved_target": link_target,
+            "resolved_target_source": source_rel,
+            "resolver_receipt_digest": receipt["digest"],
+        }
+    )
+    trace.evidence.append(Evidence("T1", "resolver-receipt", str(receipt["digest"])))
+    return classify_trace(trace)
+
+
 def _frontend_routes(repo_root: Path) -> set[str]:
     routes: set[str] = set()
     ignored = {".git", "node_modules", "dist", "build", ".venv", "venv", "tests"}
@@ -1926,6 +2005,9 @@ def _promote_gui_trace(
         body = event_expr
         evidence.append("inline-event-expression")
 
+    # A handler we could read (or an inline expression) lets us check below that a
+    # link's click handler does not cancel the navigation.
+    handler_found = body is not None or handler_name is None
     body = body or event_expr
     body = _expand_local_calls(
         repo_root, handler_source, handler_body_source, body, handler_body_line, index
@@ -2322,7 +2404,14 @@ def _promote_gui_trace(
             and len(re.findall(rf"\b{re.escape(state)}\b", source)) > 1
         }
         if not state_pairs:
-            return trace
+            return _link_click_trace(
+                trace,
+                index,
+                f"{source_rel}:{line}",
+                source_rel,
+                _link_click_navigation(tag, attributes, body, handler_found, frontend_routes),
+                [*evidence, f"link-click-handler:{event_expr}"],
+            )
         state_names = sorted(state_pairs.values())
         resolved_state = (
             state_names[0]

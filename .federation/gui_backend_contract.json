@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/thehub-pr",
-  "source_commit": "e4128e0e5198cebe361d70619b8795a9c5d22225",
+  "source_commit": "770576ad33722a98b690ddfb3ad9b8be062e69a4",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -647,11 +647,11 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/pages/ResearchAssistant.jsx:210:unlabeled-control",
+      "pattern": "server/frontend/src/pages/ResearchAssistant.jsx:213:unlabeled-control",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/pages/ResearchAssistant.jsx:210"
+        "server/frontend/src/pages/ResearchAssistant.jsx:213"
       ]
     },
     {
@@ -967,51 +967,51 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/MessageBubble.jsx:25:setOpen((o) => !o)} className= >",
+      "pattern": "server/frontend/src/components/research/MessageBubble.jsx:27:setOpen((o) => !o)} className= >",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/research/MessageBubble.jsx:25"
+        "server/frontend/src/components/research/MessageBubble.jsx:27"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/MemoryPanel.jsx:25:unlabeled-control",
+      "pattern": "server/frontend/src/components/research/MemoryPanel.jsx:27:unlabeled-control",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/research/MemoryPanel.jsx:25"
+        "server/frontend/src/components/research/MemoryPanel.jsx:27"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/MemoryPanel.jsx:36:unlabeled-control",
+      "pattern": "server/frontend/src/components/research/MemoryPanel.jsx:38:unlabeled-control",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/research/MemoryPanel.jsx:36"
+        "server/frontend/src/components/research/MemoryPanel.jsx:38"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/ModuleChat.jsx:145:setShowMemory((s) => !s)} className= > Memory",
+      "pattern": "server/frontend/src/components/research/ModuleChat.jsx:171:setShowMemory((s) => !s)} className= > Memory",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/research/ModuleChat.jsx:145"
+        "server/frontend/src/components/research/ModuleChat.jsx:171"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/ModuleChat.jsx:155:Clear",
+      "pattern": "server/frontend/src/components/research/ModuleChat.jsx:181:Clear",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/research/ModuleChat.jsx:155"
+        "server/frontend/src/components/research/ModuleChat.jsx:181"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/ModuleChat.jsx:213:unlabeled-control",
+      "pattern": "server/frontend/src/components/research/ModuleChat.jsx:245:unlabeled-control",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/research/ModuleChat.jsx:213"
+        "server/frontend/src/components/research/ModuleChat.jsx:245"
       ]
     },
     {
@@ -1023,35 +1023,35 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/OperatorChat.jsx:90:New session",
+      "pattern": "server/frontend/src/components/research/OperatorChat.jsx:148:New session",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/research/OperatorChat.jsx:90"
+        "server/frontend/src/components/research/OperatorChat.jsx:148"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/OperatorChat.jsx:117:setFiles((arr) => arr.filter((_, idx) => idx !== i))}>",
+      "pattern": "server/frontend/src/components/research/OperatorChat.jsx:180:setFiles((arr) => arr.filter((_, idx) => idx !== i))}>",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/research/OperatorChat.jsx:117"
+        "server/frontend/src/components/research/OperatorChat.jsx:180"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/OperatorChat.jsx:127:fileInputRef.current?.click()} disabled= title=\"Attach files for the operator to read\" >",
+      "pattern": "server/frontend/src/components/research/OperatorChat.jsx:190:fileInputRef.current?.click()} disabled= title=\"Attach files for the operator to read\" >",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/research/OperatorChat.jsx:127"
+        "server/frontend/src/components/research/OperatorChat.jsx:190"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/OperatorChat.jsx:144:unlabeled-control",
+      "pattern": "server/frontend/src/components/research/OperatorChat.jsx:209:unlabeled-control",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/research/OperatorChat.jsx:144"
+        "server/frontend/src/components/research/OperatorChat.jsx:209"
       ]
     },
     {
@@ -1583,35 +1583,35 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/MessageBubble\\.jsx:25:setOpen\\(\\(o\\)\\ =>\\ !o\\)\\}\\ className=\\ >",
+      "pattern": "server/frontend/src/components/research/MessageBubble\\.jsx:27:setOpen\\(\\(o\\)\\ =>\\ !o\\)\\}\\ className=\\ >",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
       "evidence": [
-        "server/frontend/src/components/research/MessageBubble.jsx:25"
+        "server/frontend/src/components/research/MessageBubble.jsx:27"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/ModuleChat\\.jsx:145:setShowMemory\\(\\(s\\)\\ =>\\ !s\\)\\}\\ className=\\ >\\ Memory",
+      "pattern": "server/frontend/src/components/research/ModuleChat\\.jsx:171:setShowMemory\\(\\(s\\)\\ =>\\ !s\\)\\}\\ className=\\ >\\ Memory",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
       "evidence": [
-        "server/frontend/src/components/research/ModuleChat.jsx:145"
+        "server/frontend/src/components/research/ModuleChat.jsx:171"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/OperatorChat\\.jsx:117:setFiles\\(\\(arr\\)\\ =>\\ arr\\.filter\\(\\(_,\\ idx\\)\\ =>\\ idx\\ !==\\ i\\)\\)\\}>",
+      "pattern": "server/frontend/src/components/research/OperatorChat\\.jsx:180:setFiles\\(\\(arr\\)\\ =>\\ arr\\.filter\\(\\(_,\\ idx\\)\\ =>\\ idx\\ !==\\ i\\)\\)\\}>",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
       "evidence": [
-        "server/frontend/src/components/research/OperatorChat.jsx:117"
+        "server/frontend/src/components/research/OperatorChat.jsx:180"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/OperatorChat\\.jsx:127:fileInputRef\\.current\\?\\.click\\(\\)\\}\\ disabled=\\ title=\"Attach\\ files\\ for\\ the\\ operator\\ to\\ read\"\\ >",
+      "pattern": "server/frontend/src/components/research/OperatorChat\\.jsx:190:fileInputRef\\.current\\?\\.click\\(\\)\\}\\ disabled=\\ title=\"Attach\\ files\\ for\\ the\\ operator\\ to\\ read\"\\ >",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Intentional local UI control with no distinct backend endpoint; state is handled by the component.",
       "evidence": [
-        "server/frontend/src/components/research/OperatorChat.jsx:127"
+        "server/frontend/src/components/research/OperatorChat.jsx:190"
       ]
     },
     {
@@ -1854,20 +1854,20 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/OvnisResearchTabs\\.jsx:[0-9]+:Open report",
+      "pattern": "server/frontend/src/components/research/OvnisResearchTabs\\.jsx:(?:[0-9]+:Open report|45:unlabeled-control)",
       "classification": "INTERNAL_NAVIGATION",
       "rationale": "The report link navigates to the tested case-reconstruction route using the producer case identifier.",
       "evidence": [
-        "server/frontend/src/components/research/OvnisResearchTabs.jsx:41",
+        "server/frontend/src/components/research/OvnisResearchTabs.jsx:45",
         "server/frontend/src/pages/CaseReconstruction.test.jsx:103"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/research/OvnisResearchTabs\\.jsx:[0-9]+:Primary source",
+      "pattern": "server/frontend/src/components/research/OvnisResearchTabs\\.jsx:(?:[0-9]+:Primary source|72:unlabeled-control)",
       "classification": "EXTERNAL_NAVIGATION",
       "rationale": "The anchor is emitted only for an explicit HTTP source URL and opens that cited external source.",
       "evidence": [
-        "server/frontend/src/components/research/OvnisResearchTabs.jsx:66",
+        "server/frontend/src/components/research/OvnisResearchTabs.jsx:72",
         "server/frontend/src/pages/CaseReconstruction.test.jsx:123"
       ]
     },
