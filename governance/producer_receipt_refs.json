@@ -31,11 +31,11 @@
   "capability_receipts": {
     "jp-flood-certification": {
       "repo": "jotaele44/spiderweb-pr",
-      "sha": "6b29f52fcc721fc178bc2c05abeacb974534118f",
-      "path": "receipts/run-35688020606.json",
+      "sha": "92574343a5ab11eab3c9f3dbe41317f06ad60ff2",
+      "path": "receipts/run-49098021018.json",
       "schema_version": "spiderweb.jp-flood-live-receipt/v1",
-      "source_main_sha": "fcc340585c851b9bb568a38098c2c9585c83c7f3",
-      "workflow_run_id": 35688020606,
+      "source_main_sha": "5af313a6dec302b2c0af22b53e7b4bea02228cf7",
+      "workflow_run_id": 49098021018,
       "transition_status": "PASS",
       "transition_listed_count": 77,
       "transition_count": 0,
