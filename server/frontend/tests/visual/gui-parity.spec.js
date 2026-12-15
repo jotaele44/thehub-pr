@@ -1509,6 +1509,18 @@ test.describe('sky workspace', () => {
     expect(requests.filter((r) => /tracks\.csv|12:0[12]:/.test(decodeURIComponent(r.url)))).toEqual([]);
   });
 
+  test('empties the tracks file input on Clear, so it does not go on showing a file the form has dropped', async ({ page }) => {
+    test.setTimeout(120000);
+    const { panel } = await openScrubResult(page);
+    const input = panel.getByLabel('Tracks file');
+    await expect(panel.locator('[data-exclusion-file]')).toContainText('tracks.csv');
+    expect(await input.evaluate((el) => el.files.length)).toBe(1);
+    await panel.getByRole('button', { name: 'Clear everything' }).click();
+    await expect(panel.locator('[data-exclusion-file]')).toHaveCount(0);
+    // the control itself holds no file either, so the same file can be picked again (a browser sends no change for an unchanged choice)
+    expect(await input.evaluate((el) => ({ files: el.files.length, value: el.value }))).toEqual({ files: 0, value: '' });
+  });
+
   test('offers no Play to someone whose device asks for less motion, and the slider still moves the chart', async ({ page }) => {
     test.setTimeout(120000);
     const { panel } = await openScrubResult(page, { reducedMotion: true });
