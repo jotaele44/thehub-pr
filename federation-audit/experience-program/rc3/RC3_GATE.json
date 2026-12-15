@@ -2,7 +2,7 @@
  "schema": "federation.experience-program.gate/1",
  "gate": "RC3",
  "state": "PROVISIONAL",
- "why_not_pass": "The shared design-system changes are implemented and tested by their author only. No application has adopted them, Firefox and WebKit pass on the fixture pages in CI and were run against the applications in cross-engine/, where the map failures found in two applications have since been fixed and re-checked, nothing was used with a screen reader or on a touch device, and the designated review (qa/independent_review_20261201.json) accepted RC3 only with changes; those changes merged (thehub-pr#538) and the re-review (qa/independent_review_20261215_item1b.json) again accepted with changes: the menu's new focusout close breaks mouse use where buttons do not take focus on click. The change for that (rc3/design_menu_pointer_fix.json) is in this pull request, not yet merged or re-checked.",
+ "why_not_pass": "The shared design-system changes are implemented and tested by their author only. No application has adopted them, Firefox and WebKit pass on the fixture pages in CI and were run against the applications in cross-engine/, where the map failures found in two applications have since been fixed and re-checked, nothing was used with a screen reader or on a touch device,. The designated review of RC3 (item 1) passed on 2026-12-15 at main f490fae after two rounds of changes (qa/independent_review_20261215_item1c.json), by a Claude review agent the owner designated, not a person.",
  "scope": "Shared design system only (thehub-pr/federation-design). No application code was changed.",
  "premise_correction": {
   "claim_class": "COMPUTED",
@@ -104,11 +104,11 @@
    "note": "RC4 to RC7. Five applications pin releases 0.3.0 to 0.4.1; two do not depend on the package."
   },
   "independent_review": {
-   "state": "OPEN",
+   "state": "PASS",
    "reviewer": "Claude review agents (three fresh agents with no prior session context); designated by the repository owner on 2026-12-01; not a human review",
-   "evidence": "qa/independent_review_20261201.json",
-   "verdict": "ACCEPT WITH CHANGES",
-   "next_step": "Merge this pull request (the owner's decision), then have the reviewer re-check the Menu pointer finding at the merged head. Item 1 stays OPEN until then.",
+   "evidence": "qa/independent_review_20261215_item1c.json",
+   "verdict": "ACCEPT",
+   "next_step": "None required for this check. Optional follow-ups from qa/independent_review_20261215_item1c.json: close the menu after a press that ends without a click when focus is outside it, scope the press flag to one pointer, and extend the runtime check to the phone sheet. A human review is still recommended.",
    "followup": {
     "claim_class": "FACT",
     "pull_request": "thehub-pr#538 (merged as b6b1bd1)",
@@ -132,6 +132,12 @@
      "verdict": "ACCEPT WITH CHANGES",
      "head": "thehub-pr@7a9caaa (main, after thehub-pr#538 merged as b6b1bd1)",
      "evidence": "qa/independent_review_20261215_item1b.json"
+    },
+    {
+     "date": "2026-12-15",
+     "verdict": "ACCEPT",
+     "head": "thehub-pr@f490fae (main, after thehub-pr#547)",
+     "evidence": "qa/independent_review_20261215_item1c.json"
     }
    ],
    "rereview": {
@@ -142,7 +148,7 @@
    },
    "followup_2": {
     "claim_class": "FACT",
-    "pull_request": "this pull request (draft, not merged)",
+    "pull_request": "thehub-pr#547 (merged as f490fae)",
     "what": "Menu.jsx ignores a focusout while a pointer press that started inside the menu root is in progress (released on pointerup or pointercancel); the pointerdown-outside handler still closes on presses elsewhere. New runtime check menu_works_when_press_does_not_focus in fixture-lab/tests/runtime-matrix.mjs, plus a contract test."
    },
    "followup_2_verification": {
@@ -150,6 +156,12 @@
     "evidence": "rc3/design_menu_pointer_fix.json",
     "by": "the author, not the reviewer",
     "result": "Full fixture matrix in Chromium 157, Firefox 155 and WebKit 26.6: 0 failures (576 baseline, 108 shell, 18 controls, 84 controls-axe, 18 overlay, 42 overlay-axe, 114 reduced-motion cells). The new check passes all 12 desktop cells and fails all 12 with the guard removed; in Firefox with accessibility.mouse_focuses_formcontrol=0 Unpin reaches the host and a second press closes the menu, and neither does without the guard."
+   },
+   "rereview_2": {
+    "claim_class": "FACT",
+    "evidence": "qa/independent_review_20261215_item1c.json",
+    "reviewer": "Claude review agent (one fresh agent with no prior session context); designated by the repository owner on 2026-12-01; not a human review",
+    "result": "ACCEPT at main f490fae. The pointer-press guard meets the remaining required_before_pass entry: menu_works_when_press_does_not_focus passes 12/12 desktop cells in Chromium 157, Firefox 155 and WebKit 26.6 and fails 12/12 with the guard alone reverted; in real Firefox with mouse_focuses_formcontrol=0 the menu opens, closes and Unpin reaches the host. All earlier required changes still hold. Not required before pass: one minor (a press that ends without a click, where presses do not focus buttons, leaves the menu open with focus outside it) and nits."
    }
   },
   "hub_frontend_unit_tests": {
@@ -180,7 +192,7 @@
   "rc3/runtime_element_detail.json": "9d83a06f4540e4ece31ad53672ad540572444d57977689df133cbcb4df512140",
   "rc3/chromium_matrix_receipt.json": "960db722016b0c716162a8f84ae59241ed86065e318ae99f5c5c6131b15ec749",
   "cross-engine/engine_matrix.json": "e143f994b264e9067b19a71a1f841a6e9a9989d1039fa5642c4d7bf568b39ec6",
-  "qa/INDEPENDENT_REVIEW_PACKET.md": "cf40634a3517cc799311670d338cc7a0c9ae75b6ce063d3e01a4171999be286f",
+  "qa/INDEPENDENT_REVIEW_PACKET.md": "01eb6155e628660bd2d7d21b9e126957037befdf29b39a03368543fc3a22e359",
   "qa/manual/design-system-controls.md": "c82da0577998a2be1ceaa58a85729f236ba2c9f8c42b77607214e95f2e853839",
   "qa/macos_observations.json": "e5c05bb3abdab31641f9dea9eca17fccae0ad478697806e91c79120a0aea009b",
   "qa/MACOS_CHECKLIST.md": "752b218c589e18a870c5f6c8b78ca9132d7faf9086d0fd34993bcba262a2a9fb",
@@ -188,7 +200,8 @@
   "qa/independent_review_20261201.json": "2cfb99b9ae73224363b7ae96e28fa0f770d7dfd77f9f7ec5b07202491a5faabe",
   "rc3/design_controls_followup.json": "df1572b9ecb8af44fddea891cfe2d4a7b13a8c658380c426459513034b5ce1be",
   "qa/independent_review_20261215_item1b.json": "e699efa3aa9238accafeaac37e1decfa8342ae46382d64e80d75ac36fc86c43e",
-  "rc3/design_menu_pointer_fix.json": "384c3e7e24ae64c7d572adeabdfb9f8f52628740704f11972a57fd65067e5609"
+  "rc3/design_menu_pointer_fix.json": "384c3e7e24ae64c7d572adeabdfb9f8f52628740704f11972a57fd65067e5609",
+  "qa/independent_review_20261215_item1c.json": "1220f407f25226fdc21ffb6ad0e273021ad21010f35625f3f6061406485d0202"
  },
  "certification": "WITHHELD",
  "baseline_moved": {
