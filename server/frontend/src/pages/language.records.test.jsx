@@ -167,7 +167,7 @@ describe('search in Spanish', () => {
   it('writes the summary, the result and the coverage in Spanish', async () => {
     federation.search.query.mockResolvedValue(response());
     const { container } = show(<Search />, 'es-PR', '/search?q=laguna');
-    expect(await screen.findByText('42 registros indexados · 1 resultado · 1 sintéticos excluidos')).toBeInTheDocument();
+    expect(await screen.findByText('42 registros indexados · 1 resultado · sintéticos excluidos: 1')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Buscar en la Federación' })).toBeInTheDocument();
     expect(screen.getByLabelText('Consulta de búsqueda')).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Tipo de resultado' })).toBeInTheDocument();
