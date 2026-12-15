@@ -1,5 +1,6 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
+import { useT } from '@/i18n/useT';
 import IdCode from '@/components/shared/IdCode';
 import EvidenceStateStrip from './EvidenceStateStrip';
 import { EVIDENCE_AXES, axisValue, contradictionState, edgeState } from '@/lib/evidenceState';
@@ -16,11 +17,12 @@ function Section({ title, children, empty }) {
 }
 
 function StateBases({ evidence }) {
+  const { t } = useT();
   return (
     <dl className="grid grid-cols-1 gap-3 text-xs md:grid-cols-2" data-evidence-bases>
       {EVIDENCE_AXES.filter((axis) => axis.basisKey).map((axis) => (
         <div key={axis.key}>
-          <dt className="text-muted-foreground">{axis.label}: {axisValue(axis, evidence[axis.key]).label}</dt>
+          <dt className="text-muted-foreground">{t(axis.labelKey)}: {t(axisValue(axis, evidence[axis.key]).labelKey)}</dt>
           <dd className="mt-0.5 break-words text-foreground">{evidence[axis.basisKey] || '—'}</dd>
         </div>
       ))}
@@ -29,15 +31,16 @@ function StateBases({ evidence }) {
 }
 
 function TimeAndPlace({ evidence }) {
+  const { t } = useT();
   const coords = evidence.geometry?.coordinates;
   const rows = [
-    ['Observed at (at stated precision)', evidence.observed_at],
-    ['Valid from', evidence.valid_from],
-    ['Valid to', evidence.valid_to],
-    ['Retrieved at', evidence.retrieved_at],
-    ['Area reference', evidence.area_reference],
-    ['Point (lon, lat)', Array.isArray(coords) ? coords.join(', ') : null],
-    ['Producer confidence (separate axis)', evidence.confidence],
+    [t('evidence.time.observed_at'), evidence.observed_at],
+    [t('evidence.time.valid_from'), evidence.valid_from],
+    [t('evidence.time.valid_to'), evidence.valid_to],
+    [t('evidence.time.retrieved_at'), evidence.retrieved_at],
+    [t('evidence.time.area_reference'), evidence.area_reference],
+    [t('evidence.time.point'), Array.isArray(coords) ? coords.join(', ') : null],
+    [t('evidence.time.confidence'), evidence.confidence],
   ];
   return (
     <dl className="grid grid-cols-1 gap-3 text-xs md:grid-cols-2">
@@ -52,6 +55,7 @@ function TimeAndPlace({ evidence }) {
 }
 
 function Lineage({ lineage }) {
+  const { t } = useT();
   const edges = lineage?.edges || [];
   const nodes = new Map((lineage?.nodes || []).map((node) => [node.node_id, node]));
   const missing = (lineage?.nodes || []).filter((node) => node.kind === 'SOURCE_MISSING');
@@ -59,20 +63,20 @@ function Lineage({ lineage }) {
     <div className="space-y-3">
       {missing.length ? (
         <p className="text-sm text-status-danger-fg" data-lineage-source-missing>
-          No source reference: the chain ends here. No source has been substituted.
+          {t('evidence.lineage.missing')}
         </p>
       ) : null}
       {edges.length ? (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <caption className="sr-only">Lineage edges</caption>
+            <caption className="sr-only">{t('evidence.lineage.caption')}</caption>
             <thead className="text-muted-foreground">
               <tr>
-                <th scope="col" className="py-1 pr-3 font-medium">From</th>
-                <th scope="col" className="py-1 pr-3 font-medium">Relationship</th>
-                <th scope="col" className="py-1 pr-3 font-medium">To</th>
-                <th scope="col" className="py-1 pr-3 font-medium">Edge state</th>
-                <th scope="col" className="py-1 pr-3 font-medium">Method / basis</th>
+                <th scope="col" className="py-1 pr-3 font-medium">{t('evidence.lineage.from')}</th>
+                <th scope="col" className="py-1 pr-3 font-medium">{t('evidence.lineage.relationship')}</th>
+                <th scope="col" className="py-1 pr-3 font-medium">{t('evidence.lineage.to')}</th>
+                <th scope="col" className="py-1 pr-3 font-medium">{t('evidence.lineage.edge_state')}</th>
+                <th scope="col" className="py-1 pr-3 font-medium">{t('evidence.lineage.method')}</th>
               </tr>
             </thead>
             <tbody>
@@ -83,7 +87,7 @@ function Lineage({ lineage }) {
                     <td className="py-1.5 pr-3"><span className="text-muted-foreground">{nodes.get(edge.from)?.kind}</span><br /><IdCode>{nodes.get(edge.from)?.label || edge.from}</IdCode></td>
                     <td className="py-1.5 pr-3 font-medium">{edge.relationship_type}</td>
                     <td className="py-1.5 pr-3"><span className="text-muted-foreground">{nodes.get(edge.to)?.kind}</span><br /><IdCode>{nodes.get(edge.to)?.label || edge.to}</IdCode></td>
-                    <td className="py-1.5 pr-3"><span className={cn(chip, state.tone)} data-edge-state={state.value} title={state.description}>{state.label}</span></td>
+                    <td className="py-1.5 pr-3"><span className={cn(chip, state.tone)} data-edge-state={state.value} title={state.noteKey ? t(state.noteKey) : undefined}>{t(state.labelKey)}</span></td>
                     <td className="py-1.5 pr-3 break-words">{edge.derivation_method}<br /><span className="text-muted-foreground">{edge.basis}</span></td>
                   </tr>
                 );
@@ -92,23 +96,24 @@ function Lineage({ lineage }) {
           </table>
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">No lineage edges were recorded for this record.</p>
+        <p className="text-sm text-muted-foreground">{t('evidence.lineage.none')}</p>
       )}
     </div>
   );
 }
 
 function Contradictions({ items }) {
+  const { t } = useT();
   return (
     <ul className="space-y-3">
       {items.map((item) => {
         const state = contradictionState(item.status);
         return (
           <li key={item.contradiction_id} className="rounded-lg border border-border p-3 text-sm" data-contradiction={item.contradiction_id}>
-            <span className={cn(chip, state.tone)}>{state.label}</span>
+            <span className={cn(chip, state.tone)}>{t(state.labelKey)}</span>
             <dl className="mt-2 grid grid-cols-1 gap-2 md:grid-cols-2">
-              <div><dt className="text-xs text-muted-foreground">Claim A ({item.source_a || 'no source'})</dt><dd>{item.claim_a}</dd></div>
-              <div><dt className="text-xs text-muted-foreground">Claim B ({item.source_b || 'no source'})</dt><dd>{item.claim_b}</dd></div>
+              <div><dt className="text-xs text-muted-foreground">{t('evidence.claim_a', { source: item.source_a || t('evidence.no_source') })}</dt><dd>{item.claim_a}</dd></div>
+              <div><dt className="text-xs text-muted-foreground">{t('evidence.claim_b', { source: item.source_b || t('evidence.no_source') })}</dt><dd>{item.claim_b}</dd></div>
             </dl>
             {item.rationale ? <p className="mt-2 text-xs text-muted-foreground">{item.rationale}</p> : null}
           </li>
@@ -119,33 +124,34 @@ function Contradictions({ items }) {
 }
 
 export default function ProvenanceInspector({ evidence }) {
+  const { t } = useT();
   return (
     <div className="space-y-4" data-evidence-id={evidence.id}>
-      <Section title="Evidence state">
+      <Section title={t('evidence.state')}>
         <EvidenceStateStrip evidence={evidence} />
         <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
-          Each axis is independent. Missing producer declarations fail closed; proximity, timing and name similarity are never promoted to identity or relationship.
+          {t('evidence.state.note')}
         </p>
       </Section>
 
-      <Section title="Why each state holds"><StateBases evidence={evidence} /></Section>
-      <Section title="Time and place"><TimeAndPlace evidence={evidence} /></Section>
-      <Section title="Lineage"><Lineage lineage={evidence.lineage} /></Section>
+      <Section title={t('evidence.section.why')}><StateBases evidence={evidence} /></Section>
+      <Section title={t('evidence.section.time_place')}><TimeAndPlace evidence={evidence} /></Section>
+      <Section title={t('evidence.section.lineage')}><Lineage lineage={evidence.lineage} /></Section>
 
-      <Section title="Citations" empty="No source is cited by this record.">
+      <Section title={t('evidence.section.citations')} empty={t('evidence.citations.none')}>
         {evidence.citations?.length ? (
           <ul className="space-y-2 text-sm">
             {evidence.citations.map((citation) => (
               <li key={citation.source_id}>
-                <IdCode>{citation.source_id}</IdCode> — {citation.title || 'untitled source'}{' '}
+                <IdCode>{citation.source_id}</IdCode> — {citation.title || t('evidence.untitled_source')}{' '}
                 <span className="text-xs text-muted-foreground">({citation.source_state})</span>
                 {/^https?:\/\//i.test(citation.url || '') ? (
                   <div><a className="break-all text-xs text-primary underline" href={citation.url} target="_blank" rel="noopener noreferrer">{citation.url}</a></div>
                 ) : citation.url ? (
-                  <div className="break-all text-xs text-muted-foreground">Locator: {citation.url}</div>
+                  <div className="break-all text-xs text-muted-foreground">{t('evidence.locator', { url: citation.url })}</div>
                 ) : null}
                 {citation.citation_text ? (
-                  <div className="text-xs text-muted-foreground">Citation text (not a retrievable locator): {citation.citation_text}</div>
+                  <div className="text-xs text-muted-foreground">{t('evidence.citation_text', { text: citation.citation_text })}</div>
                 ) : null}
               </li>
             ))}
@@ -153,37 +159,37 @@ export default function ProvenanceInspector({ evidence }) {
         ) : null}
       </Section>
 
-      <Section title="Contradictions" empty="No contradiction is recorded. Absence of a recorded contradiction is not evidence of agreement.">
+      <Section title={t('evidence.section.contradictions')} empty={t('evidence.contradictions.none')}>
         {evidence.contradictions?.length ? <Contradictions items={evidence.contradictions} /> : null}
       </Section>
 
-      <Section title="Computations and interpretations" empty="No Hub computation or declared interpretation.">
+      <Section title={t('evidence.section.computations')} empty={t('evidence.computations.none')}>
         {evidence.computations?.length || evidence.interpretations?.length ? (
           <ul className="space-y-1 text-sm">
             {(evidence.computations || []).map((c, i) => (
-              <li key={`c${i}`}>Computation: {c.method} by {c.producer}{c.algorithm ? ` (${c.algorithm})` : ''}</li>
+              <li key={`c${i}`}>{c.algorithm ? t('evidence.computation_algorithm', { method: c.method, producer: c.producer, algorithm: c.algorithm }) : t('evidence.computation', { method: c.method, producer: c.producer })}</li>
             ))}
             {(evidence.interpretations || []).map((item, i) => (
-              <li key={`i${i}`}>Interpretation (not a measurement): {item.basis}</li>
+              <li key={`i${i}`}>{t('evidence.interpretation', { basis: item.basis })}</li>
             ))}
           </ul>
         ) : null}
       </Section>
 
       {evidence.declaration_errors?.length ? (
-        <Section title="Rejected producer declarations">
+        <Section title={t('evidence.section.rejected')}>
           <ul className="list-disc space-y-1 pl-5 text-sm text-status-danger-fg">
             {evidence.declaration_errors.map((error) => <li key={error}>{error}</li>)}
           </ul>
         </Section>
       ) : null}
 
-      <Section title="Audit">
+      <Section title={t('evidence.section.audit')}>
         <dl className="grid grid-cols-1 gap-3 text-xs md:grid-cols-2">
-          <div><dt className="text-muted-foreground">Producer record</dt><dd><IdCode>{evidence.producer_record_id}</IdCode> ({evidence.producer_repo})</dd></div>
-          <div><dt className="text-muted-foreground">Row SHA-256</dt><dd><IdCode className="break-all">{evidence.audit_metadata?.row_sha256}</IdCode></dd></div>
-          <div><dt className="text-muted-foreground">Contract status</dt><dd>{evidence.audit_metadata?.contract_status}</dd></div>
-          <div><dt className="text-muted-foreground">Projected at</dt><dd><IdCode>{evidence.audit_metadata?.projected_at}</IdCode></dd></div>
+          <div><dt className="text-muted-foreground">{t('evidence.audit.producer_record')}</dt><dd><IdCode>{evidence.producer_record_id}</IdCode> ({evidence.producer_repo})</dd></div>
+          <div><dt className="text-muted-foreground">{t('evidence.audit.row_sha')}</dt><dd><IdCode className="break-all">{evidence.audit_metadata?.row_sha256}</IdCode></dd></div>
+          <div><dt className="text-muted-foreground">{t('evidence.audit.contract_status')}</dt><dd>{evidence.audit_metadata?.contract_status}</dd></div>
+          <div><dt className="text-muted-foreground">{t('evidence.audit.projected_at')}</dt><dd><IdCode>{evidence.audit_metadata?.projected_at}</IdCode></dd></div>
         </dl>
       </Section>
     </div>
