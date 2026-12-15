@@ -73,6 +73,15 @@ item 1). No API change.
   `true` to React 19 and keeps the empty string for React 18, which drops a
   boolean. Both render `inert=""`.
 
+Found by the fixture matrix, where WebKit intermittently failed
+`menu_stays_inside_viewport`. No API change.
+
+- `FederationMenu` / `FederationItemMenu`: a menu opened from a button outside
+  the viewport (focused, then scrolled away, then opened from the keyboard)
+  opened partly or wholly off-screen, with focus on an action that could not
+  be seen. The menu is now pulled inside the viewport from above and below,
+  as it already was from the sides, at the edge nearest its button.
+
 ## 0.6.0-rc.1 (unreleased)
 
 Impact: **minor, additive.** No export, class name or custom property is
