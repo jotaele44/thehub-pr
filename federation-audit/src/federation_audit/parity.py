@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .jsx_text import iter_text_segments
 from .scanner import is_test_source
 from .strict_scan import strict_scan_repository
 
@@ -19,10 +20,10 @@ NAV_RE = re.compile(
     r"|\bpath\s*:\s*[\"']([^\"']+)[\"']",
     re.S,
 )
-RISKY_LABEL_RE = re.compile(
-    r"[\"']([^\"']*\b(?:CERTIFIED|CURRENT|LIVE|CONFIRMED|AUTHORITATIVE)\b[^\"']*)[\"']",
-    re.I,
-)
+# High-strength state words. They are looked for only in text a user can see
+# (string literals, template literals and JSX text, via ``iter_text_segments``),
+# never in comments, identifiers or attribute names.
+RISKY_WORD_RE = re.compile(r"\b(?:CERTIFIED|CURRENT|LIVE|CONFIRMED|AUTHORITATIVE)\b", re.I)
 
 
 @dataclass(frozen=True)
@@ -317,9 +318,15 @@ def _risky_claims(root: Path, contract: dict[str, Any]) -> list[tuple[str, str, 
     for path in _iter_files(root, frontend):
         rel = path.relative_to(root).as_posix()
         source = _read(path)
-        for match in RISKY_LABEL_RE.finditer(source):
-            text = " ".join(match.group(1).split())[:180]
-            claims.append((text, rel, source[:match.start()].count("\n") + 1))
+        for segment in iter_text_segments(source):
+            match = RISKY_WORD_RE.search(segment.text)
+            if match is None:
+                continue
+            text = " ".join(segment.text.split())[:180]
+            # A template's text joins its parts with "${…}", so only its start
+            # offset maps back to the source; other segments are raw slices.
+            offset = segment.offset if segment.kind == "template" else segment.offset + match.start()
+            claims.append((text, rel, source.count("\n", 0, offset) + 1))
             if len(claims) >= 250:
                 return claims
     return claims

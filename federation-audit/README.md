@@ -54,6 +54,12 @@ The inventory graph is generated directly from the pinned manifest and performs 
 
 Only T1/T2 evidence may establish `EXECUTABLE_CONFIRMED` or `EXECUTABLE_BY_CONTRACT`.
 
+## Static resolution rules
+
+- **State claims.** `UNDECLARED_STATE_CLAIM` looks for CERTIFIED, CURRENT, LIVE, CONFIRMED and AUTHORITATIVE only in text a user can see: string literals, template literals (each `${...}` shown as `${…}`) and JSX text, including JSX attribute values. Comments, identifiers such as `ref.current` and attribute names such as `aria-live` are not claims (`jsx_text.py`). A contract's `state_claims[].frontend_pattern` is matched against that text, with whitespace collapsed.
+- **Client helpers.** When a handler makes no direct request, the scanner follows its calls into wrapper functions and client objects (an exported object literal, or one returned by a factory and passed in through a destructured hook parameter), substituting each call's arguments, until it reaches a `fetch` (`client_helpers.py`). A path that starts with a base-URL expression such as `${apiBase}` must match the end of exactly one route behind a static mount prefix. A call counts only when its method and path match exactly one route; a method that cannot be read is not assumed to be GET, and this path never reports a method mismatch.
+- **Links with click handlers.** `<Link to="/x" onClick={handler}>` resolves to `/x` when `/x` is a declared route and the handler, which must be readable, does not call `preventDefault`.
+
 ## Current limitation
 
 The committed first controlled audit is the deterministic six-case fixture. A live repository GUI run requires a local federation workspace and installed browser binaries. The inventory records unknown authentication and destructive boundaries explicitly rather than guessing them.
