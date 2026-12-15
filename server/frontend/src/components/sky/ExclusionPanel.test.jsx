@@ -574,7 +574,7 @@ describe('a provider playback file', () => {
     expect(section()).toHaveTextContent('provider playback layout');
     expect(section()).toHaveTextContent('1 was not read');
     expect(section()).toHaveTextContent('Row 3: the altitude is missing');
-    expect(section()).toHaveTextContent('Row numbers count the header row as row 1');
+    expect(section()).toHaveTextContent('Row numbers are the file\'s: the first line is row 1, and a blank line is a row.');
     expect(screen.getByTestId('track-quality')).toHaveTextContent('label: N0SYN');
   });
 
@@ -604,7 +604,49 @@ describe('a provider playback file', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('says features, not rows, and lists a feature that was not read, for a GeoJSON file', async () => {
+  it('says the row number of a row after a blank line as the file has it (row 4, not row 3)', async () => {
+    renderPanel();
+    fillObservation();
+    const lines = ['time,lat,lon,altitude', `${new Date(EPOCH + 300000).toISOString()},18.4,-66.1,1000`, '', `${new Date(EPOCH + 310000).toISOString()},18.4,-66.1,`];
+    await uploadTracks(lines.join('\n'), 'SYNTHETIC.csv');
+    declareTracks();
+    run();
+    await screen.findByTestId('conclusion-headline');
+    expect(section()).toHaveTextContent('Row 4: the altitude is missing');
+    expect(section()).not.toHaveTextContent('Row 3:');
+  });
+
+  it('counts positions, not features, for a GeoJSON file: a LineString of three coordinates is three positions, and its two without an altitude are listed as 1.2 and 1.3', async () => {
+    renderPanel();
+    fillObservation();
+    const time = (seconds) => new Date(EPOCH + 300000 + seconds * 1000).toISOString();
+    const geo = { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { times: [time(0), time(10), time(20)] }, geometry: { type: 'LineString', coordinates: [[-66.1, 18.4, 1000], [-66.1, 18.41], [-66.1, 18.42]] } }] };
+    await uploadTracks(JSON.stringify(geo), 'SYNTHETIC_line.geojson');
+    declareTracks();
+    run();
+    await screen.findByTestId('conclusion-headline');
+    expect(section()).toHaveTextContent('3 positions in the file; 2 entries were not read');
+    expect(section()).not.toHaveTextContent('features in the file');
+    expect(section()).toHaveTextContent('Feature 1.2:');
+    expect(section()).toHaveTextContent('Feature 1.3:');
+    expect(section()).toHaveTextContent('1.3 is the third coordinate of the first feature');
+    expect(section()).toHaveTextContent('whole feature set aside counts once');
+  });
+
+  it('counts a whole LineString that was set aside as one entry, whatever its coordinates, and says so', async () => {
+    renderPanel();
+    fillObservation();
+    const geo = { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [[-66.1, 18.4, 1000], [-66.1, 18.41, 1000], [-66.1, 18.42, 1000]] } }] };
+    await uploadTracks(JSON.stringify(geo), 'SYNTHETIC_noline.geojson');
+    declareTracks();
+    run();
+    await screen.findByTestId('conclusion-headline');
+    expect(section()).toHaveTextContent('3 positions in the file; 1 entry was not read');
+    expect(section()).toHaveTextContent('Feature 1: a LineString needs properties.times');
+    expect(section()).toHaveTextContent('whole feature set aside counts once');
+  });
+
+  it('says positions, not rows, and lists a feature that was not read, for a GeoJSON file', async () => {
     renderPanel();
     fillObservation();
     const point = (seconds, lat) => ({ type: 'Feature', properties: { time: new Date(EPOCH + 300000 + seconds * 1000).toISOString() }, geometry: { type: 'Point', coordinates: [-66.1, lat, 1000] } });
@@ -613,7 +655,7 @@ describe('a provider playback file', () => {
     declareTracks();
     run();
     await screen.findByTestId('conclusion-headline');
-    expect(section()).toHaveTextContent('3 features in the file; 1 was not read.');
+    expect(section()).toHaveTextContent('3 positions in the file; 1 entry was not read.');
     expect(section()).toHaveTextContent('Feature 3:');
     expect(section()).not.toHaveTextContent('header row');
     expect(section()).not.toHaveTextContent('Row 3');
@@ -629,7 +671,7 @@ describe('a provider playback file', () => {
     await screen.findByTestId('conclusion-headline');
     expect(section()).toHaveTextContent('60 were not read (the first 50 are listed).');
     expect(section().querySelectorAll('li')).toHaveLength(50);
-    expect(section()).toHaveTextContent('Row numbers count the header row as row 1.');
+    expect(section()).toHaveTextContent('Row numbers are the file\'s: the first line is row 1, and a blank line is a row.');
   });
 
   it('adds nothing for a plain file in which every row was read', async () => {

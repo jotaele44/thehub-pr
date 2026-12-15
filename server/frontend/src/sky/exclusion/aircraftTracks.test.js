@@ -311,6 +311,51 @@ describe('what a person is told about how their tracks file was read', () => {
     expect(geo.rejected.count).toBe(1);
   });
 
+  describe('names a row that was not read by its place in the file, as a spreadsheet counts it', () => {
+    const MISSING = (seconds) => row(at(seconds), 18.5, -66.2, '');
+    const rejectedRows = (text, declared = DECLARED) => parseTrackCsv(text, declared).rejected.listed.map((r) => r.index);
+
+    it('counts a blank row as a row: a header, a good row, a blank line and a bad row is row 4, not row 3', () => {
+      expect(rejectedRows(['time,lat,lon,altitude', row(at(0), 18.5, -66.2, 1000), '', MISSING(5)].join('\n'))).toEqual([4]);
+      expect(rejectedRows(['time,lat,lon,altitude', '', '', MISSING(5), '', MISSING(10)].join('\n'))).toEqual([4, 6]);
+    });
+
+    it('counts the blank rows before the header, so the header is where the file has it', () => {
+      expect(rejectedRows(['', '', 'time,lat,lon,altitude', MISSING(0)].join('\n'))).toEqual([4]);
+    });
+
+    it('counts a blank row and one with only commas and spaces the same way, whatever ends the lines (LF, CRLF or a lone CR)', () => {
+      const lines = ['time,lat,lon,altitude', row(at(0), 18.5, -66.2, 1000), ' , , , ', '', MISSING(5)];
+      for (const eol of ['\n', '\r\n', '\r']) expect(rejectedRows(lines.join(eol))).toEqual([5]);
+      expect(rejectedRows(`${lines.join('\r\n')}\r\n\r\n`)).toEqual([5]);
+    });
+
+    it('is not moved by a byte-order mark, nor by blank rows at the end', () => {
+      expect(rejectedRows(`\ufeff${['time,lat,lon,altitude', MISSING(0)].join('\n')}\n\n\n`)).toEqual([2]);
+    });
+
+    it('counts a line break inside a quoted cell as part of its row, not as another row', () => {
+      const text = ['time,lat,lon,altitude,callsign', `${row(at(0), 18.5, -66.2, 1000)},"N1\nSYN"`, `${row(at(5), 18.5, -66.2, '')},ABC`].join('\n');
+      expect(rejectedRows(text)).toEqual([3]);
+    });
+
+    it('numbers the same way in the provider playback layout', () => {
+      const body = [P_HEAD, prow(0), '', prow(10, { alt: '' })].join('\n');
+      expect(parseTrackCsv(body, BARO).rejected.listed).toEqual([{ index: 4, track: 'track-1', reason: 'the altitude is missing (it is not assumed to be ground level)' }]);
+    });
+
+    it('reads the same observations with blank rows in the file as without them: only the numbers differ', () => {
+      const plain = parseTrackCsv(csv(row(at(0), 18.5, -66.2, 1000), row(at(5), 18.5, -66.2, 1100)), DECLARED);
+      const blank = parseTrackCsv(['time,lat,lon,altitude', '', row(at(0), 18.5, -66.2, 1000), '', '', row(at(5), 18.5, -66.2, 1100), ''].join('\n'), DECLARED);
+      expect(blank.tracks.map((t) => t.observations.map((o) => [o.ms, o.latitude, o.longitude, o.altitudeM]))).toEqual(plain.tracks.map((t) => t.observations.map((o) => [o.ms, o.latitude, o.longitude, o.altitudeM])));
+      expect(blank.rows).toBe(plain.rows);
+    });
+
+    it('keeps the number a row has when no row is blank (the same as before blank rows were counted)', () => {
+      expect(rejectedRows(csv(row(at(0), 18.5, -66.2, 1000), MISSING(5), row(at(10), 18.5, -66.2, 1000), MISSING(15)))).toEqual([3, 5]);
+    });
+  });
+
   it('lists at most as many rows as the reader lists, and says how many there were', () => {
     const rows = Array.from({ length: 80 }, (_, i) => row(at(i), 18.5, -66.2, ''));
     const info = describeTracksFile(parseTrackCsv(csv(...rows), DECLARED));

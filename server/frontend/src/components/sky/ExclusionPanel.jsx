@@ -178,17 +178,22 @@ function Tracks({ aircraft }) {
 function TracksFile({ info }) {
   if (!info) return null;
   const { rejected } = info;
-  const unit = info.format === 'GeoJSON' ? 'Feature' : 'Row';
+  const geo = info.format === 'GeoJSON';
+  const unit = geo ? 'Feature' : 'Row';
   return (
     <section data-tracks-file className="space-y-1 rounded-md border border-border p-2 text-xs" aria-labelledby="tracks-file-heading">
       <h5 id="tracks-file-heading" className="text-sm font-semibold">How the tracks file was read</h5>
       {info.note ? <p data-tracks-file-note>{info.note}</p> : null}
       <p data-tracks-file-count>
-        {info.rows} {info.format === 'GeoJSON' ? 'features' : 'rows'} in the file; {rejected.count === 0 ? 'every row was read.' : `${rejected.count} ${rejected.count === 1 ? 'was' : 'were'} not read${rejected.listedCount < rejected.count ? ` (the first ${rejected.listedCount} are listed)` : ''}.`}
+        {info.rows} {geo ? 'positions' : 'rows'} in the file; {rejected.count === 0 ? `every ${geo ? 'position' : 'row'} was read.` : `${rejected.count} ${geo ? (rejected.count === 1 ? 'entry was' : 'entries were') : (rejected.count === 1 ? 'was' : 'were')} not read${rejected.listedCount < rejected.count ? ` (the first ${rejected.listedCount} are listed)` : ''}.`}
       </p>
       {rejected.count ? (
         <>
-          {info.format === 'CSV' ? <p className="text-muted-foreground">Row numbers count the header row as row 1.</p> : null}
+          {geo ? (
+            <p className="text-muted-foreground">
+              A position is a Point or one coordinate of a LineString. Feature 1.3 is the third coordinate of the first feature; Feature 1 alone is the whole feature, and a whole feature set aside counts once here, whatever its coordinates.
+            </p>
+          ) : <p className="text-muted-foreground">Row numbers are the file's: the first line is row 1, and a blank line is a row.</p>}
           <ul data-tracks-file-rejected className="list-disc pl-4">
             {rejected.listed.map((r, i) => <li key={`${r.index}-${i}`}>{unit} {r.index}: {r.reason}</li>)}
           </ul>

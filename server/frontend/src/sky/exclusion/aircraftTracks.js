@@ -207,9 +207,13 @@ function finish(declaration, tracks, rejected, rowCount, format, layoutNotes = [
 
 // ---- CSV ----------------------------------------------------------------------------------------------------------
 
-// RFC 4180 style: quoted fields, doubled quotes, commas, CRLF or LF. A leading byte-order mark is dropped.
+// RFC 4180 style: quoted fields, doubled quotes, commas, CRLF or LF. A leading byte-order mark is dropped. Blank rows are left out of the rows and
+// each row that is kept carries its number in the FILE, counting the blank ones (a spreadsheet's row number: the first row is 1, and a line break
+// inside a quoted cell does not start another row), so a row named in a message is the row a person finds when they open the file.
 function csvRows(text) {
   const rows = [];
+  const numbers = [];
+  let rowNumber = 1;
   let row = [];
   let field = '';
   let quoted = false;
@@ -222,14 +226,15 @@ function csvRows(text) {
     else if (c === ',') { row.push(field); field = ''; } else if (c === '\n' || c === '\r') {
       if (c === '\r' && src[i + 1] === '\n') i += 1;
       row.push(field); field = '';
-      if (row.some((x) => x.trim() !== '')) rows.push(row);
+      if (row.some((x) => x.trim() !== '')) { rows.push(row); numbers.push(rowNumber); }
       row = [];
+      rowNumber += 1;
     } else field += c;
   }
   if (quoted) throw new RangeError('The CSV has a quoted field that never closes.');
   row.push(field);
-  if (row.some((x) => x.trim() !== '')) rows.push(row);
-  return rows;
+  if (row.some((x) => x.trim() !== '')) { rows.push(row); numbers.push(rowNumber); }
+  return { rows, numbers };
 }
 
 const CSV_HEADER = ['time', 'lat', 'lon', 'altitude'];
@@ -269,7 +274,7 @@ export function parseTrackCsv(text, declarationInput) {
   const declaration = validateDeclaration(declarationInput);
   if (typeof text !== 'string' || !text.trim()) throw new RangeError('The CSV is empty.');
   if (text.length > MAX_FILE_CHARACTERS) throw new RangeError(`The file is larger than ${MAX_FILE_CHARACTERS / 1048576} MB, which this check does not take.`);
-  const all = csvRows(text);
+  const { rows: all, numbers } = csvRows(text);
   const header = all[0].map((h) => h.trim().toLowerCase());
   const plain = CSV_HEADER.every((need) => header.includes(need));
   const provider = !plain && PROVIDER_HEADER.every((need) => header.includes(need));
@@ -279,6 +284,7 @@ export function parseTrackCsv(text, declarationInput) {
     throw new RangeError(`The CSV needs a header row with the columns ${CSV_HEADER.join(', ')} (and optionally id, callsign), or a provider playback export (the columns ${PROVIDER_COLUMNS}); "${need}" is missing.`);
   }
   const body = all.slice(1);
+  const bodyNumbers = numbers.slice(1);
   if (body.length === 0) throw new RangeError('The CSV has a header and no rows.');
   if (body.length > MAX_ROWS) throw new RangeError(`The CSV has ${body.length} rows; this check takes at most ${MAX_ROWS}.`);
   const col = (name) => header.indexOf(name);
@@ -293,11 +299,11 @@ export function parseTrackCsv(text, declarationInput) {
     if (provider) {
       const position = parsePosition(get('position'));
       groups.get(id).push({
-        index: i + 2,
+        index: bodyNumbers[i],
         row: { time: get('utc'), lat: position.lat, lon: position.lon, altitude: get('altitude'), problem: position.error ?? timestampProblem(get('utc'), get('timestamp')) },
       });
     } else {
-      groups.get(id).push({ index: i + 2, row: { time: get('time'), lat: get('lat'), lon: get('lon'), altitude: get('altitude') } });
+      groups.get(id).push({ index: bodyNumbers[i], row: { time: get('time'), lat: get('lat'), lon: get('lon'), altitude: get('altitude') } });
     }
   });
   const rejected = [];

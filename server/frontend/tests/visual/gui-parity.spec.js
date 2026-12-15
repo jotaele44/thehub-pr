@@ -1452,7 +1452,7 @@ test.describe('sky workspace', () => {
     await expect(section.locator('[data-tracks-file-note]')).toContainText('Read as the provider playback layout');
     await expect(section.locator('[data-tracks-file-count]')).toHaveText(`${files.rowsInProvider} rows in the file; 1 was not read.`);
     await expect(section.locator('[data-tracks-file-rejected] li')).toHaveText([`Row ${files.unreadableRowNumber}: the position is not "latitude, longitude"`]);
-    await expect(section).toContainText('Row numbers count the header row as row 1.');
+    await expect(section).toContainText('Row numbers are the file\'s: the first line is row 1, and a blank line is a row.');
 
     // the aircraft is the callsign the file carries (a label, not an identification), and it is a candidate at the moment the sight line is aimed at it
     const candidates = panel.locator('[data-testid="candidates"]');

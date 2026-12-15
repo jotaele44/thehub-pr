@@ -299,8 +299,12 @@ seconds and is more than one second from `UTC`, the row is rejected, not correct
 altitude is in feet or metres or what it is measured from, so the person declares both, as for any other file, and a
 barometric altitude still needs its uncertainty. A file that has the plain columns time, lat, lon and altitude is read as
 the plain layout. When this layout was read, or when any row of any CSV or GeoJSON file was not read, the result and the receipt say how: a `tracksFile` section
-with the layout, how many rows (features) the file held, and every row that was not read, up to the first 50, with its row
-number (the header is row 1) and its reason. Until then the rows a reader refused were not shown on the page or in the
+with the layout, how many rows the file held (positions, for GeoJSON: a Point is one and each coordinate of a LineString is one), and
+every row that was not read, up to the first 50, with its number and its reason. A CSV row is named by its place in the FILE, as a
+spreadsheet counts it: the first line is row 1 and a blank line is a row, so the row after a blank one is not renumbered (a line break
+inside a quoted cell does not start another row). A GeoJSON entry is named by feature and coordinate (2.3 is the third coordinate of the
+second feature; 2 alone is the whole feature, and a whole feature set aside, as a LineString whose times do not match its coordinates,
+counts once whatever its coordinates). Until then the rows a reader refused were not shown on the page or in the
 receipt. A plain file read without a refused row adds nothing, so its receipt is byte-identical to what it was. No provider
 rows are in this repository: every file used to hold the layout to a reference is invented and labelled SYNTHETIC. This is
 a file the person loads, not a live feed, and Skywatcher's own export is still not consumed (TWIN-117 stays partial).
@@ -393,7 +397,7 @@ lazy chunk of 24,674 B. Both load when the Sky tab opens. The CUDEM reader and t
 option or the line-of-sight tool is used (a 4,839 B terrain chunk, 3,052 B before, over the 58,685 B `cudem` chunk).
 
 The provider layout and the section that says how a file was read, measured with `vite build` of `main` at `7a9caaa` and of the same tree with the change: the exclusion
-panel's lazy chunk is 143,686 B against 140,349 B, and the main chunk (653,651 B), the Sky workspace chunk (132,200 B) and the line-of-sight chunk (24,476 B) are
+panel's lazy chunk is 144,123 B against 140,349 B, and the main chunk (653,651 B), the Sky workspace chunk (132,200 B) and the line-of-sight chunk (24,476 B) are
 byte-for-byte the same size.
 
 ## Line of sight between two places (P6-D)
