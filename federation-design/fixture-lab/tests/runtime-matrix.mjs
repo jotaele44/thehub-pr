@@ -168,9 +168,25 @@ async function runShellChecks(page, fixture, width, engineName) {
   return checks
 }
 
-// Critical and serious axe findings on the page as it stands. Returned as
-// "rule: selector" strings so a failure names the element.
+// Wait until every running animation and transition that ends has ended: the
+// shell's entrance (the sidebar fades in, its rows rise in one after another)
+// plays on first render. Measuring mid-entrance reads half-transparent text,
+// so contrast and geometry depend on timing. Infinite animations (the skeleton
+// pulse) never end and are not waited for; the wait is capped so a stuck
+// animation cannot hang the matrix, and the check then runs on what is there.
+async function settled(page) {
+  await page.evaluate(() => Promise.race([
+    Promise.all(document.getAnimations()
+      .filter((animation) => animation.playState === 'running' && Number.isFinite(animation.effect?.getComputedTiming().endTime))
+      .map((animation) => animation.finished.catch(() => {}))),
+    new Promise((resolve) => setTimeout(resolve, 3000)),
+  ]))
+}
+
+// Critical and serious axe findings on the page as it stands, once it has
+// settled. Returned as "rule: selector" strings so a failure names the element.
 async function blockingAxe(page) {
+  await settled(page)
   if (!(await page.evaluate(() => Boolean(window.axe)))) await page.addScriptTag({ content: axeSource })
   return page.evaluate(async () => {
     const result = await window.axe.run(document, { resultTypes: ['violations'] })
@@ -207,6 +223,7 @@ async function driveControls(page, width, engineName, repo, theme, checks, notes
   const mobile = width < 768
   await page.goto(`${BASE_URL}/controls.html?repo=${repo}&theme=${theme}`, { waitUntil: 'domcontentloaded', timeout: 30000 })
   await page.locator('[data-fixture-id="CONTROLS"]').waitFor({ timeout: 30000 })
+  await settled(page)
   await page.screenshot({ path: path.join(OUT, `${engineName}-${width}-CONTROLS.png`), fullPage: true })
   checks.no_horizontal_overflow = verdict(await noOverflow(page))
 
