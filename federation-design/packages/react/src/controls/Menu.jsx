@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { cx, rescueFocus } from './util.js'
+import { cx, rescueFocus, menuPosition } from './util.js'
 
 const EDGE = 8
 
@@ -55,19 +55,22 @@ export function FederationMenu({
   }, [])
 
   // Fixed positioning keeps the menu out of any scrolling or clipping
-  // ancestor (a sidebar, a table). It flips above the button and is pulled
-  // inside the viewport when it would not fit.
+  // ancestor (a sidebar, a table). It opens below the button, flips above
+  // when it does not fit, and is pulled inside the viewport on every side,
+  // so it stays on screen even when the button has been scrolled away.
   const place = useCallback(() => {
     const list = listRef.current
     const trigger = triggerRef.current
     if (!list || !trigger) return
-    const anchor = trigger.getBoundingClientRect()
-    const width = list.offsetWidth
-    const height = list.offsetHeight
-    let top = anchor.bottom + 4
-    if (top + height > window.innerHeight - EDGE) top = Math.max(EDGE, anchor.top - 4 - height)
-    let left = align === 'end' ? anchor.right - width : anchor.left
-    left = Math.max(EDGE, Math.min(left, window.innerWidth - width - EDGE))
+    const { top, left } = menuPosition({
+      anchor: trigger.getBoundingClientRect(),
+      width: list.offsetWidth,
+      height: list.offsetHeight,
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
+      align,
+      edge: EDGE,
+    })
     list.style.top = `${top}px`
     list.style.left = `${left}px`
   }, [align])
