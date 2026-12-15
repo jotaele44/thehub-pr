@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/thehub-pr",
-  "source_commit": "8fb6a5f02592f36342aecafe8b830cff276cb797",
+  "source_commit": "2485f158d9296b76f9194087c0360b60071c578a",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -2134,6 +2134,26 @@
       "evidence": [
         "federation-design/packages/react/src/shell/MobileNav.jsx",
         "federation-design/packages/react/tests/shell-contracts.test.mjs",
+        "federation-design/fixture-lab/tests/runtime-matrix.mjs"
+      ]
+    },
+    {
+      "pattern": "federation-design/packages/react/src/overlay/OverlayPanel\\.jsx:[0-9]+:×",
+      "classification": "CLIENT_STATE",
+      "rationale": "The overlay panel's close control calls the host's onClose and returns focus to the panel's toggle; the design-system component holds no data and makes no backend request. Exercised in three browsers by the fixture matrix's overlay suite.",
+      "evidence": [
+        "federation-design/packages/react/src/overlay/OverlayPanel.jsx",
+        "federation-design/packages/react/tests/overlay-contracts.test.mjs",
+        "federation-design/fixture-lab/tests/runtime-matrix.mjs"
+      ]
+    },
+    {
+      "pattern": "federation-design/packages/react/src/overlay/OverlayToggle\\.jsx:[0-9]+:unlabeled-control",
+      "classification": "CLIENT_STATE",
+      "rationale": "The overlay toggle calls the host's onToggle to show or hide a client-side panel over the map; its label is a required prop and it makes no backend request. Exercised in three browsers by the fixture matrix's overlay suite.",
+      "evidence": [
+        "federation-design/packages/react/src/overlay/OverlayToggle.jsx",
+        "federation-design/packages/react/tests/overlay-contracts.test.mjs",
         "federation-design/fixture-lab/tests/runtime-matrix.mjs"
       ]
     },
