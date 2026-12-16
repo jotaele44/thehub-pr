@@ -88,10 +88,18 @@ test('the dialog is a native modal that is labelled and returns focus', () => {
   assert.match(source, /aria-labelledby=\{titleId\}/)
   assert.match(source, /aria-describedby=\{description \? descriptionId : undefined\}/)
   assert.match(source, /openerRef\.current = document\.activeElement/)
-  // A late close event must not close a dialog that was opened again.
-  assert.match(source, /if \(dialogRef\.current\?\.open\) return\s*const opener = openerRef\.current/)
+  // Focus goes back the moment the dialog closes (its open attribute goes),
+  // not when the close event arrives: that comes later, after focus may have
+  // moved on.
+  assert.match(source, /observer\.observe\(dialog, \{ attributes: true, attributeFilter: \['open'\] \}\)/)
+  assert.match(source, /new MutationObserver\(\(\) => \{\s*\/\/[^\n]*\n\s*if \(dialog\.open\) return\s*const opener = openerRef\.current/)
   assert.match(source, /if \(adrift && opener\?\.isConnected\) opener\.focus\?\.\(\)/)
   assert.match(source, /active === document\.body \|\| dialogRef\.current\?\.contains\(active\)/)
+  // A late close event must not close a dialog that was opened again, and
+  // moves no focus.
+  const handleClose = source.slice(source.indexOf('const handleClose'), source.indexOf('const handleCancel'))
+  assert.match(handleClose, /if \(dialogRef\.current\?\.open\) return\s*if \(openRef\.current\) onClose\?\.\(\)/)
+  assert.doesNotMatch(handleClose, /focus\(/)
   assert.match(source, /if \(!dismissible\) event\.preventDefault\(\)/)
   assert.match(source, /event\.target === event\.currentTarget/)
   assert.match(source, /\[data-autofocus\]/)

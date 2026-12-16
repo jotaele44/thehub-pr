@@ -5,6 +5,25 @@ versioning; each entry states its impact class, as the governance section of
 `docs/FEDERATION_DESIGN_SYSTEM_V1.md` requires. Versions before 0.6 predate
 this file; their scope is recorded in `docs/FEDERATION_DESIGN_SYSTEM_v0_4_CANDIDATE.md`.
 
+## Unreleased
+
+Impact: **patch.** No export, prop, class name or custom property changes.
+Found by the fixture matrix, where Chromium intermittently failed
+`dialog_removed_while_open_returns_focus` and the `locale_switch_*` checks.
+
+### Fixed
+
+- `FederationDialog`: focus now goes back to the opener at the moment the
+  dialog closes, not when its `close` event arrives. Chromium delivers that
+  event with the next frame. If, before it arrived, another dialog had opened
+  and been removed (leaving focus on `<body>` on its way back to that dialog's
+  opener), focus went to the first dialog's opener instead. The `close` event
+  now only tells the host.
+- `FederationMobileNav`: closing the "More" sheet returns focus to "More" as
+  the sheet closes, and only if nothing else has taken it. The `close` event
+  used to move focus to "More" unconditionally, pulling it away from wherever
+  it had gone since.
+
 ## 0.6.0 (2026-12-15)
 
 Impact: **none at run time.** The source is the same as 0.6.0-rc.2; a consumer

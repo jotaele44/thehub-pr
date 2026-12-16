@@ -77,7 +77,11 @@ test('the More sheet is a native modal dialog that returns focus', () => {
   assert.match(mobile, /aria-expanded=\{open\}/)
   assert.match(mobile, /aria-current=\{moreActive \? 'page' : undefined\}/)
   assert.match(mobile, /onClose=\{handleClose\}/)
-  assert.match(mobile, /moreRef\.current\?\.focus\(\)/)
+  // Focus returns as the sheet closes, not in the later close event, and
+  // only if nothing else has taken it.
+  assert.match(mobile, /observer\.observe\(dialog, \{ attributes: true, attributeFilter: \['open'\] \}\)/)
+  assert.match(mobile, /const adrift = !active \|\| active === document\.body \|\| dialog\.contains\(active\)\s*if \(adrift\) moreRef\.current\?\.focus\(\)/)
+  assert.match(mobile, /const handleClose = useCallback\(\(\) => setOpen\(false\), \[\]\)/)
   assert.match(mobile, /onNavigate=\{close\}/)
   assert.match(mobile, /event\.target === event\.currentTarget/)
 })
