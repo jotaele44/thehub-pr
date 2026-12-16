@@ -746,6 +746,22 @@ def test_runtime_receipt_tools_speak_the_auditor_schema():
     )
 
 
+def test_runtime_receipt_recorder_writes_only_inside_the_repository():
+    """RUNTIME_RECEIPT_OUT and the outputFile option choose where the receipt
+    goes. The recorder resolves that against the repository root and returns
+    before any write unless the result is inside it. CodeQL's js/path-injection
+    query recognises exactly this form (an absolute, normalised path checked
+    with startsWith) as the guard; producers whose code scanning treats
+    environment variables as untrusted input fail the build without it."""
+    recorder = (_TEMPLATES / "gui" / "runtime-receipt.mjs").read_text()
+    assert 'this.root = path.resolve(git(configDir, "rev-parse", "--show-toplevel").trim());' in recorder
+    resolve = recorder.index("const output = path.resolve(this.root, target);")
+    guard = recorder.index("if (!output.startsWith(this.root + path.sep)) {", resolve)
+    refuse = recorder.index('return { status: "failed" };', guard)
+    first_write = min(recorder.index("fs.mkdirSync(path.dirname(output)"), recorder.index("fs.writeFileSync(output"))
+    assert resolve < guard < refuse < first_write
+
+
 @pytest.mark.parametrize("program_id", _JSX_PRODUCERS)
 def test_runtime_receipt_workflow_renders_valid_and_least_privilege(program_id):
     mod = _renderer()
