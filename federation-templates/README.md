@@ -369,6 +369,30 @@ templated yet. They differ per repository in ways that need a live backend to
 verify (backend module name, seed and teardown scripts, environment, mobile
 projects), so they are settled in the first producer's adoption change.
 
+### Runtime receipts
+
+Three more `gui/` templates carry the runtime receipt rule
+([`federation-audit/README.md`](../federation-audit/README.md), "Runtime receipts"):
+
+| Template | Renders to | Set |
+|---|---|---|
+| `gui/runtime-receipt.mjs` | `<producer>/{{FRONTEND_DIR}}/tests/support/runtime-receipt.mjs` | `_runtime_receipt` |
+| `gui/check_runtime_receipt.py` | `<producer>/scripts/check_runtime_receipt.py` | `_runtime_receipt` |
+| `gui/gui-runtime-receipt.yml` | `<producer>/.github/workflows/gui-runtime-receipt.yml` | `_runtime_receipt` |
+
+These render into producers only; the hub has no copy. `runtime-receipt.mjs`
+gives a Playwright spec a `check()` wrapper for each observation and is also the
+reporter that writes the receipt, `runtime-receipt.json` in the producer's
+`.federation/` directory.
+The workflow re-runs the spec against the seeded backend and runs the comparator,
+which fails unless the fresh run matches the committed receipt check for check.
+
+`_runtime_receipt` is an adoption list too, JSX producers only. The repository's
+own adoption change adds what is not templated: the spec, the
+`runtime-receipt.playwright.config.mjs` that names this reporter with its
+`boundPaths` and sets `retries: 0`, the committed receipt, and the contract's
+`runtime_evidence` pointing at it. Listed today: `centinelas-pr`.
+
 Before changing `gui/check_gui_parity.py`, run it read-only against every producer
 checkout and compare with that producer's own result:
 
