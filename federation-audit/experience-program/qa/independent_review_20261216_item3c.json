@@ -1,0 +1,110 @@
+{
+ "schema": "federation.experience-program.independent-review/1",
+ "packet": "qa/INDEPENDENT_REVIEW_PACKET.md",
+ "reviewer": {
+  "name": "Claude review agent (one fresh agent with no prior session context)",
+  "designated_by": "repository owner (jotaele44), 2026-12-01; the same designation as qa/independent_review_20261201.json",
+  "relationship_to_work": "Not the author of the fixes; same model family as the authoring session. Given the code, qa/independent_review_20261215_item3b.json and aguayluz-pr#523's changes as claims to test, not the author's conclusions. Not a human review.",
+  "date": "2026-12-16",
+  "method": "Worktree at aguayluz-pr main 53f1ff6 after npm ci; vitest, eslint, vite build, check_gui_parity and the main gui-parity Playwright suite (temporary config, Chromium 1243); mutation checks on each claim, each restored; probes of guard bypasses; rendered contrast measured in Chromium, Firefox and WebKit with Playwright 1.63 on /analytics, /sector/power, / (sectors routed to zero) and /events/:id, compositing translucent backgrounds. Servers stopped by PID; worktree removed."
+ },
+ "items": {
+  "3": {
+   "scope": "aguayluz-pr dashboard/ follow-up to item 3, as merged in aguayluz-pr#523 (fix commit ee8526d90, merge 53f1ff628): Recharts tick colour, DroughtMap export caption, the untracked sector card on /, the extended contrast guard, and the new EventDetailPage and OverviewPage tests. The rest of b0b5692..53f1ff628 is a vite 8.4.1 -> 8.4.2 bump (#505) and scheduled data refreshes under data/, which were not reviewed.",
+   "head": "aguayluz-pr@53f1ff628f4801392d53077ebb02545c7d8feaab (origin/main); previous review at b0b5692; pre-#520 baseline 70679f182",
+   "engines": {
+    "playwright_probes": "1.63.0 (global)",
+    "playwright_test_e2e": "@playwright/test from dashboard lockfile, run with Chromium 1243 via a temporary config",
+    "chromium": "153.0.8010.12",
+    "firefox": "155.0",
+    "webkit": "26.6",
+    "vitest": "5.1.2",
+    "node": "22.23.5",
+    "tailwindcss": "4.3.5"
+   },
+   "verdict": "ACCEPT WITH CHANGES",
+   "tests": "After npm ci: vitest 436/436 in 52 files; eslint exit 0; vite build exit 0; scripts/check-merge-integrity.test.mjs 6/6 under vitest; python scripts/check_gui_parity.py PASS new=0; tools/check_docs_sync.py --base b0b5692 reported 0 violations; gui-parity Playwright suite 70/70 in Chromium. That run needed a temporary config with executablePath set to chromium-1243 and video off, because chromium_headless_shell-1259 and ffmpeg-1013 are not installed here. Mutations: (a) AnalyticsPage, SectorDetailPage or OverviewPage restored from b0b5692 makes the guard fail with \"tick={{ fill: '#64748b' (3.08:1)\". Reverting only the Overview tick line also fails it. (b) OverviewPage restored from b0b5692 makes OverviewPage.test.jsx fail. Re-adding only opacity-60 (dashed frame kept) also fails it. (c) EventDetailPage restored from 70679f182 makes EventDetailPage.test.jsx fail. Each targeted change fails it too: link shade set to current, current shade set to separator, focus-visible:underline removed, aria-hidden removed from the separator, aria-current removed. (d) The DroughtMap caption back at #64748b leaves the guard green, as the author states.",
+   "previous_required": [
+    {
+     "item": "Change the Recharts tick fill '#64748b' to a passing colour at AnalyticsPage.jsx:79,91,103, SectorDetailPage.jsx:74-75 and OverviewPage.jsx:247, and extend the guard to measure hex literals given to fill, color and stroke props and style objects (or route axis colours through one checked constant)",
+     "status": "PARTIAL",
+     "evidence": "Colour change MET: all six sites are #94a3b8, rendered at 6.96:1 in Chromium, Firefox and WebKit on /analytics, /sector/power and /. Guard extension partly met: it reads inline tick/label/labelStyle/itemStyle fill|color, style={{ color }}, *_STYLE and CSS color:, and fails on the old literal. It does not read tick objects held in ordinary variables, which two components use (MonitoringCharts, AquiferSeriesChart). It does not read stroke, JSX fill= on SVG text, or contentStyle/wrapperStyle color, and it ignores non-hex literals."
+    },
+    {
+     "item": "Stop dimming the untracked sector card's text below 4.5:1 (OverviewPage.jsx:215, opacity-60)",
+     "status": "MET",
+     "evidence": "opacity-60 removed; computed opacity 1 in three engines; card text at 6.80:1 to 8.89:1. Unit test fails on the old card and on opacity-60 alone."
+    },
+    {
+     "item": "Add a breadcrumb test for EventDetailPage matching the AlertDetailPage one",
+     "status": "MET",
+     "evidence": "EventDetailPage.test.jsx added. It fails on the pre-#520 page and on five targeted mutations. Rendered values match the previous review: 12.1, 7.66 and 13.56:1."
+    },
+    {
+     "item": "Earlier minor carried in item3b: scrollRegion inline ref rebuild, existingRef untested",
+     "status": "NOT MET (not in #523's scope; unchanged)",
+     "evidence": "#523 does not touch dashboard/src/lib/scrollRegion.js."
+    },
+    {
+     "item": "Earlier minor carried in item3b: Tailwind 4 forms not flagged (text-(--dim), text-[gray], opacity via variable, runtime class names, text-muted-foreground)",
+     "status": "NOT ADDRESSED (unchanged; not required)",
+     "evidence": "The class-guard regex and measure() are unchanged in #523 apart from the new literal pass."
+    }
+   ],
+   "verified": [
+    "Claim 1 MET. All five #64748b tick literals (AnalyticsPage x3, SectorDetailPage x2, OverviewPage x1) are now #94a3b8, and the DroughtMap caption fillStyle is #94a3b8. Rendered in Chromium, Firefox and WebKit: /analytics has 15 x-axis and 13 y-axis tick labels in rgb(148,163,184), 10px, on the chart card rgb(15,23,42), 6.96:1 (was 3.75:1). /sector/power has 9 tick labels at 6.96:1. The Overview reservoir y-axis has 4 tick labels at 6.96:1. No opacity ancestors and no filters were found on these labels.",
+    "Claim 2 MET. In all three engines the untracked cards (/sector/water and /sector/telecom, with /summary/sectors routed to total 0) have computed opacity 1, border-style dashed, border oklch(0.372 0.044 257.287) (slate-700) and data-untracked=\"true\". Tracked cards have no data-untracked attribute and a solid border. Text inside the untracked card, on a composited background of rgb(7,12,31): the sector label (sky-400 / violet-400) is 8.89:1 and 6.80:1, the em dash at 24px is 7.37:1, and 'No assets tracked in this sector' at 11px is 7.37:1 (was 3.31:1).",
+    "Claim 3 PARTIAL. The guard measures hex literals in tick/label/labelStyle/itemStyle fill|color, style={{ color }}, *_STYLE constants and CSS color:. Multi-line tick objects, spread before color, !important and 3/6-digit hex are caught. 4- and 8-digit hex are reported as unreadable. The self-test covers both passing and failing samples. The guard fails on the pre-#523 tick colour (3.08:1 against its slate-800 reference). Not caught: see findings.",
+    "Claim 4 MET. EventDetailPage.test.jsx checks the nav landmark, the href, aria-current, the aria-hidden separator, three distinct shades, and hover/focus underline. It fails on the pre-#520 page and on each targeted mutation. Rendered in three engines: link sky-300 12.1:1, separator slate-400 7.66:1, current slate-300 13.56:1 on rgb(2,6,24).",
+    "Claim 5 MET for class-based opacity. OverviewPage.test.jsx fails on the b0b5692 card and on opacity-60 re-added alone. It passes with an inline style opacity (see findings).",
+    "Author's statement that the 3 check-merge-integrity failures came from a stale node_modules is consistent with what I saw: 6/6 after npm ci.",
+    "AGENTS.md GUI change protocol: #523 adds no capability, route, endpoint or control. It restyles existing ones. Steps 1-4 do not apply, and the commit leaves .federation/ and the parity baseline untouched. For step 5, check_gui_parity.py passes, and the commit message records that. The commit does not mention npm run test:gui-parity. I ran its main Playwright config: 70/70 in Chromium. The three electricity-* Playwright configs were not run. Judgement: followed as far as it applies, except that the author did not record a test:gui-parity run."
+   ],
+   "findings": [
+    {
+     "severity": "minor",
+     "title": "Tick styles held in a variable are not read by the literal guard, and the repo already uses that form",
+     "detail": "MonitoringCharts.jsx:22 and AquiferSeriesChart.jsx:7 define `const axis = { fill: '#94a3b8', fontSize: 11 }` and pass tick={axis}. The guard's regex needs an inline tick={{ ... }} or a name ending in STYLE, so these objects are never measured. Both pass today. Changing either to #64748b leaves the guard green. The guard also does not read contentStyle or wrapperStyle color, a JSX fill= attribute on SVG <text>/<Label>, a style={{ fill }}, CSS fill:, an uppercase COLOR:, MapLibre 'text-color' paint, or canvas fillStyle (the last is a stated exclusion). The previous required item allowed this route as an alternative: one checked constant for axis colours.",
+     "evidence": "Mutation: MonitoringCharts.jsx:22 and AquiferSeriesChart.jsx:7 set to #64748b, contrast-classes.test.js 6/6 pass. Probe output: tick via variable [], contentStyle color [], wrapperStyle color [], <text fill=\"#64748b\"> [], <Label fill='#64748b'> [], style={{ fill }} [], CSS 'fill: #64748b' [], 'COLOR: #64748b' []."
+    },
+    {
+     "severity": "minor",
+     "title": "Non-hex colour literals pass the literal guard silently",
+     "detail": "The class guard refuses an arbitrary colour it cannot measure (rgb/hsl/oklch/var). The literal guard only matches #hex, so tick={{ fill: 'rgb(100,116,139)' }}, 'hsl(...)', a named colour such as 'gray', a template-literal hex, or style={{ color: varName }} are neither measured nor refused. The two halves of the guard are inconsistent. None of these forms appears in src today.",
+     "evidence": "Probes: tick rgb() [], tick hsl() [], tick 'gray' [], tick `#64748b` [], style color rgb [], style color variable [], CSS 'color: rgb(100 116 139)' [], CSS 'color: var(--dim)' []."
+    },
+    {
+     "severity": "nit",
+     "title": "OverviewPage test checks opacity classes only",
+     "detail": "The untracked-card test rejects opacity-N classes on the card and its descendants. An inline style={{ opacity: 0.6 }} on the card passes the test. Low-contrast text classes inside the card are still caught by the class guard (text-slate-600 fails at 1.94:1).",
+     "evidence": "Mutation adding style={untracked ? { opacity: 0.6 } : undefined}: OverviewPage.test.jsx 1/1 pass."
+    },
+    {
+     "severity": "nit",
+     "title": "The dashed frame that marks an untracked card is low-contrast",
+     "detail": "The border is slate-700 at about 1.87:1 on the card fill and 1.95:1 on the page. The state is also given in text ('No assets tracked in this sector', em dash), so it does not rely on the frame or on colour. No WCAG failure, noted for the record. Hovering applies filter brightness(1.1); text contrast only rises.",
+     "evidence": "Computed border colour oklch(0.372 0.044 257.287) in three engines; contrast computed against composited rgb(7,12,31) and rgb(2,6,24)."
+    },
+    {
+     "severity": "nit",
+     "title": "Coloured (non-grey) text is outside both guards",
+     "detail": "A breadcrumb link changed to text-sky-700 still passes EventDetailPage.test.jsx (shades stay distinct) and passes the class guard, which reads only grey families. This is an existing design choice, unchanged by #523.",
+     "evidence": "Mutation sky-300 -> sky-700: EventDetailPage.test.jsx pass; offendersIn('text-sky-700') = []."
+    }
+   ],
+   "required_before_pass": [
+    "Bring variable-held chart text styles under the guard: either measure object literals assigned to any name and later passed to tick/label/labelStyle/itemStyle/contentStyle (at minimum the `const axis = {...}` form in MonitoringCharts.jsx:22 and AquiferSeriesChart.jsx:7), or move all axis tick styles to one named, checked constant (for example CHART_AXIS_STYLE in lib/format.js, which the *_STYLE rule already reads) and use it in every chart. Add a self-test sample for the chosen form."
+   ],
+   "not_checked": [
+    "DroughtMap export caption rendered on its canvas (only the source value was checked; canvas text is outside the guard by design)",
+    "Tooltip text contrast and colours of pie and other chart labels beyond axis ticks",
+    "The electricity-review, electricity-jobs and electricity-registry Playwright configs in test:gui-parity; the gui-parity suite in Firefox and WebKit",
+    "Screen-reader output",
+    "Forced colours, high contrast, and zoom or reflow",
+    "Pages with real backend data: the backend run here had no assets or events, so /assets, /events, /events/:id, /readings and /summary/sectors were routed with synthetic data in Playwright",
+    "The vite 8.4.2 bump and the data/ refresh commits in the same range"
+   ]
+  }
+ },
+ "summary": "Item 3 accepted with changes at aguayluz-pr 53f1ff6: the tick colour (6.96:1, was 3.75:1), the untracked card (opacity 1, text 6.80-8.89:1) and the EventDetailPage breadcrumb test are met in three engines; one required change remains, the guard must also measure chart text styles held in variables (MonitoringCharts and AquiferSeriesChart pass tick={axis})."
+}
