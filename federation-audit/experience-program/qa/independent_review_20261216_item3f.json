@@ -1,0 +1,99 @@
+{
+ "schema": "federation.experience-program.independent-review/1",
+ "packet": "qa/INDEPENDENT_REVIEW_PACKET.md",
+ "reviewer": {
+  "name": "Claude review agent (one fresh agent with no prior session context)",
+  "designated_by": "repository owner (jotaele44), 2026-12-01; the same designation as qa/independent_review_20261201.json",
+  "relationship_to_work": "Not the author of the fixes; same model family as the authoring session. Given the code, qa/independent_review_20261216_item3e.json and aguayluz-pr#527's changes as claims to test, not the author's conclusions. Not a human review.",
+  "date": "2026-12-16",
+  "method": "Detached worktree at aguayluz-pr main e7bc0c596 (dashboard/tests/gui-parity.spec.mjs identical to 62b99c983, the merge of #527) with the installed node_modules linked; the three contrast e2e tests in Chromium through a temporary config (--repeat-each=2); the self-check in WebKit; expected ratios computed by hand; mutants of renderedContrast() and of the untracked card text, each restored. Worktree restored with git checkout and temporary files removed."
+ },
+ "items": {
+  "3": {
+   "scope": "aguayluz-pr item 3: renderedContrast() and its three contrast e2e tests in dashboard/tests/gui-parity.spec.mjs, as merged by PR #527 (62b99c983). The only change to dashboard/ since b1bd30fa0 is this file (+12/-3): the reader-limits comment, a third fixture element (#faded, under an opacity:0.4 ancestor) and absolute assertions in the self-check. The reader code itself is unchanged.",
+   "head": "e7bc0c596 (spec identical to 62b99c983)",
+   "engines": [
+    "chromium 1243 (@playwright/test from the dashboard lockfile; full config on ports 5193/8049, plus a server-less config for the self-check mutants)",
+    "webkit 2359 (self-check only)"
+   ],
+   "verdict": "ACCEPT",
+   "tests": [
+    {
+     "name": "the contrast reader measures translucent text and backgrounds as rendered",
+     "result": "pass",
+     "evidence": "Chromium full config, 2 of 2 with --repeat-each=2. Instrumented values: solid 6.9627, faint 2.1551, faded 2.1636 (opacity 0.4), layered 7.5567. Also passes in WebKit 2359."
+    },
+    {
+     "name": "chart axis text on /analytics meets 4.5:1 against the chart card",
+     "result": "pass",
+     "evidence": "Chromium, 2 of 2 with --repeat-each=2."
+    },
+    {
+     "name": "an untracked sector card on / is framed, not faded, and its text meets 4.5:1",
+     "result": "pass",
+     "evidence": "Chromium, 2 of 2 with --repeat-each=2. CI 'GUI Reachability E2E' succeeded on the PR head d2065f0fb. The checks on merge commit 62b99c983 show as cancelled, and later main commits are [skip ci] refreshes."
+    }
+   ],
+   "previous_required": [
+    {
+     "item": "item3e minor (a): the self-check's background assertion was only relative",
+     "status": "met",
+     "evidence": "The relative assertion `layered > solid` is replaced by expect(layered.ratio).toBeCloseTo(7.56, 1) (line 301). Skip-translucent fails at 7.861 and flatten fails at 7.009 (both 'Expected: 7.56')."
+    },
+    {
+     "item": "item3e minor (b): ancestor opacity not covered",
+     "status": "met",
+     "evidence": "#faded sits under an opacity:0.4 ancestor and asserts opacity \u22480.4 and ratio \u22482.16. Dropping ancestor opacity fails with 'Expected: 0.4, Received: 1'."
+    },
+    {
+     "item": "item3e nit: limits for own background and background-image",
+     "status": "met",
+     "evidence": "The comment at lines 228-234 states both limits, and that an ancestor's opacity fades the text but not that ancestor's background. Mutants M12 and M16 below confirm the code behaves as the comment says."
+    },
+    {
+     "item": "item3d: apply alpha once (getImageData is unpremultiplied); add a self-check",
+     "status": "met",
+     "evidence": "Line 245 is `return [r, g, b, a / 255]`. The old divide reader fails the self-check at 8.1278 and premultiplying again fails it at 1.2056."
+    }
+   ],
+   "verified": [
+    "Claim 1 met. I computed the WCAG values myself. 40% rgb(15,23,42) over #020618 gives about rgb(7.2,12.8,31.2) and 7.543:1 for #94a3b8. Chromium reads the layer back as [15,22,42] (a rounding artefact), which gives 7.557:1. Both are inside toBeCloseTo(7.56,1), the band 7.51 to 7.61. The broken readers sit outside it: skip gives 7.861 and flatten gives 7.009.",
+    "Claim 2 met. I computed opaque #94a3b8 on #0f172a as 6.963:1, and at 40% alpha as 2.1636:1. The reader measured #faded at opacity 0.4 and 2.1636:1. #faint measured 2.1551 because the canvas quantises its colour, which is still inside 2.16\u00b10.05.",
+    "Claim 3 met. The comment above renderedContrast() lists the own-background, background-image and ancestor-opacity limits.",
+    "Claim 4 met. Each claimed mutant fails the self-check in Chromium. Skip translucent bg: layered 7.8614. Flatten bg: layered 7.0091. Drop ancestor opacity: faded opacity 1 and ratio 6.9627. Ink alpha without opacity: faded 6.9627. Old premultiply/divide reader: faint 8.1278 (layered 6.6885).",
+    "Further mutants that the self-check kills. Ignore alpha, [r,g,b,1]: faint 6.9097. Premultiply again: faint 1.2056. Opacity squared: faded 1.3034. Ancestors not reversed: solid 2.5640. Keep only opaque layers: layered 7.8614. Luminance not linearised: solid 4.9145.",
+    "Claim 5 met. All three contrast tests pass locally in Chromium (6 of 6 with --repeat-each=2), and CI passed them on the PR head d2065f0fb.",
+    "The positive control still works. Adding opacity-40 to the untracked card's <p> in OverviewPage.jsx makes the card test fail with 'No assets tracked in this sector, Expected: 1, Received: 0.4'."
+   ],
+   "findings": [
+    {
+     "severity": "nit",
+     "where": "dashboard/tests/gui-parity.spec.mjs:258-259",
+     "what": "Nothing tests the measured element's own opacity. Mutant M8 multiplies opacity only for ancestors (the break moved above `opacity *=`). It passes the self-check, and it also passes all three e2e tests when the card's <p> itself has opacity-40.",
+     "why": "If the reader regresses this way, text faded on the element itself, such as a span with an opacity class, would read at full contrast. One more fixture, <span style=\"color:#94a3b8;opacity:0.4\"> expecting about 2.16, would cover it. The reader is correct today, so this is a gap in regression protection, not a wrong result."
+    },
+    {
+     "severity": "nit",
+     "where": "dashboard/tests/gui-parity.spec.mjs:254-258",
+     "what": "Three more mutants survive the self-check. Replacing the opacity product with Math.min (M15) survives because the fixture has only one opacity ancestor. Starting the background from black instead of white (M11) survives because every fixture has an opaque root background.",
+     "why": "These matter only for nested opacity or a chain with no opaque background. The card test's opacity===1 assertion still catches any fading on that card. Low risk."
+    },
+    {
+     "severity": "nit",
+     "where": "dashboard/tests/gui-parity.spec.mjs:228-229",
+     "what": "The comment says the text is composited over 'every ... background behind it', but only ancestors' background-color is composited. Positioned siblings or overlays behind the text are not.",
+     "why": "This limit predates #527. It is worth one more clause if the reader is reused elsewhere."
+    }
+   ],
+   "required_before_pass": [],
+   "not_checked": [
+    "Firefox. Not run in this pass; the previous review found the local Firefox 1543 build incompatible.",
+    "WebKit page tests. Only the self-check was run in WebKit (it passed).",
+    "The rest of the gui-parity suite and the other specs. Out of scope.",
+    "vitest, eslint and docs-sync. Not rerun, because #527 changes only the e2e spec file.",
+    "Reader correctness for gradients, own backgrounds and non-ancestor overlays. These are documented as limits."
+   ]
+  }
+ },
+ "summary": "Item 3 passes. #527 closes both minors from item3e. The self-check now asserts absolute values, and I checked each one by hand: solid 6.963, faint and faded 2.164, layered 7.543 to 7.557 depending on canvas rounding. It also covers ancestor opacity: #faded measures opacity 0.4 and 2.1636:1. The reader-limits comment is accurate. All five claimed mutants fail the self-check: skip bg at 7.861, flatten at 7.009, drop ancestor opacity at opacity 1 and 6.963, ink without opacity at 6.963, and the old reader at 8.128. Six further mutants also fail. The three contrast tests pass in Chromium (6 of 6), and the self-check passes in WebKit. The remaining gaps are nits. The main one is the element's own opacity: a reader that ignores it survives every test, even with a faded card <p>. They are worth a one-line fixture later, and none blocks."
+}
