@@ -273,7 +273,7 @@ export default function IntelligenceWorkspace({ adapter }) {
       {loading ? (
         <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground" role="status">Loading workspace records…</div>
       ) : (
-        <div className="grid gap-3 xl:grid-cols-[minmax(260px,0.8fr)_minmax(420px,1.8fr)_minmax(300px,1fr)]">
+        <div className="grid gap-3 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.8fr)_minmax(0,1fr)]">
           <section className="min-w-0 rounded-xl border border-border bg-card" aria-label={`${adapter.label} event feed`}>
             <div className="flex items-center justify-between border-b border-border px-3 py-2.5">
               <div>
