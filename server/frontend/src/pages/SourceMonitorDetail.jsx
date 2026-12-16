@@ -8,6 +8,9 @@ import StatusChip from "@/components/shared/StatusChip";
 import IdCode from "@/components/shared/IdCode";
 import EmptyState from "@/components/shared/EmptyState";
 import { FRESHNESS, MONITOR_STATUS, TIER } from "@/lib/chips";
+import { enumLabel } from "@/i18n";
+import { useT } from "@/i18n/useT";
+import { formatDateTime } from "@/lib/format";
 import {
   MONITOR_COLLECTION, PRODUCER_NAMES, ageDays, formatLabel, freshnessReference, freshnessState, producerMonitorPath,
   successBasisLabel,
@@ -26,12 +29,15 @@ function Field({ label, children }) {
 // in its source_monitors stream and where the row came from.
 const isStream = (row) => row.origin === "stream";
 export default function SourceMonitorDetail() {
+  const { t, locale } = useT();
   const { monitorId } = useParams();
   // A producer Monitor tab passes itself in the navigation state, so the way back
   // leads there; any other arrival (a link, a reload) leads to the federation view.
   const fromProducer = useLocation().state?.fromProducer;
   const producerTab = producerMonitorPath(fromProducer);
-  const backName = producerTab ? `${PRODUCER_NAMES[fromProducer]} Monitor` : "Source Monitor";
+  const backName = producerTab
+    ? t('sources.monitor.detail.producer_monitor', { producer: PRODUCER_NAMES[fromProducer] })
+    : t('sources.monitor.title');
   const { data: row, isLoading, error } = useQuery({
     queryKey: ["entity", MONITOR_COLLECTION, "get", monitorId],
     queryFn: () => federation.entities[MONITOR_COLLECTION].get(monitorId),
@@ -40,22 +46,24 @@ export default function SourceMonitorDetail() {
 
   const back = (
     <Link to={producerTab || "/source-monitor"}
-      aria-label={producerTab ? `Back to the ${backName} tab` : `Back to ${backName}`}
+      aria-label={producerTab
+        ? t('sources.monitor.detail.back_tab', { name: backName })
+        : t('sources.monitor.detail.back', { name: backName })}
       className="mb-4 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
       <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> {backName}
     </Link>
   );
 
   if (isLoading) {
-    return <div>{back}<p role="status" className="text-sm text-muted-foreground">Loading source…</p></div>;
+    return <div>{back}<p role="status" className="text-sm text-muted-foreground">{t('sources.monitor.detail.loading')}</p></div>;
   }
   if (error || !row) {
     return (
       <div>
         {back}
         <div className="rounded-xl border border-border bg-card">
-          <EmptyState title="Monitored source not found"
-            description={`No ${MONITOR_COLLECTION} row with id ${monitorId}. It may have been dropped from its producer's source_monitors stream on the last ingest.`} />
+          <EmptyState title={t('sources.monitor.detail.not_found')}
+            description={t('sources.monitor.detail.not_found_note', { collection: MONITOR_COLLECTION, id: monitorId })} />
         </div>
       </div>
     );
@@ -64,7 +72,7 @@ export default function SourceMonitorDetail() {
   const freshness = freshnessState(row);
   const age = ageDays(row);
   const reference = freshnessReference(row);
-  const when = (value) => (value ? new Date(value).toLocaleString() : null);
+  const when = (value) => formatDateTime(value, locale) || null;
   const producerMonitor = producerMonitorPath(row.producer);
 
   return (
@@ -72,66 +80,68 @@ export default function SourceMonitorDetail() {
       {back}
       <PageHeader icon={Gauge} title={row.name || row.source_id} badge={row.producer}
         description={isStream(row)
-          ? "Read-only. Reported by the producer in its source_monitors stream."
-          : "Read-only. Loaded by the retired hub-side registry reader (legacy); the next ingest of a source_monitors stream replaces it."} />
+          ? t('sources.monitor.detail.intro_stream')
+          : t('sources.monitor.detail.intro_legacy')} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section aria-labelledby="monitor-normalized" className="rounded-xl border border-border bg-card p-4">
-          <h2 id="monitor-normalized" className="mb-2 text-sm font-semibold">Monitoring</h2>
+          <h2 id="monitor-normalized" className="mb-2 text-sm font-semibold">{t('sources.monitor.detail.monitoring')}</h2>
           <dl className="divide-y divide-border">
-            <Field label="Source ID"><IdCode>{row.source_id}</IdCode></Field>
-            <Field label="Producer">
+            <Field label={t('field.source_id')}><IdCode>{row.source_id}</IdCode></Field>
+            <Field label={t('sources.monitor.producer')}>
               {producerMonitor ? <Link to={producerMonitor} className="hover:underline">{row.producer}</Link> : row.producer}
             </Field>
-            <Field label="Family">{row.producer_family}</Field>
-            <Field label="Evidence tier">{row.evidence_tier ? <StatusChip map={TIER} value={row.evidence_tier} /> : null}</Field>
-            <Field label="Cadence">
-              {formatLabel(row.cadence)}
+            <Field label={t('sources.monitor.family')}>{row.producer_family}</Field>
+            <Field label={t('sources.monitor.detail.evidence_tier')}>{row.evidence_tier ? <StatusChip map={TIER} value={row.evidence_tier} /> : null}</Field>
+            <Field label={t('sources.monitor.cadence')}>
+              {enumLabel(t, formatLabel(row.cadence))}
             </Field>
-            <Field label="Declared status">
+            <Field label={t('sources.monitor.declared_status')}>
               <StatusChip map={MONITOR_STATUS} value={formatLabel(row.status)} />
             </Field>
-            <Field label="Freshness">
+            <Field label={t('sources.monitor.freshness')}>
               <StatusChip map={FRESHNESS} value={freshness} />
               <span className="ml-2 text-muted-foreground">
-                {age === null ? "no time to measure from" : `${age}d ago, from the ${
-                  reference.kind === "last_success" ? "last success" : "producer's last export package"}`}
+                {age === null
+                  ? t('sources.monitor.detail.no_time')
+                  : reference.kind === "last_success"
+                    ? t('sources.monitor.detail.age_success', { n: age })
+                    : t('sources.monitor.detail.age_export', { n: age })}
               </span>
             </Field>
-            <Field label="Last success">
+            <Field label={t('sources.monitor.detail.last_success')}>
               {when(row.last_success_at)}
               <span className={row.last_success_at ? "ml-2 text-muted-foreground" : "text-muted-foreground"}>
-                {row.last_success_at ? `(${successBasisLabel(row).toLowerCase()})` : successBasisLabel(row)}
+                {row.last_success_at ? `(${enumLabel(t, successBasisLabel(row)).toLowerCase()})` : enumLabel(t, successBasisLabel(row))}
               </span>
             </Field>
             {row.last_attempt_at ? (
-              <Field label="Last attempt">
+              <Field label={t('sources.monitor.detail.last_attempt')}>
                 {when(row.last_attempt_at)}
                 {row.last_attempt_status ? <span className="ml-2 text-muted-foreground">({row.last_attempt_status})</span> : null}
               </Field>
             ) : null}
-            <Field label="Producer export">{when(row.producer_last_package_at) || <span className="text-muted-foreground">no export package found</span>}</Field>
-            <Field label="Origin">{isStream(row) ? "source_monitors stream" : "legacy registry reader (retired)"}</Field>
-            <Field label="Link">
+            <Field label={t('sources.monitor.detail.producer_export')}>{when(row.producer_last_package_at) || <span className="text-muted-foreground">{t('sources.monitor.detail.no_export')}</span>}</Field>
+            <Field label={t('sources.monitor.col.origin')}>{isStream(row) ? t('sources.monitor.origin.stream') : t('sources.monitor.origin.legacy_retired')}</Field>
+            <Field label={t('sources.monitor.detail.link')}>
               {row.url ? (
                 <a href={row.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-status-info-fg break-all">
-                  {row.url} <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                  {row.url} <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 </a>
               ) : null}
             </Field>
           </dl>
           <p className="mt-3 text-xs text-muted-foreground">
-            Freshness compares this source&apos;s last success with its cadence window when the producer reports one
-            (run receipt or its own outputs); otherwise it uses the producer&apos;s last export package.
+            {t('sources.monitor.detail.freshness_note')}
           </p>
         </section>
 
         <section aria-labelledby="monitor-lineage" className="rounded-xl border border-border bg-card p-4">
-          <h2 id="monitor-lineage" className="mb-2 text-sm font-semibold">Lineage</h2>
+          <h2 id="monitor-lineage" className="mb-2 text-sm font-semibold">{t('sources.monitor.detail.lineage')}</h2>
           <dl className="divide-y divide-border">
-            <Field label="Registry file"><code>{row.lineage?.registry_path}</code></Field>
-            <Field label="Adapter">{row.lineage?.adapter}</Field>
-            <Field label="Observed">{row.observed_at ? new Date(row.observed_at).toLocaleString() : null}</Field>
+            <Field label={t('sources.monitor.detail.registry_file')}><code>{row.lineage?.registry_path}</code></Field>
+            <Field label={t('sources.monitor.detail.adapter')}>{row.lineage?.adapter}</Field>
+            <Field label={t('sources.monitor.detail.observed')}>{when(row.observed_at)}</Field>
           </dl>
         </section>
       </div>
