@@ -93,7 +93,7 @@ _gui_code: &gui_code
 # only: the workflow installs the backend from gui_backend_requirements.
 # Adoption order: centinelas-pr, skywatcher-pr.
 _runtime_receipt: &runtime_receipt
-  [centinelas-pr]
+  [centinelas-pr, skywatcher-pr]
 # Merge integrity (baseline/check_merge_integrity.py). The checker goes to every
 # repository; each main passes it. aguayluz-pr gets the checker but keeps its own
 # merge-integrity.yml, which also runs a `javascript` job over its dashboard.
