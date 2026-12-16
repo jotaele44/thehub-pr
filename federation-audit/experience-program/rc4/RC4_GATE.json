@@ -101,7 +101,7 @@
   "cross-engine/engine_matrix.json": "e143f994b264e9067b19a71a1f841a6e9a9989d1039fa5642c4d7bf568b39ec6",
   "cross-engine/commits.json": "5641ee58a720b7eacc3024b9eae0adc6e5135a4f240269589d23631b59f5b0f2",
   "cross-engine/routes.json": "0ebb124808e053c987aa990c5f88038d17f74d1cb46d7f82da3e87de8a166d32",
-  "qa/INDEPENDENT_REVIEW_PACKET.md": "6ceffb6139754fbca90752a2f49fd7c774094d2fa5fbe9f6d5fc60ff061b415f",
+  "qa/INDEPENDENT_REVIEW_PACKET.md": "4f1723197311d3eca0e5787ae213b385b18c220162413c86f31aee0ba136fe40",
   "qa/macos_observations.json": "e5c05bb3abdab31641f9dea9eca17fccae0ad478697806e91c79120a0aea009b",
   "qa/MACOS_CHECKLIST.md": "752b218c589e18a870c5f6c8b78ca9132d7faf9086d0fd34993bcba262a2a9fb",
   "qa/manual/README.md": "6480eddd38e3dd0d63bfa2363c89bc6088638c20bd35086969d697edd34c223f",
@@ -125,10 +125,11 @@
   "qa/independent_review_20261215_item2c.json": "e8d1069f6df3ae05fef57c9e0ace63d53d87bb9f06e3c486c419988837d19743",
   "qa/independent_review_20261215_item3b.json": "0d94961b3de400732e42b3b99d8e09ab11c44d790cfc3296f9e6bac72ed5525a",
   "qa/independent_review_20261216_item2d.json": "de3ea905f9689bc80f3b5f7e65ee1bf0a26a12e40c32959adfdeacd9662a6b4d",
-  "qa/independent_review_20261216_item3c.json": "0e2fe1abc88f1ed0af546e57950b190a1e62d69d7250525ecc468245b6cc1cbb"
+  "qa/independent_review_20261216_item3c.json": "0e2fe1abc88f1ed0af546e57950b190a1e62d69d7250525ecc468245b6cc1cbb",
+  "qa/independent_review_20261216_item3d.json": "20ba1a34c7a2c24394ce1ef0cc91276a21bd396d3832021bb0139d333a2dbdda"
  },
  "certification": "WITHHELD",
- "why_not_pass": "All eight applications are scanned in Chromium by the author and seven of them fixed. Pages and views were loaded or opened, not operated; no keyboard walk-through, screen reader or touch device was used; Firefox and WebKit were run against all eight applications; the engine-specific failures found in two were fixed and re-checked (cross_engine); surfaces that depend on live external data were seen only when that data happened to load; skywatcher-pr#375, aguayluz-pr#420, moneysweep-pr#719, ovnis-pr#204 and spiderweb-pr#473 are merged; centinelas-pr#198 and this pull request are not; the designated review (qa/independent_review_20261201.json) accepted two applications, accepted two with changes and rejected the Hub frontend over a tab bar defect; the fix (thehub-pr#495) and its follow-up (thehub-pr#503) were re-reviewed on 2026-12-15 and accepted with changes: the earlier findings are fixed, and two new minor ones remain; items 2 and 3 were changed (skywatcher-pr#441, aguayluz-pr#520, both merged), and item 2 was re-reviewed twice on 2026-12-15 and accepted with changes both times, then accepted on 2026-12-16 after the window-switch fix (skywatcher-pr#446) merged; item 3 was re-reviewed on 2026-12-15 and accepted with changes (chart tick text below 4.5:1 outside the guard, a faded sector card, an untested breadcrumb; the changes merged in aguayluz-pr#523 and were re-reviewed on 2026-12-16: accepted with changes, with one required change, chart text styles held in variables, in aguayluz-pr#524, not merged).",
+ "why_not_pass": "All eight applications are scanned in Chromium by the author and seven of them fixed. Pages and views were loaded or opened, not operated; no keyboard walk-through, screen reader or touch device was used; Firefox and WebKit were run against all eight applications; the engine-specific failures found in two were fixed and re-checked (cross_engine); surfaces that depend on live external data were seen only when that data happened to load; skywatcher-pr#375, aguayluz-pr#420, moneysweep-pr#719, ovnis-pr#204 and spiderweb-pr#473 are merged; centinelas-pr#198 and this pull request are not; the designated review (qa/independent_review_20261201.json) accepted two applications, accepted two with changes and rejected the Hub frontend over a tab bar defect; the fix (thehub-pr#495) and its follow-up (thehub-pr#503) were re-reviewed on 2026-12-15 and accepted with changes: the earlier findings are fixed, and two new minor ones remain; items 2 and 3 were changed (skywatcher-pr#441, aguayluz-pr#520, both merged), and item 2 was re-reviewed twice on 2026-12-15 and accepted with changes both times, then accepted on 2026-12-16 after the window-switch fix (skywatcher-pr#446) merged; item 3 was re-reviewed on 2026-12-15 and accepted with changes (chart tick text below 4.5:1 outside the guard, a faded sector card, an untested breadcrumb; the changes merged in aguayluz-pr#523 and were re-reviewed on 2026-12-16: accepted with changes, with one required change, chart text styles held in variables, made in aguayluz-pr#524, which merged and was re-reviewed on 2026-12-16: accepted with changes, with one required change, the e2e colour reader's alpha handling and a self-check, in aguayluz-pr#525, not merged).",
  "pilot": {
   "repository": "skywatcher-pr",
   "pull_request": "https://github.com/jotaele44/skywatcher-pr/pull/375",
@@ -586,7 +587,7 @@
       "what": "Contrast guard measures contrast from Tailwind 4's palette (all grey families, opacity, arbitrary values, ts/tsx; 17 bypass forms caught by a self-test); the Monitoring time range is a named radio group; breadcrumbs use three shades with the link in sky-300. Answers all three required_before_pass entries.",
       "verification": "author: vitest 407 passed, 3 failed in scripts/check-merge-integrity.test.mjs, which fail identically on origin/main; the new tests fail 4 on the old code; lint and build clean"
      },
-     "next_step": "Merge aguayluz-pr#524 (owner's decision), then have the reviewer re-check the variable-held chart style requirement. Stays OPEN until the reviewer accepts.",
+     "next_step": "Merge aguayluz-pr#525 (owner's decision), then have the reviewer re-check the reader fix and its self-check. Stays OPEN until the reviewer accepts.",
      "followup_2": {
       "claim_class": "FACT",
       "pull_request": "aguayluz-pr#521 (merged as b0b5692)",
@@ -611,6 +612,12 @@
        "verdict": "ACCEPT WITH CHANGES",
        "head": "aguayluz-pr@53f1ff6 (main, after aguayluz-pr#523 merged)",
        "evidence": "qa/independent_review_20261216_item3c.json"
+      },
+      {
+       "date": "2026-12-16",
+       "verdict": "ACCEPT WITH CHANGES",
+       "head": "aguayluz-pr@29f6380 (main, after aguayluz-pr#524 merged as 8b014ba)",
+       "evidence": "qa/independent_review_20261216_item3d.json"
       }
      ],
      "rereview": {
@@ -627,7 +634,7 @@
      },
      "followup_4": {
       "claim_class": "FACT",
-      "pull_request": "aguayluz-pr#524 (draft, not merged)",
+      "pull_request": "aguayluz-pr#524 (merged as 8b014ba)",
       "what": "Completes the AGENTS.md GUI change protocol for #523 after the review bot's finding: browser-level tests measure rendered tick contrast on /analytics and the untracked sector card's opacity and contrast on /, and the capability manifest lists #523's new unit tests with rationale. A second commit answers the 2026-12-16 required change: the guard measures fill and color hex values in object literals assigned to variables passed to tick, label, labelStyle, itemStyle or contentStyle, and inline contentStyle, with self-test samples.",
       "verification": "author: both new tests pass on main 53f1ff6 and fail on main before #523 (ticks 3.75:1; card opacity below 1); check_gui_parity PASS new=0; vitest 436/436; docs-sync 0. In the full local gui-parity run, 8 tests in other specs fail; the same 8 fail on clean main in this environment. Second commit (568ecd0): with both `const axis` objects set to #64748b the guard fails at 3.08:1 (the previous guard passed); vitest 436/436; eslint clean; both e2e tests pass; check_gui_parity PASS new=0; docs-sync 0."
      },
@@ -636,6 +643,18 @@
       "evidence": "qa/independent_review_20261216_item3c.json",
       "reviewer": "Claude review agent (one fresh agent with no prior session context); designated by the repository owner on 2026-12-01; not a human review",
       "result": "Tick colour met (6.96:1 in Chromium, Firefox and WebKit, was 3.75:1); untracked card met (opacity 1, text 6.80-8.89:1); EventDetailPage breadcrumb test met (fails on the pre-#520 page and five mutations). Guard extension partial: chart text styles held in variables (MonitoringCharts.jsx and AquiferSeriesChart.jsx pass tick={axis}) are not measured; this is required before pass. Minor: non-hex literals pass the literal guard silently. Nits: the Overview test checks opacity classes only; the dashed frame is low-contrast (the state is also given in text); coloured text is outside both guards."
+     },
+     "rereview_3": {
+      "claim_class": "FACT",
+      "evidence": "qa/independent_review_20261216_item3d.json",
+      "reviewer": "Claude review agent (one fresh agent with no prior session context); designated by the repository owner on 2026-12-01; not a human review",
+      "result": "Variable-held chart styles met: both `const axis` objects at #64748b fail the guard at 3.08:1, where the 53f1ff6 guard passed; the CodeQL escape fix holds. The two browser-level tests pass on main and fail on the pre-#523 pages (ticks 3.75:1; card opacity 0.6-0.72); manifest entries present. Required before pass: the e2e colour reader divides getImageData channels by alpha a second time, so translucent text reads too high (text-slate-400/40 on the untracked card: 7.81:1 measured, 2.10:1 true); merge the fix in aguayluz-pr#525 or an equivalent and add a reader self-check that fails on translucent text below 4.5:1. Minor: the variable rule covers only a same-file bare identifier with a first-level object literal (imports, spreads, member access and other forms are not read; none occurs in src today); ElectricityPage.jsx:144 axes use Recharts' default #666 (2.55:1 by the guard's formula), which neither guard reads; predates #524. Nits: the variable rule matches aria-label={name}; the card test measures during a CSS transition."
+     },
+     "followup_5": {
+      "claim_class": "FACT",
+      "pull_request": "aguayluz-pr#525 (draft, not merged)",
+      "what": "The rendered-contrast reader returns getImageData channels as they are ([r, g, b, a / 255]), so alpha is applied once; a new e2e self-check measures known values: opaque slate-400 on #0f172a 6.96:1, the same at 40% alpha 2.16:1 (must be below 4.5), and a 40% layer over slate-950 composites darker than the card.",
+      "verification": "author: all three contrast tests pass with the fixed reader; with the old reader restored the self-check fails (faint text read at 8.13:1); with the untracked card text set to text-slate-400/40 the card test fails at 2.10:1; eslint clean; docs-sync 0."
      }
     },
     "4": {
@@ -710,7 +729,7 @@
      }
     }
    },
-   "next_step": "Item 1 (RC3): accepted on 2026-12-15 at main f490fae (qa/independent_review_20261215_item1c.json). Item 2: accepted on 2026-12-16 at main abc84c8 after skywatcher-pr#446 (qa/independent_review_20261216_item2d.json); PASS. Item 3: re-reviewed on 2026-12-16 at main 53f1ff6 after aguayluz-pr#523 (qa/independent_review_20261216_item3c.json) and accepted with changes; the three earlier required changes hold, but the guard must also measure chart text styles held in variables; that change is in aguayluz-pr#524. Item 6: re-reviewed on 2026-12-15 at main 3222359 and accepted with changes (qa/independent_review_20261215_item6b.json); two minor changes remain before the reviewer re-checks. A human review is still recommended.",
+   "next_step": "Item 1 (RC3): accepted on 2026-12-15 at main f490fae (qa/independent_review_20261215_item1c.json). Item 2: accepted on 2026-12-16 at main abc84c8 after skywatcher-pr#446 (qa/independent_review_20261216_item2d.json); PASS. Item 3: re-reviewed on 2026-12-16 at main 29f6380 after aguayluz-pr#524 (qa/independent_review_20261216_item3d.json) and accepted with changes; the variable-held style requirement is met, but the e2e colour reader overstates translucent text contrast; the fix and a reader self-check are in aguayluz-pr#525. Item 6: re-reviewed on 2026-12-15 at main 3222359 and accepted with changes (qa/independent_review_20261215_item6b.json); two minor changes remain before the reviewer re-checks. A human review is still recommended.",
    "evidence_rereview": "qa/independent_review_20261209_item6.json"
   },
   "screen_reader": {
