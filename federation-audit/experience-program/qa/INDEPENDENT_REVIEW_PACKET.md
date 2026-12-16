@@ -69,6 +69,12 @@ guard cannot see, opacity on the untracked sector card takes its text to 3.31:1,
 breadcrumb has no test. The changes are in aguayluz-pr#523 (merged as `53f1ff6`; browser-level tests in aguayluz-pr#524); re-check `/analytics` tick contrast and the guard's
 literal-colour self-tests.
 
+**Item 3 re-reviewed (2026-12-16):** aguayluz-pr#523 merged. At `main` `53f1ff6` the reviewer accepted item 3 with
+changes (`independent_review_20261216_item3c.json`): ticks are 6.96:1 and the untracked card is at opacity 1 in
+Chromium, Firefox and WebKit, and the breadcrumb test fails on the old page, but the guard does not measure chart
+text styles held in variables (`const axis = {...}` passed as `tick={axis}`). The change is in aguayluz-pr#524;
+re-check it by setting the `axis` objects in `MonitoringCharts.jsx` and `AquiferSeriesChart.jsx` to `#64748b`.
+
 Review each pull request at the head named below; if a
 head has moved, review the new head and say which one you reviewed.
 
