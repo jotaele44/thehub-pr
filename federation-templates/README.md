@@ -390,7 +390,7 @@ which fails unless the fresh run matches the committed receipt check for check.
 `_runtime_receipt` is an adoption list too, JSX producers only. The repository's
 own adoption change adds what is not templated: the spec, the
 `runtime-receipt.playwright.config.mjs` that names this reporter with its
-`boundPaths` and sets `retries: 0`, the committed receipt, and the contract's
+`boundPaths` (relative to the repository root) and sets `retries: 0`, the committed receipt, and the contract's
 `runtime_evidence` pointing at it. Listed today: `centinelas-pr`.
 
 Before changing `gui/check_gui_parity.py`, run it read-only against every producer
