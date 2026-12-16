@@ -82,6 +82,12 @@ alpha a second time, so `text-slate-400/40` on the untracked card reads 7.81:1 (
 self-check are in aguayluz-pr#525; re-check it by restoring the old reader (the self-check must fail) and by setting
 the card text to `text-slate-400/40` (the card test must fail near 2.10:1).
 
+**Item 3 fifth review (2026-12-16):** aguayluz-pr#525 merged. At `main` `b1bd30f` the reviewer accepted item 3 with
+changes (`independent_review_20261216_item3e.json`) and nothing required before pass: the reader applies alpha once in
+Chromium, Firefox and WebKit, the self-check fails the old reader at 8.13:1, and the card test fails
+`text-slate-400/40` at 2.10:1. Two minor gaps: readers that skip or flatten a translucent background survive the
+self-check (assert the layered value, about 7.56:1), and ancestor opacity is not covered. Re-check both mutants.
+
 Review each pull request at the head named below; if a
 head has moved, review the new head and say which one you reviewed.
 
