@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
 from pathlib import Path
 from typing import Any
 
@@ -13,17 +12,8 @@ from .inventory_graph import build_inventory_graph
 from .parity_ancestry import certify_federation
 from .runtime_cert import runtime_certify
 from .scanner import scan_federation, write_json
+from .schemas import contract_path
 from .strict_scan import strict_scan_federation
-
-PACKAGE_ROOT = Path(__file__).resolve().parents[2]
-
-
-def contract_path(name: str) -> Path:
-    candidates = (
-        PACKAGE_ROOT / "contracts" / name,
-        Path(sys.prefix) / "share" / "federation-audit" / "contracts" / name,
-    )
-    return next((candidate for candidate in candidates if candidate.is_file()), candidates[0])
 
 
 def load_json(path: Path) -> dict:
