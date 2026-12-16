@@ -82,6 +82,7 @@ someone other than the author of the work.
 | `qa/independent_review_20261215_item2b.json` | The designated re-review of item 2 (skywatcher-pr) after skywatcher-pr#441 merged: the 2026-12-01 required changes re-checked, new findings and verdict. |
 | `qa/independent_review_20261215_item2c.json` | The designated third review of item 2 after skywatcher-pr#445 merged: the blur change re-checked in three engines, a new window-switch finding and verdict. |
 | `qa/independent_review_20261216_item2d.json` | The designated fourth review of item 2 after skywatcher-pr#446 merged: the window-switch fix checked with a real Chromium tab switch, the earlier required changes re-checked, findings and the ACCEPT verdict. |
+| `qa/independent_review_20261216_item3d.json` | The designated fourth review of item 3 after aguayluz-pr#524 merged: the variable-held chart style requirement re-checked, the browser-level tests run on old and new pages, the e2e colour reader probed in three engines, findings and verdict. |
 | `qa/independent_review_20261216_item3c.json` | The designated third review of item 3 after aguayluz-pr#523 merged: tick colour, untracked card and breadcrumb test re-checked in three engines, guard bypasses probed, findings and verdict. |
 | `qa/independent_review_20261215_item3b.json` | The designated re-review of item 3 (aguayluz-pr) after aguayluz-pr#520 and #521 merged: the 2026-12-01 required changes re-checked in three engines, new findings and verdict. |
 | `qa/independent_review_20261215_item1c.json` | The designated third review of item 1 after the menu pointer change (thehub-pr#547) merged: accepted; RC3 `independent_review` passes. |
@@ -425,7 +426,11 @@ written down here rather than claimed.
   changes are in aguayluz-pr#523, merged as `53f1ff6` and re-reviewed on 2026-12-16
   (`independent_review_20261216_item3c.json`): accepted with changes. The three changes hold in
   three engines, but the guard does not measure chart text styles held in variables; that change,
-  with the browser-level tests and manifest entries, is in aguayluz-pr#524. Items 3 and 6
+  with the browser-level tests and manifest entries, is in aguayluz-pr#524, merged as `8b014ba`
+  and re-reviewed on 2026-12-16 (`independent_review_20261216_item3d.json`): accepted with
+  changes. The guard now measures those styles, but the browser-level colour reader applies alpha
+  twice and passes translucent text far above its true contrast; the fix and a reader self-check
+  are in aguayluz-pr#525. Items 3 and 6
   stay OPEN until their changes are re-checked and accepted by the reviewer.
 - The `manual/` scripts are for VoiceOver, NVDA, Voice Control, TalkBack and
   touch devices. `screen_reader` and `touch_devices` stay `BLOCKED` until

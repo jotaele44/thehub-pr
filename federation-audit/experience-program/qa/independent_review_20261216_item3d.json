@@ -1,0 +1,112 @@
+{
+ "schema": "federation.experience-program.independent-review/1",
+ "packet": "qa/INDEPENDENT_REVIEW_PACKET.md",
+ "reviewer": {
+  "name": "Claude review agent (one fresh agent with no prior session context)",
+  "designated_by": "repository owner (jotaele44), 2026-12-01; the same designation as qa/independent_review_20261201.json",
+  "relationship_to_work": "Not the author of the fixes; same model family as the authoring session. Given the code, qa/independent_review_20261216_item3c.json and aguayluz-pr#524's changes as claims to test, not the author's conclusions. Not a human review.",
+  "date": "2026-12-16",
+  "method": "Worktree at aguayluz-pr main 29f63801f (contains #524's merge 8b014ba34) after npm ci; vitest, eslint, vite build, check_gui_parity and docs-sync; the two new gui-parity e2e tests run with a temporary config (Chromium 1243), on main and with the pages from 55da4c2; mutations on each claim, each restored; probes of the variable rule's bypass forms; getImageData read-back probed in Chromium, Firefox and WebKit; the unmerged alpha fix on aguayluz-pr#525 (13b3aa0f8) examined. Worktree removed; no processes left running."
+ },
+ "items": {
+  "3": {
+   "scope": "aguayluz-pr#524 (commits 72e27e7d7, 568ecd06e, 60f40f969; merge 8b014ba34): dashboard/src/lib/contrast-classes.test.js (the variable-held chart text styles rule and escapeName), dashboard/tests/gui-parity.spec.mjs (two browser contrast tests) and .federation/gui-capabilities.json. Commits after 8b014ba34 up to 29f63801f are scheduled data refreshes and change nothing under dashboard/ or .federation/. They were not reviewed. Also examined: the alpha-reader fix on the unmerged branch claude/contrast-alpha-179739100921102 (13b3aa0f8, aguayluz-pr#525).",
+   "head": "aguayluz-pr@29f63801f (origin/main), which contains 8b014ba34. Previous review was at 53f1ff628. Pre-#523 baseline was 55da4c2.",
+   "engines": {
+    "node": "22.23.5",
+    "vitest": "5.1.2",
+    "playwright_test_e2e": "@playwright/test 1.66.0 from the dashboard lockfile, run with Chromium 1243 through a temporary config",
+    "playwright_probes": "global playwright (require('playwright')); Chromium 153.0.8010.12, Firefox 155.0, WebKit 26.6"
+   },
+   "verdict": "ACCEPT WITH CHANGES",
+   "tests": "Worktree at origin/main 29f63801f after npm ci. vitest: 436/436 in 52 files. eslint .: exit 0. vite build: exit 0, dist/ produced. python scripts/check_gui_parity.py: PASS new=0 manifest_issues=0. tools/check_docs_sync.py --base 53f1ff628: 0 violations. The two new e2e tests: 2/2 pass on main. With AnalyticsPage.jsx and OverviewPage.jsx from 55da4c2, both fail: analytics ticks at 3.75:1, card opacity 0.6 to 0.72. With --repeat-each=6, 12/12 failed. Mutations, each restored: (a) both `const axis` set to #64748b gives the guard 1 failed: 'components/AquiferSeriesChart.jsx: axis = { fill: '#64748b' } (3.08:1)' and the same for MonitoringCharts. The same mutation under the guard from 53f1ff628 gives 6/6 pass. (b) escapeName made the identity function fails the $tip self-test. escapeName reduced to escaping only backslash and dot also fails the suite. (c) Untracked card text set to text-slate-400/40 on main: the e2e test passes with main's reader (it reads 7.81:1); with #525's reader it fails at 2.10:1. The unit guard fails at 2.06:1.",
+   "previous_required": [
+    {
+     "item": "item3c: bring variable-held chart text styles under the guard (at minimum `const axis = {...}` in MonitoringCharts.jsx:22 and AquiferSeriesChart.jsx:7), with a self-test sample",
+     "status": "MET",
+     "evidence": "Both files at #64748b fail the guard at 3.08:1; the 53f1ff628 guard passes the same mutation. Self-test samples cover const-before, let-after (multi-line), $-named itemStyle and inline contentStyle. Remaining bypass forms are listed as a minor finding; none occurs in src today."
+    },
+    {
+     "item": "item3b: tick fill #64748b to a passing colour at the six sites, and extend the guard to hex literals in fill/color/stroke props and style objects",
+     "status": "MET for colour; guard extension MET to the scope item3c narrowed it to",
+     "evidence": "/analytics ticks render at 6.96:1 in Chromium (21 ticks) on main. The guard now also reads variable objects and inline contentStyle. It still does not read stroke, wrapperStyle, JSX fill= or non-hex values. None of these was required by item3c."
+    },
+    {
+     "item": "item3b: stop dimming the untracked sector card (opacity-60)",
+     "status": "MET (still holds)",
+     "evidence": "e2e on main: opacity 1 for all card text, 7.37 to 8.89:1 with the corrected reader (6.52 to 7.87:1 with main's reader). OverviewPage.jsx unchanged since 53f1ff628; OverviewPage.test.jsx passes."
+    },
+    {
+     "item": "item3b: EventDetailPage breadcrumb test",
+     "status": "MET (still holds; not re-mutated)",
+     "evidence": "EventDetailPage.test.jsx unchanged since 53f1ff628 and passes; it is now listed in gui-capabilities.json."
+    },
+    {
+     "item": "Earlier minor (item3b): scrollRegion inline ref rebuild; existingRef untested",
+     "status": "NOT MET (out of #524 scope; unchanged)",
+     "evidence": "git diff 53f1ff628..HEAD shows no change to dashboard/src/lib/scrollRegion.js."
+    },
+    {
+     "item": "Earlier minor (item3b): Tailwind 4 forms not flagged by the class guard",
+     "status": "NOT ADDRESSED (unchanged; not required)",
+     "evidence": "#524 changes only the literal pass and the new variable pass; the class regex and measure() are unchanged."
+    }
+   ],
+   "verified": [
+    "Claim 1 MET for the forms it names; its wording 'finds every variable' is too broad (see findings). Probes on literalOffendersIn caught each of these at 3.08:1, or at 1.93:1 for #475569: a const declared before its use; a multi-line let declared after its use; a $-named itemStyle; an inline contentStyle; var; label={v}; labelStyle={v}; contentStyle={v}; upper-case hex; 3-digit hex; `as const`; `export const`. The listed exemptions hold: a spread swatch `<Bar {...swatch} />`, a stroke-only tick object and `<Bar shape={sw}>` all return []. The four self-test samples named in the claim are in the file and pass.",
+    "Claim 2 MET. With both axis objects at #64748b, the guard at main fails at 3.08:1 for both files. The guard file from 53f1ff628 passes 6/6 on the same mutation.",
+    "Claim 3 MET. escapeName is name.replace(/[\\\\^$.*+?()[\\]{}|]/g, '\\\\$&'), which covers every ECMAScript SyntaxCharacter. A node check built `^escaped$` for each of \\ ^ $ . * + ? ( ) [ ] { } | / -: each matched itself literally and not a substitute, and the whole set escaped together matched. CodeQL origin confirmed: the CodeQL check run on 568ecd06e failed with one annotation, contrast-classes.test.js:144 'Incomplete string escaping or encoding: This does not escape backslash characters in the input'. The run on 60f40f969 reports 'No new alerts'. The code-scanning alerts API returned 403, so the alert record itself was not read. Only the $ case is exercised by a self-test; the other characters cannot occur, because the capture group accepts identifiers only.",
+    "Claim 4 MET on main for Chromium. Both tests pass on main and fail with the 55da4c2 pages. /analytics: 21 ticks at 6.96:1 on main and 3.75:1 before #523, background rgb(15,23,42). The untracked card fails on the opacity assertion (0.6, 0.6028, 0.6318 or 0.7218 across runs).",
+    "Effect of the alpha issue on claim 4 at main: the outcomes do not change. The /analytics backgrounds are opaque, and both readers give 6.96:1 (3.75:1 before #523). On the card, main's reader composites the translucent bg-slate-900/40 to rgb(16,26,56) and gives 6.52 to 7.87:1. #525's reader gives rgb(7,12,31) and 7.37 to 8.89:1, which matches the composited value in the item3c review. Both pass. On the 55da4c2 card, main's reader gives background rgb(2,163,258), a channel above 255, and 1.02 to 1.18:1. The true value from #525's reader is 3.32 to 4.12:1. The page fails either way, and fails first on opacity.",
+    "The reported reader issue is real and engine-independent. getImageData returns unpremultiplied channels in Chromium, Firefox and WebKit: rgba(148,163,184,0.4) reads back as [148,162,185,102]. Dividing by alpha again moves that text from a true 2.16:1 to 7.62:1 (7.61:1 in Firefox) over #0f172a. #525's one-line change reproduces the true value in all three engines.",
+    "Claim 5 MET. OverviewPage.test.jsx is under infrastructure-assets-and-map. EventDetailPage.test.jsx is under alerts-outages-and-events. contrast-classes.test.js is under monitoring-analytics-and-system-state. Each entry has a rationale naming what is checked, all three files exist, and check_gui_parity reports manifest_issues=0. At 53f1ff628 the manifest did not mention contrast-classes.",
+    "No bypass form found in src today for the five props. Every tick/label/labelStyle/itemStyle/contentStyle use is one of: an inline literal (#94a3b8 at AnalyticsPage 79-104, SectorDetailPage 74-75, OverviewPage 249); `axis` (MonitoringCharts 234-235, AquiferSeriesChart 43-44), now measured; CHART_TOOLTIP_STYLE, imported from lib/format.js:190 and read there by the *_STYLE rule; the Pie label render function at AnalyticsPage:121; or non-chart aria-label and label props."
+   ],
+   "findings": [
+    {
+     "severity": "required",
+     "title": "The e2e colour reader on main overstates the contrast of translucent text and can pass a failing page",
+     "detail": "renderedContrast() divides getImageData channels by alpha even though they are already unpremultiplied. Translucent backgrounds come out lighter than they are, and translucent text colours are inflated past 255. For light text on the dark theme this hides low-contrast translucent text. The test's own subject, the untracked card on /, with its text at text-slate-400/40 (true 2.10:1), passes the e2e test on main. The verdicts claimed for #524 are unaffected today, because the current card text and tick colours are opaque. But the browser-level check is meant to be a second layer independent of the class guard, and it does not hold for translucent text. aguayluz-pr#525 (13b3aa0f8) fixes this with `return [r, g, b, a / 255]`, and it fails the mutation at 2.10:1. It is not merged.",
+     "evidence": "Mutation on main, OverviewPage 'No assets tracked' set to text-slate-400/40. Main reader: 'No assets tracked in this sector' 7.81:1, test 1 passed. #525 reader: 'Expected: >= 4.5, Received: 2.1010831017996403', 1 failed. Three-engine probe for rgba(148,163,184,0.4) over #0f172a: main formula 7.62/7.61/7.62:1; fixed formula 2.16/2.15/2.16:1; true value 2.16:1. On the 55da4c2 card, main's reader gives background [2,163,258]."
+    },
+    {
+     "severity": "minor",
+     "title": "The variable rule reads only a bare identifier with a same-file, first-level object literal; the claim 'every variable' is broader than the code",
+     "detail": "These forms are not measured, and each returned [] at #64748b: a variable imported from another module; reassignment (`let axis; axis = {...}`, or a passing declaration later reassigned to a failing one); a spread into an inline object (`tick={{ ...axis, fontSize: 10 }}`, with the spread first or last); destructuring (`const { axis } = THEME`); member access (`tick={theme.axis}`); a function returning a style (arrow or declaration, `tick={axisStyle()}`); Object.freeze({...}); an alias (`const axis = base`); a ternary (`tick={dark ? a : b}`); a colour held in a constant (`fill: DIM`, also inline); a quoted key ('fill'); a nested object before the fill key (`{ font: { size: 11 }, fill: ... }`, where [^}]* stops at the first brace); wrapperStyle (inline and variable); style={s}; JSX fill= on <text> or <Label>; a custom tick component or element; template-literal and rgb() values. None of these forms appears in src today for the five props, so the item3c requirement (the `const axis` form) is met.",
+     "evidence": "Probe output for each form: []. Grep of every tick/label/labelStyle/itemStyle/contentStyle/wrapperStyle use in dashboard/src, listed under verified."
+    },
+    {
+     "severity": "minor",
+     "title": "An uncaught chart-text form exists in src today: Recharts default tick colour",
+     "detail": "ElectricityPage.jsx:144 renders `<XAxis dataKey=\"interval_start\" />` and `<YAxis />` with no tick prop, so Recharts draws ticks in its default #666. Neither guard reads an absent prop. Measured by the guard's own formula, #666 on slate-800 is 2.55:1. It predates #524 and was not rendered here, because that chart needs grid data.",
+     "evidence": "grep for <XAxis/<YAxis without tick=: ElectricityPage.jsx:144 (two axes); OverviewPage.jsx:248 is `hide`. Probe of `{ fill: '#666' }` through the guard: 2.55:1."
+    },
+    {
+     "severity": "nit",
+     "title": "The variable rule matches aria-label={name}",
+     "detail": "CHART_TEXT_VARIABLE begins with \\b, which matches after the hyphen in aria-label. So `const label = { color: '#64748b' }` followed by `<button aria-label={label} />` is reported as a chart text colour. This errs toward strictness and fires on nothing in src today. The inline LITERAL_TEXT_COLOUR pattern has the same \\b, so aria-label={{...}} would match too. Same-named objects in different scopes are also conflated, which is also strict.",
+     "evidence": "Probe aria_label_fp: [\"label = { color: '#64748b' } (3.08:1)\"]; same_name_other_scope reported the unused #64748b object."
+    },
+    {
+     "severity": "nit",
+     "title": "The card e2e test measures during a CSS transition",
+     "detail": "The card carries transition-all. The test measures as soon as the 'No assets tracked' text appears, which is the same render that switches the classes, so opacity and background are read mid-transition. On the 55da4c2 page the opacity read was 0.6 to 0.72, never 1, across 7 runs, so the failure was reliable here. A measurement in the first frame could in principle read close to 1. On main the background read also varied slightly between runs (rgb(7,12,31) and rgb(7,13,32)).",
+     "evidence": "Received: 0.721918, 0.6, 0.721826, 0.602825 across runs on the 55da4c2 OverviewPage."
+    }
+   ],
+   "required_before_pass": [
+    "Merge the alpha fix in aguayluz-pr#525, or an equivalent, so renderedContrast() uses getImageData channels as they are. Add an e2e or reader self-check that fails on translucent text below 4.5:1, for example the untracked card text at text-slate-400/40, which main's reader passes at a measured 7.81:1 (true 2.10:1)."
+   ],
+   "not_checked": [
+    "The two e2e tests in Firefox and WebKit. Only the reader's getImageData behaviour was probed in those engines.",
+    "The full gui-parity suite and the electricity-review, electricity-jobs and electricity-registry configs. Only the two new tests were run.",
+    "Rendered contrast of ElectricityPage default ticks, Pie slice labels on /analytics and tooltip text",
+    "The CodeQL alert record itself (code-scanning API returned 403). Only the check-run annotations were read.",
+    "aguayluz-pr#525 beyond its one-line reader change, including its CI",
+    "Screen readers, forced colours, zoom or reflow",
+    "The scheduled data refresh commits after 8b014ba34"
+   ]
+  }
+ },
+ "summary": "Item 3 accepted with changes at aguayluz-pr 29f6380 (contains #524, merged as 8b014ba): the item3c required change is met (both `const axis` objects at #64748b fail the guard at 3.08:1; the old guard passed) and the browser-level tests pass on main and fail on the pre-#523 pages. One change is required before pass: the e2e colour reader divides unpremultiplied getImageData channels by alpha again, so translucent text reads far above its true contrast (text-slate-400/40 on the untracked card: 7.81:1 measured, 2.10:1 true). Merge the alpha fix in aguayluz-pr#525, or an equivalent, and add a reader self-check that fails on translucent text below 4.5:1."
+}

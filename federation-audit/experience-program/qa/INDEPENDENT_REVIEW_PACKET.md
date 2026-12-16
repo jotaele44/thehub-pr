@@ -75,6 +75,13 @@ Chromium, Firefox and WebKit, and the breadcrumb test fails on the old page, but
 text styles held in variables (`const axis = {...}` passed as `tick={axis}`). The change is in aguayluz-pr#524;
 re-check it by setting the `axis` objects in `MonitoringCharts.jsx` and `AquiferSeriesChart.jsx` to `#64748b`.
 
+**Item 3 re-reviewed again (2026-12-16):** aguayluz-pr#524 merged. At `main` `29f6380` the reviewer accepted item 3 with
+changes (`independent_review_20261216_item3d.json`): both `axis` objects at `#64748b` now fail the guard at 3.08:1,
+and the browser-level tests fail on the pre-#523 pages. But `renderedContrast()` divides `getImageData` channels by
+alpha a second time, so `text-slate-400/40` on the untracked card reads 7.81:1 (true 2.10:1). The fix and a reader
+self-check are in aguayluz-pr#525; re-check it by restoring the old reader (the self-check must fail) and by setting
+the card text to `text-slate-400/40` (the card test must fail near 2.10:1).
+
 Review each pull request at the head named below; if a
 head has moved, review the new head and say which one you reviewed.
 
