@@ -4,12 +4,17 @@ import StatusChip from "@/components/shared/StatusChip";
 import { TASK_LIFECYCLE, PRIORITY, SENSITIVITY } from "@/lib/chips";
 import LinkageBadge from "./LinkageBadge";
 import GapChips from "./GapChips";
-import { getTaskLifecycleOptions } from "@/lib/task-utils";
+import { getTaskLifecycleOptions, taskProgramText } from "@/lib/task-utils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlarmClock, CalendarClock, User, Clock } from "lucide-react";
-import { format } from "date-fns";
+import { formatDate } from "@/lib/format";
+import { enumLabel } from "@/i18n";
+import { useT } from "@/i18n/useT";
+
+const DAY = { month: "short", day: "numeric" };
 
 export default function TaskCard({ task, role = "admin", onEdit, onStatusChange }) {
+  const { t, locale } = useT();
   const warning = task._warning;
   const lifecycleOpts = getTaskLifecycleOptions(task._status, role);
 
@@ -25,8 +30,8 @@ export default function TaskCard({ task, role = "admin", onEdit, onStatusChange 
     >
       {warning && (
         <div className="flex items-center gap-1.5 mb-2 text-[11px] font-medium text-status-danger-fg">
-          <AlarmClock className="h-3.5 w-3.5" />
-          {task._overdue ? "Overdue · high priority" : "Due within 48h · high priority"}
+          <AlarmClock className="h-3.5 w-3.5" aria-hidden="true" />
+          {task._overdue ? t("tasks.card.overdue_high") : t("tasks.card.due48_high")}
         </div>
       )}
 
@@ -37,21 +42,21 @@ export default function TaskCard({ task, role = "admin", onEdit, onStatusChange 
 
       <div className="flex flex-wrap items-center gap-1.5 mb-2">
         <StatusChip map={TASK_LIFECYCLE} value={task._status} />
-        <span className="text-[10px] text-muted-foreground">{task._programLabel}</span>
+        <span className="text-[10px] text-muted-foreground">{taskProgramText(t, task._programLabel, task._programLabelKey)}</span>
         <LinkageBadge label={task._linkage} />
         {task._sensitivity && <StatusChip map={SENSITIVITY} value={task._sensitivity} />}
       </div>
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
         <span className={cn("inline-flex items-center gap-1", task._overdue && "text-status-danger-fg")}>
-          <CalendarClock className="h-3 w-3" />
-          {task.due_date ? format(new Date(task.due_date), "MMM d, yyyy") : "No due date"}
+          <CalendarClock className="h-3 w-3" aria-hidden="true" />
+          {task.due_date ? formatDate(task.due_date, locale) : t("tasks.card.no_due_date")}
         </span>
         {task.assigned_to && (
-          <span className="inline-flex items-center gap-1"><User className="h-3 w-3" />{task.assigned_to}</span>
+          <span className="inline-flex items-center gap-1"><User className="h-3 w-3" aria-hidden="true" />{task.assigned_to}</span>
         )}
         {task.updated_date && (
-          <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" />{format(new Date(task.updated_date), "MMM d")}</span>
+          <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" aria-hidden="true" />{formatDate(task.updated_date, locale, DAY)}</span>
         )}
       </div>
 
@@ -60,12 +65,12 @@ export default function TaskCard({ task, role = "admin", onEdit, onStatusChange 
       {lifecycleOpts.length > 0 && (
         <div className="mt-2 pt-2 border-t border-border" onClick={(e) => e.stopPropagation()}>
           <Select onValueChange={(v) => onStatusChange?.(task, v)}>
-            <SelectTrigger aria-label="Move task to another status" className="h-7 text-xs bg-secondary/50 border-border">
-              <SelectValue placeholder="Move to…" />
+            <SelectTrigger aria-label={t("tasks.move.label")} className="h-7 text-xs bg-secondary/50 border-border">
+              <SelectValue placeholder={t("tasks.move.placeholder")} />
             </SelectTrigger>
             <SelectContent>
               {lifecycleOpts.map((o) => (
-                <SelectItem key={o} value={o} className="text-xs">{o}</SelectItem>
+                <SelectItem key={o} value={o} className="text-xs">{enumLabel(t, o)}</SelectItem>
               ))}
             </SelectContent>
           </Select>

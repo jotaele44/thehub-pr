@@ -8,7 +8,10 @@ import { Button } from "@/components/ui/button";
 import { ListChecks, Plus, Info } from "lucide-react";
 import {
   TASK_PROGRAM_ORDER, TASK_STATUS_ORDER, TASK_PRIORITY_ORDER,
+  TASK_URGENCY_KEY, TASK_GAP_KEY, taskText, taskProgramText,
 } from "@/lib/task-utils";
+import { enumLabel } from "@/i18n";
+import { useT } from "@/i18n/useT";
 import ViewToggle from "@/components/tasks/ViewToggle";
 import TaskFilterBar from "@/components/tasks/TaskFilterBar";
 import DeadlineWarningBanner from "@/components/tasks/DeadlineWarningBanner";
@@ -22,6 +25,7 @@ const SENSITIVITIES = ["Public", "Internal", "Restricted"];
 const GAP_TYPES = ["Program Gap", "Linkage Gap", "Due Date Gap", "Assignee Gap", "Sensitivity Gap"];
 
 export default function Tasks() {
+  const { t } = useT();
   const [searchParams] = useSearchParams();
   const [view, setView] = useState("grouped");
   const [filters, setFilters] = useState({});
@@ -43,20 +47,24 @@ export default function Tasks() {
 
   const assignees = useMemo(() => {
     const set = new Set();
-    rollups && tasks.forEach((t) => t.assigned_to && set.add(t.assigned_to));
+    rollups && tasks.forEach((task) => task.assigned_to && set.add(task.assigned_to));
     return Array.from(set).sort();
   }, [tasks, rollups]);
 
   const allTasks = useMemo(() => grouped.flatMap((g) => g.tasks), [grouped]);
 
+  // An option keeps the value the filter compares; only its name follows the
+  // language on screen.
+  const stored = (s) => ({ value: s, label: enumLabel(t, s) });
+  const named = (keys) => (s) => ({ value: s, label: taskText(t, keys, s) });
   const filterDefs = [
-    { key: "program", label: "Program", options: TASK_PROGRAM_ORDER.map((p) => ({ value: p.key, label: p.label })) },
-    { key: "status", label: "Status", options: TASK_STATUS_ORDER.map((s) => ({ value: s, label: s })) },
-    { key: "priority", label: "Priority", options: TASK_PRIORITY_ORDER.map((s) => ({ value: s, label: s })) },
-    { key: "sensitivity", label: "Sensitivity", options: SENSITIVITIES.map((s) => ({ value: s, label: s })) },
-    { key: "assignee", label: "Assignee", options: assignees.map((a) => ({ value: a, label: a })) },
-    { key: "due", label: "Due", options: ["Overdue", "Due Today", "Due This Week", "No Due Date"].map((s) => ({ value: s, label: s })) },
-    { key: "gap", label: "Gap", options: GAP_TYPES.map((s) => ({ value: s, label: s })) },
+    { key: "program", label: t("field.program"), options: TASK_PROGRAM_ORDER.map((p) => ({ value: p.key, label: taskProgramText(t, p.label, p.labelKey) })) },
+    { key: "status", label: t("field.status"), options: TASK_STATUS_ORDER.map(stored) },
+    { key: "priority", label: t("tasks.field.priority"), options: TASK_PRIORITY_ORDER.map(stored) },
+    { key: "sensitivity", label: t("field.sensitivity"), options: SENSITIVITIES.map(stored) },
+    { key: "assignee", label: t("tasks.col.assignee"), options: assignees.map((a) => ({ value: a, label: a })) },
+    { key: "due", label: t("tasks.col.due"), options: ["Overdue", "Due Today", "Due This Week", "No Due Date"].map(named(TASK_URGENCY_KEY)) },
+    { key: "gap", label: t("tasks.filter.gap"), options: GAP_TYPES.map(named(TASK_GAP_KEY)) },
   ];
 
   const setFilter = (key, value) => setFilters((f) => ({ ...f, [key]: value }));
@@ -64,35 +72,35 @@ export default function Tasks() {
   const hasActive = Object.values(filters).some((v) => v && v !== "all" && v !== "");
 
   const FIELDS = [
-    { key: "task_id", label: "Task ID", required: true, placeholder: "task-001" },
-    { key: "program_id", label: "Program", type: "select", options: TASK_PROGRAM_ORDER.filter((p) => p.key.startsWith("prog")).map((p) => p.key), required: true },
-    { key: "title", label: "Title", required: true, full: true },
-    { key: "task_type", label: "Type", type: "select", options: TYPES },
-    { key: "priority", label: "Priority", type: "select", options: ["Low", "Medium", "High", "Critical"], required: true },
-    { key: "status", label: "Status", type: "select", options: TASK_STATUS_ORDER, required: true },
-    { key: "sensitivity", label: "Sensitivity", type: "select", options: SENSITIVITIES },
-    { key: "assigned_to", label: "Assigned To" },
-    { key: "due_date", label: "Due Date", type: "date" },
-    { key: "summary", label: "Summary", type: "textarea" },
+    { key: "task_id", label: t("tasks.field.task_id"), required: true, placeholder: "task-001" },
+    { key: "program_id", label: t("field.program"), type: "select", options: TASK_PROGRAM_ORDER.filter((p) => p.key.startsWith("prog")).map((p) => p.key), required: true },
+    { key: "title", label: t("field.title"), required: true, full: true },
+    { key: "task_type", label: t("field.type"), type: "select", options: TYPES },
+    { key: "priority", label: t("tasks.field.priority"), type: "select", options: ["Low", "Medium", "High", "Critical"], required: true },
+    { key: "status", label: t("field.status"), type: "select", options: TASK_STATUS_ORDER, required: true },
+    { key: "sensitivity", label: t("field.sensitivity"), type: "select", options: SENSITIVITIES },
+    { key: "assigned_to", label: t("tasks.field.assigned_to") },
+    { key: "due_date", label: t("tasks.field.due_date"), type: "date" },
+    { key: "summary", label: t("field.summary"), type: "textarea" },
     // Cross-module linkage — optional record references stored for control-plane intelligence.
-    { key: "linked_vector", label: "Linked Vector" },
-    { key: "linked_case_id", label: "Case (UnifiedCases)" },
-    { key: "linked_source_id", label: "Source (UnifiedSources)" },
-    { key: "linked_gate_id", label: "Validation Gate" },
-    { key: "linked_export_id", label: "Export" },
-    { key: "linked_foia_id", label: "FOIA Request" },
-    { key: "linked_integration_id", label: "Integration" },
-    { key: "linked_contract_id", label: "Contract" },
-    { key: "linked_vendor_id", label: "Vendor" },
-    { key: "linked_anomaly_id", label: "Anomaly Flag" },
-    { key: "linked_asset_id", label: "Infrastructure Asset" },
-    { key: "linked_risk_id", label: "Continuity Risk" },
-    { key: "linked_airspace_event_id", label: "Airspace Event" },
-    { key: "linked_correlation_id", label: "Correlation Review" },
-    { key: "linked_node_id", label: "Graph Node" },
-    { key: "linked_edge_id", label: "Graph Edge" },
-    { key: "linked_pattern_id", label: "Pattern Observation" },
-    { key: "linked_witness_id", label: "Witness Report" },
+    { key: "linked_vector", label: t("tasks.link.vector") },
+    { key: "linked_case_id", label: t("tasks.link.case") },
+    { key: "linked_source_id", label: t("tasks.link.source") },
+    { key: "linked_gate_id", label: t("tasks.link.gate") },
+    { key: "linked_export_id", label: t("tasks.link.export") },
+    { key: "linked_foia_id", label: t("tasks.link.foia") },
+    { key: "linked_integration_id", label: t("tasks.link.integration") },
+    { key: "linked_contract_id", label: t("tasks.link.contract") },
+    { key: "linked_vendor_id", label: t("tasks.link.vendor") },
+    { key: "linked_anomaly_id", label: t("tasks.link.anomaly") },
+    { key: "linked_asset_id", label: t("tasks.link.asset") },
+    { key: "linked_risk_id", label: t("tasks.link.risk") },
+    { key: "linked_airspace_event_id", label: t("tasks.link.airspace") },
+    { key: "linked_correlation_id", label: t("tasks.link.correlation") },
+    { key: "linked_node_id", label: t("tasks.link.node") },
+    { key: "linked_edge_id", label: t("tasks.link.edge") },
+    { key: "linked_pattern_id", label: t("tasks.link.pattern") },
+    { key: "linked_witness_id", label: t("tasks.link.witness") },
   ];
 
   const openNew = () => { setEditing(null); setOpen(true); };
@@ -110,14 +118,14 @@ export default function Tasks() {
     <div>
       <PageHeader
         icon={ListChecks}
-        title="Federation Tasks"
-        description="Task-centric control plane across all modules. Apply filters, then triage by program, urgency, table, or lifecycle."
-        actions={<Button onClick={openNew}><Plus className="h-4 w-4 mr-2" />New Task</Button>}
+        title={t("tasks.title")}
+        description={t("tasks.description")}
+        actions={<Button onClick={openNew}><Plus className="h-4 w-4 mr-2" aria-hidden="true" />{t("tasks.new")}</Button>}
       />
 
       <div className="flex items-center gap-2 mb-3 text-[11px] text-muted-foreground">
-        <Info className="h-3.5 w-3.5" />
-        Lifecycle &amp; role/sensitivity controls are UI-level in this MVP. Do not store real restricted data.
+        <Info className="h-3.5 w-3.5" aria-hidden="true" />
+        {t("tasks.mvp_note")}
       </div>
 
       <DeadlineWarningBanner tasks={rollups.warnings} onSelect={openEdit} />
@@ -131,7 +139,7 @@ export default function Tasks() {
       {allTasks.length === 0 && !hasActive ? (
         <div className="rounded-xl border border-border bg-card p-8 text-center">
           <p className="text-sm text-muted-foreground">
-            No Federation tasks have been created yet. Create a task from a program, case, source, validation gate, vector, export request, FOIA request, or module record.
+            {t("tasks.none_created")}
           </p>
         </div>
       ) : (
@@ -143,7 +151,7 @@ export default function Tasks() {
         </>
       )}
 
-      <RecordSheet open={open} onOpenChange={setOpen} title={editing?.id ? "Edit Task" : "New Task"} fields={FIELDS} initial={editing} onSave={handleSave} saving={saving} />
+      <RecordSheet open={open} onOpenChange={setOpen} title={editing?.id ? t("tasks.edit") : t("tasks.new")} fields={FIELDS} initial={editing} onSave={handleSave} saving={saving} />
     </div>
   );
 }

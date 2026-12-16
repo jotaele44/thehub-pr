@@ -9,6 +9,7 @@ import ExportHistory from "@/components/exports/ExportHistory";
 import { EXPORT_LEDGERS } from "@/lib/export-config";
 import { HUB_REPO } from "@/lib/federation";
 import { toast } from "@/components/ui/use-toast";
+import { useT } from "@/i18n/useT";
 
 const highestSensitivity = (records) => {
   const rank = { Public: 0, Internal: 1, Restricted: 2 };
@@ -30,6 +31,7 @@ const tiersIn = (records) => {
 };
 
 export default function ExportsPage() {
+  const { t } = useT();
   const qc = useQueryClient();
 
   const { data: exports = [] } = useQuery({
@@ -71,7 +73,7 @@ export default function ExportsPage() {
       source_repo: HUB_REPO,
     });
     qc.invalidateQueries({ queryKey: ["Exports"] });
-    toast({ title: `${ledger.label} exported (${count} records)` });
+    toast({ title: t(count === 1 ? "exports.toast.one" : "exports.toast.other", { ledger: t(ledger.labelKey), count }) });
   };
 
   const realExports = exports.map((e) => e.data || e).filter((e) => !e.test_record);
@@ -81,21 +83,21 @@ export default function ExportsPage() {
   return (
     <div className="p-5 lg:p-8 max-w-[100rem] mx-auto">
       <PageHeader
-        title="Exports"
-        description="Provenance-preserving CSV and GeoJSON export across federation ledgers. Every export keeps IDs, source repo, module, evidence tier, confidence, and review status, and is logged for audit."
+        title={t("exports.title")}
+        description={t("exports.description")}
         icon={Download}
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-        <StatCard label="Exportable Ledgers" value={EXPORT_LEDGERS.length} />
-        <StatCard label="Geospatial (GeoJSON)" value={geoLedgers} />
-        <StatCard label="Exports Logged" value={totalExports} />
-        <StatCard label="Source Repo" value={HUB_REPO} />
+        <StatCard label={t("exports.stat.ledgers")} value={EXPORT_LEDGERS.length} />
+        <StatCard label={t("exports.stat.geo")} value={geoLedgers} />
+        <StatCard label={t("exports.stat.logged")} value={totalExports} />
+        <StatCard label={t("exports.stat.repo")} value={HUB_REPO} />
       </div>
 
       <div className="space-y-5">
         <section>
-          <h2 className="text-sm font-semibold text-foreground mb-3">Ledger Exports</h2>
+          <h2 className="text-sm font-semibold text-foreground mb-3">{t("exports.section.ledgers")}</h2>
           <div className="grid gap-3">
             {EXPORT_LEDGERS.map((l) => (
               <LedgerExportRow key={l.entity} ledger={l} onExport={recordExport} />
@@ -104,7 +106,7 @@ export default function ExportsPage() {
         </section>
 
         <section>
-          <h2 className="text-sm font-semibold text-foreground mb-3">Export History</h2>
+          <h2 className="text-sm font-semibold text-foreground mb-3">{t("exports.section.history")}</h2>
           <ExportHistory records={realExports} />
         </section>
       </div>
