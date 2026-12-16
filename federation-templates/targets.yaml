@@ -85,6 +85,15 @@ _gui_rules: &gui_rules
   [moneysweep-pr, thehub-pr]
 _gui_code: &gui_code
   [moneysweep-pr]
+# Runtime receipts (federation-audit/README.md, "Runtime receipts"): the recorder
+# the receipt spec imports, the comparator, and the CI job that re-runs the spec
+# and compares. Also an adoption list. A repository is added by the hub change
+# that starts its adoption; its own change then adds the spec, the Playwright
+# config, the committed receipt and the contract update together. JSX producers
+# only: the workflow installs the backend from gui_backend_requirements.
+# Adoption order: centinelas-pr, skywatcher-pr.
+_runtime_receipt: &runtime_receipt
+  [centinelas-pr]
 # Merge integrity (baseline/check_merge_integrity.py). The checker goes to every
 # repository; each main passes it. aguayluz-pr gets the checker but keeps its own
 # merge-integrity.yml, which also runs a `javascript` job over its dashboard.
@@ -288,6 +297,15 @@ targets:
   - template: gui/gui-capability-parity.yml
     output: .github/workflows/gui-capability-parity.yml
     repos: *gui_code
+  - template: gui/runtime-receipt.mjs
+    output: "{{FRONTEND_DIR}}/tests/support/runtime-receipt.mjs"
+    repos: *runtime_receipt
+  - template: gui/check_runtime_receipt.py
+    output: scripts/check_runtime_receipt.py
+    repos: *runtime_receipt
+  - template: gui/gui-runtime-receipt.yml
+    output: .github/workflows/gui-runtime-receipt.yml
+    repos: *runtime_receipt
 
   # Governance and contributor surface. Shared because the quality gates became
   # uniform across the federation; anything repo-specific stays in README/docs.

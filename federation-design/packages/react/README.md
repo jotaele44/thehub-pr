@@ -179,7 +179,7 @@ The provider applies the language after the first render, like the theme. Do
 not show the switch before the application's own strings are extracted: `lang`
 has to match the text on the page.
 
-These exports are unfrozen: their API may change before 0.6.0.
+These exports are unfrozen: their API may change in a later 0.x release.
 
 ## Controls
 
@@ -197,7 +197,7 @@ These exports are unfrozen: their API may change before 0.6.0.
 Rename is for objects whose name the person owns. A record's identity or an
 evidence citation is not renamed with it.
 
-These exports are unfrozen: their API may change before 0.6.0.
+These exports are unfrozen: their API may change in a later 0.x release.
 
 ## Overlays (spatial-first views)
 
@@ -253,7 +253,8 @@ function MapView({ narrow }) {
 - The package has no "hide all overlays" for a map-only mode: which chrome is
   essential differs per application. `closeAll()` closes the panels.
 
-These exports are unfrozen: no application consumes them yet.
+These exports are frozen as of 0.6.0: `ovnis-pr` and `skywatcher-pr` consume them
+from a release. A frozen export is not removed or renamed in 0.x.
 
 ## shadcn bridge
 

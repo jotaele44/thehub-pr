@@ -1,0 +1,102 @@
+{
+ "schema": "federation.experience-program.independent-review/1",
+ "packet": "qa/INDEPENDENT_REVIEW_PACKET.md",
+ "reviewer": {
+  "name": "Claude review agent (one fresh agent with no prior session context)",
+  "designated_by": "repository owner (jotaele44), 2026-12-01; the same designation as qa/independent_review_20261201.json",
+  "relationship_to_work": "Not the author of the fix; same model family as the authoring session. Given the code, qa/independent_review_20261215_item2c.json and skywatcher-pr#446's changes as claims to test, not the author's conclusions. Not a human review.",
+  "date": "2026-12-16",
+  "method": "Worktree at skywatcher-pr main abc84c8 after npm ci; vitest and eslint; three mutation checks, each restored; the scroll-box e2e test run with a temporary config (other ports, video off); a real Chromium tab switch through raw CDP (Emulation.setFocusEmulationEnabled(false), Target.createTarget and Target.activateTarget away and back), headless and headful under Xvfb, with Chromium names from the CDP AX tree; the old scrollRegion.js run through the same probe; Tab and mouse clearing checked in Chromium, Firefox and WebKit with Playwright 1.63; a vite harness rendering the real SideDrawer. Servers stopped by PID; worktree removed."
+ },
+ "items": {
+  "2": {
+   "scope": "Review item 2 for skywatcher-pr. Covers frontend/src/lib/scrollRegion.js and its 32 call sites, frontend/src/components/skywatcher/SideDrawer.jsx, their unit tests, and the scroll-box test in frontend/tests/gui-parity.spec.mjs. Diff reviewed: d961de4..abc84c8 (skywatcher-pr#446). Since the previous review head 89df3e3, no call site and no line of SideDrawer.jsx has changed.",
+   "head": "skywatcher-pr@abc84c8cf5ca34c02640cef43e922cda68991a37 (origin/main, merge of #446)",
+   "engines": {
+    "playwright_probes": "1.63.0 (global)",
+    "playwright_e2e": "@playwright/test 1.66.0",
+    "chromium": "153.0.8010.12 (/opt/pw-browsers/chromium-1243), headless=new and headful under Xvfb",
+    "firefox": "155.0",
+    "webkit": "26.6"
+   },
+   "verdict": "ACCEPT",
+   "tests": "npm ci OK. vitest: 39 files, 254/254 passed. eslint: 0 errors and 1 warning, an unused var 'r' in drawers/ExportDetailDrawer.jsx, a file the change does not touch. The scroll-box e2e test, run with a temporary config (ports 5191/8091, executablePath chromium-1243, video off), passed. docs-sync --base d961de4: 0 violations. Mutations, each one restored afterwards: (1) old scrollRegion.js with the `blurred` flag (d961de4): the new unit test fails, and the e2e test fails at gui-parity.spec.mjs:751 (toBeFocused after the synthetic blur). (2) Only the early-return line removed: all 14 scrollRegion unit tests and the e2e test pass. The early return does nothing, see the findings. (3) Blur listener not attached: the unit test 'drops the name and the focus-only stop once focus leaves a box that no longer scrolls' fails, and the e2e test fails at spec:759 (tabindex still present after Tab).",
+   "previous_required": [
+    {
+     "item": "Do not clear the focus-only state while the box is still document.activeElement: return early in onBlur, drop the `blurred` override, and add a unit test that dispatches blur while the box stays active",
+     "status": "MET",
+     "evidence": "Code at scrollRegion.js:74-77; `blurred` is removed. The new unit test fails with d961de4's code. Real Chromium tab switch keeps focus, role, label and tabindex -1, both away and on return (AX focused=true); the old code drops focus to BODY. Caveat: the early return itself does nothing (nit) and a stale-name edge case was introduced (minor finding)."
+    },
+    {
+     "item": "Close-button name 'Close <title>', 'Close details' as fallback",
+     "status": "MET",
+     "evidence": "Vite harness rendering the real SideDrawer, ariaSnapshot in Chromium, Firefox and WebKit: button 'Close Flight N123AB'; with a JSX title, 'Close details'. Unit tests pass."
+    },
+    {
+     "item": "A box is named and is a tab stop only while it scrolls",
+     "status": "MET",
+     "evidence": "/readiness strip in all three engines: 480px gives group / 'System status' / 0; 4000px after focus leaves gives no attributes; back to 480px restores them. The e2e test passes. Edge case: the box stays named, with tabindex -1, when focus moves while the window is unfocused (minor finding)."
+    },
+    {
+     "item": "Issue skywatcher-pr#444 is open",
+     "status": "MET",
+     "evidence": "gh api repos/jotaele44/skywatcher-pr/issues/444: state=open, 'a11y: mobile navigation drawer \u2014 toggle covered, focus not contained, Escape does not close', updated 2026-12-15T17:20:54Z. Layout.jsx is unchanged since 89df3e3."
+    },
+    {
+     "item": "The drawer body is a named stop when it overflows",
+     "status": "MET",
+     "evidence": "Harness in all three engines: with long content the body has role=group, aria-label 'Flight N123AB content' (or 'details content' with a JSX title), tabindex 0, and is second in the tab order. With short content it has no role, label or tabindex and is not in the tab order."
+    }
+   ],
+   "verified": [
+    "onBlur returns early while node.ownerDocument.activeElement === node, otherwise it re-measures, and the `blurred` flag is gone (scrollRegion.js:74-77). Confirmed.",
+    "The new unit test 'keeps focus, the stop and the name when the window loses focus but the box is still active' fails on the old code (d961de4 scrollRegion.js). Confirmed.",
+    "The new e2e step (synthetic blur while the strip stays active) fails on the old code at spec:751. Confirmed.",
+    "Real Chromium tab switch, raw CDP (Emulation.setFocusEmulationEnabled false, Target.createTarget in the same window, Target.activateTarget away and back), /readiness strip, viewport 480 then 4000, strip focused and no longer scrolling. Events: blur fires with activeElement=strip, then window-blur and visibility hidden. While away: role=group, aria-label='System status', tabindex=-1, activeElement=strip; the CDP AX node is group 'System status' with focused=true. After returning: window-focus, then focus on the strip, and the same four values. Same result headless and headful under Xvfb.",
+    "The probe reproduces the earlier regression. With d961de4's scrollRegion.js, both away and back read {null, null, null, activeElement=BODY}.",
+    "Tab and mouse still clear the state in all three engines on /readiness. Blur fires with activeElement=BODY, so the early return is not taken. Tab, click on an empty area and click on a link all give role, aria-label and tabindex = null. Narrowing the viewport again restores group / 'System status' / 0.",
+    "After a real tab switch and return, Tab or a click on an empty area still clears the state (Chromium, raw CDP).",
+    "The synthetic blur step behaves the same in Chromium, Firefox and WebKit: state kept, and a later Tab clears it.",
+    "gui-capabilities.json rationale now says the boxes keep focus when the window loses it, and that the strip is tested on /readiness, a data page that shares the shell with the map hidden. This settles the earlier nit.",
+    "The scrollRegion( call sites are the same set at 89df3e3 and abc84c8 (32)."
+   ],
+   "findings": [
+    {
+     "severity": "minor",
+     "title": "A box keeps its name and focus-only tabindex when focus moves while the window is unfocused",
+     "detail": "The change introduces this. When the window loses focus, the box gets its only blur, while it is still active, and onBlur returns. If focus then moves somewhere else while the page is unfocused (a script calls element.focus() or activeElement.blur()), Chromium fires no second blur on the box. The box stays role=group, aria-label='System status', tabindex=-1, even though it neither scrolls nor has focus. This lasts after the user returns, for at least 45 s, until a later mutation or resize re-measures it or focus enters and leaves it again. The old code cleared the state on the window blur, so this case did not exist. User impact is low: the box is not in the tab order, and its accessible name is just stale. No code in the app was found that moves focus while the page is in the background; the only programmatic focus() calls are in Layout.jsx and run on user action. Suggested fix: when onBlur returns early, re-measure once on the next window 'focus' event, or on a document 'focusin' event.",
+     "evidence": "Raw CDP tab switch on /readiness, Chromium 153. While away, the probe called a link's .focus(): activeElement=A, AX node not focused, attributes still group / 'System status' / -1; same after return and after 45 s. Calling activeElement.blur() while away gives activeElement=BODY with the same stale attributes. In neither case did a second blur event fire on the strip."
+    },
+    {
+     "severity": "nit",
+     "title": "The early return in onBlur does nothing; the fix is the removal of `blurred`",
+     "detail": "measure() already reads document.activeElement, so measure() and the early return give the same attributes whenever activeElement === node. Removing only the early-return line passes the new unit test, the e2e test, and a real Chromium tab switch (state kept away and back). The author's claim that the new tests fail on the old code is true, but they guard the `blurred` removal, not the early return. Harmless; it saves one measure. The comment above it slightly overstates its role.",
+     "evidence": "Mutation 'early return removed': vitest scrollRegion 14/14 passed; e2e 1 passed; raw CDP tab switch away and back {group, 'System status', -1, active=strip}."
+    },
+    {
+     "severity": "nit",
+     "title": "The e2e step models a window blur with a synthetic event",
+     "detail": "Playwright keeps focus emulation on, so the test dispatches FocusEvent('blur') while the strip stays active. This matches the event order seen in a real Chromium tab switch (blur arrives while activeElement is the strip), but it cannot catch engine-level differences. The real behaviour was checked by hand here, not in CI.",
+     "evidence": "spec:747-754; real CDP event order recorded: blur:active=strip, window-blur, vis:hidden."
+    },
+    {
+     "severity": "nit",
+     "title": "Carried over: observers rebuilt on every render; WebKit ResizeObserver loop warning; drawer has no dialog semantics or focus containment",
+     "detail": "Not re-measured in depth and unchanged by #446. The drawer harness still shows Tab moving from the drawer to BODY in Chromium and WebKit, so focus is not contained.",
+     "evidence": "Previous record item2c findings 2, 3 and 5; drawer harness tab order: Close -> body -> BODY."
+    }
+   ],
+   "required_before_pass": [],
+   "not_checked": [
+    "A real window or tab switch in Firefox and WebKit (Playwright focus emulation; only the synthetic blur was checked there)",
+    "An OS-level window switch, such as alt-tab to another application, as opposed to switching tabs in the same Chromium window",
+    "Screen-reader output (Chromium CDP AX tree and Playwright ariaSnapshot only)",
+    "The full gui-parity.spec.mjs suite (only the scroll-box test was run)",
+    "The other 31 call sites in the running app, one by one",
+    "React StrictMode and a production build",
+    "Touch input and mobile viewports below 480 px"
+   ]
+  }
+ },
+ "summary": "Item 2 accepted at skywatcher-pr abc84c8: the window-switch regression is fixed (a real Chromium tab switch keeps focus, name and tabindex -1 away and back) and every earlier required change is met; nothing is required before pass. One new minor finding (stale name if focus moves while the window is unfocused) and three nits are follow-ups."
+}

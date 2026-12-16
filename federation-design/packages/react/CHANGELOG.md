@@ -5,6 +5,31 @@ versioning; each entry states its impact class, as the governance section of
 `docs/FEDERATION_DESIGN_SYSTEM_V1.md` requires. Versions before 0.6 predate
 this file; their scope is recorded in `docs/FEDERATION_DESIGN_SYSTEM_v0_4_CANDIDATE.md`.
 
+## 0.6.0 (2026-12-15)
+
+Impact: **none at run time.** The source is the same as 0.6.0-rc.2; a consumer
+on rc.2 changes only its pin.
+
+### Changed
+
+- The overlay exports are frozen: `FederationOverlayPanel`,
+  `FederationOverlayToggle`, `useFederationOverlayLayout`,
+  `federationOverlayPanelId`, `federationOverlayToggleId`,
+  `FEDERATION_NO_INSETS`, `federationInsetPadding` and `federationInsetOffset`
+  moved from `unfrozenExports` to `exports` in `api-snapshot.json`. `ovnis-pr`
+  and `skywatcher-pr` run on them from the rc.2 release, which is the condition
+  ADR 0020 (decision 5) set.
+- `api-snapshot.json` reports `stability: "stable"`.
+
+### Still unfrozen
+
+The controls (`FederationDialog`, `FederationRenameDialog`,
+`FederationTextField`, `FederationMenu`, `FederationItemMenu`,
+`FederationStatusMark`, `FederationScrollRegion`, `FederationResponsiveLabel`),
+the language exports, the sidebar settings exports and the dataset and map
+workspace exports. `unfrozenExports` in `api-snapshot.json` is the full list;
+their API may change in a later 0.x release.
+
 ## 0.6.0-rc.2 (2026-12-15)
 
 Impact: **minor, with one visible change.** The sidebar is now a glass overlay
@@ -86,7 +111,7 @@ Found by the fixture matrix, where WebKit intermittently failed
   be seen. The menu is now pulled inside the viewport from above and below,
   as it already was from the sides, at the edge nearest its button.
 
-## 0.6.0-rc.1 (unreleased)
+## 0.6.0-rc.1 (not released; superseded by 0.6.0-rc.2)
 
 Impact: **minor, additive.** No export, class name or custom property is
 removed or changed. Tokens stay at 2.0.0. One behaviour is corrected:

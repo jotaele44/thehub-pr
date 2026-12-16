@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/thehub-pr",
-  "source_commit": "3da2b8c8ca7b089c65e50d4efab393f3ffa7b070",
+  "source_commit": "66ca51f8897787db1ca2e5b40351d33515857257",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -2845,32 +2845,26 @@
   ],
   "runtime_evidence": {
     "data": {
-      "state": "PASS",
-      "evidence": [
-        "data/gui_parity_status.json"
-      ]
+      "state": "OPEN",
+      "evidence": []
     },
     "identity": {
-      "state": "PASS",
-      "evidence": [
-        "data/gui_parity_status.json"
-      ]
+      "state": "OPEN",
+      "evidence": []
     },
     "geometry": {
-      "state": "PASS",
-      "evidence": [
-        "data/gui_parity_status.json"
-      ]
+      "state": "OPEN",
+      "evidence": []
     },
     "device": {
-      "state": "PASS",
-      "evidence": [
-        "data/gui_parity_status.json"
-      ]
+      "state": "OPEN",
+      "evidence": []
     }
   },
   "certification": {
-    "state": "PASS",
-    "material_residue": []
+    "state": "OPEN",
+    "material_residue": [
+      "Runtime parity (data, identity, geometry, device) is unproven: the earlier PASS cited data/gui_parity_status.json, a static summary rather than a runtime receipt. The four dimensions stay OPEN until the hub commits a federation.gui-runtime-receipt/1.0 receipt from a real browser run against its seeded backend."
+    ]
   }
 }

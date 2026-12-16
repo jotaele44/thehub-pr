@@ -21,6 +21,41 @@ AUTHORITY = {
     "provenance_authority": "fixture-provenance",
 }
 MATRIX = {"repositories": {"fixture-pr": dict(AUTHORITY)}}
+RECEIPT = ".federation/runtime-receipt.json"
+
+
+def _receipt() -> dict:
+    """A receipt that clears all four runtime dimensions for the fixture's one route."""
+
+    def check(check_id: str, kind: str, **extra: str) -> dict:
+        return {"id": check_id, "kind": kind, "target": "/", "outcome": "pass", **extra}
+
+    return {
+        "schema_version": "federation.gui-runtime-receipt/1.0",
+        "repository": "fixture/fixture-pr",
+        "subject_commit": SHA,
+        "generated_at": "2026-12-15T00:00:00Z",
+        "generator": {
+            "tool": "playwright",
+            "version": "1.62.1",
+            "spec": "frontend/tests/runtime-receipt.spec.mjs",
+            "projects": ["desktop-chromium", "mobile-chromium"],
+        },
+        "run": {"kind": "local"},
+        "bound_paths": ["frontend/tests/runtime-receipt.spec.mjs"],
+        "dimensions": {
+            "data": {"result": "PASS", "checks": [check("data:/", "route_backend_data")]},
+            "identity": {"result": "PASS", "checks": [check("identity:item", "identity_round_trip")]},
+            "geometry": {"result": "PASS", "checks": [check("geometry:/", "geometry_absent")]},
+            "device": {
+                "result": "PASS",
+                "checks": [
+                    check("device:desktop:/", "device_route", device="desktop"),
+                    check("device:mobile_web:/", "device_route", device="mobile_web"),
+                ],
+            },
+        },
+    }
 
 
 def _write(root: Path, rel: str, text: str) -> None:
@@ -78,10 +113,10 @@ def _contract(**overrides):
         "gui_only_allowlist": [],
         "state_claims": [],
         "runtime_evidence": {
-            "data": {"state": "PASS", "evidence": ["fixture:data"]},
-            "identity": {"state": "PASS", "evidence": ["fixture:identity"]},
-            "geometry": {"state": "PASS", "evidence": ["fixture:geometry"]},
-            "device": {"state": "PASS", "evidence": ["fixture:device"]},
+            "data": {"state": "PASS", "evidence": [RECEIPT]},
+            "identity": {"state": "PASS", "evidence": [RECEIPT]},
+            "geometry": {"state": "PASS", "evidence": [RECEIPT]},
+            "device": {"state": "PASS", "evidence": [RECEIPT]},
         },
         "certification": {"state": "OPEN", "material_residue": []},
     }
@@ -134,6 +169,7 @@ def _fixture(root: Path, *, fetch_target: str = "/items", guarded: bool = True, 
         }),
     )
     _write(root, ".federation/gui_backend_contract.json", json.dumps(_contract()))
+    _write(root, RECEIPT, json.dumps(_receipt()))
 
 
 def test_state_claim_scan_ignores_frontend_test_fixtures(tmp_path: Path):
@@ -347,6 +383,23 @@ def test_runtime_dimensions_cannot_pass_from_static_wiring(tmp_path: Path):
     contract["runtime_evidence"]["geometry"] = {"state": "OPEN", "evidence": []}
     report = audit_repository(root, _repo(), contract, contract_source="repository", authority_matrix=MATRIX)
     assert "RUNTIME_DIMENSION_OPEN" in _codes(report)
+    assert report["state"] == "OPEN"
+
+
+def test_a_runtime_pass_without_a_receipt_does_not_clear(tmp_path: Path):
+    root = tmp_path / "fixture-pr"
+    _fixture(root)
+    contract = _contract()
+    for dimension in ("data", "identity", "geometry", "device"):
+        contract["runtime_evidence"][dimension] = {"state": "PASS", "evidence": ["scripts/check.py"]}
+    _write(root, "scripts/check.py", "print('static')\n")
+    report = audit_repository(root, _repo(), contract, contract_source="repository", authority_matrix=MATRIX)
+    runtime = [f for f in report["findings"] if f["code"].startswith("RUNTIME_")]
+    assert {(f["code"], f["dimension"], f["severity"]) for f in runtime} == {
+        ("RUNTIME_RECEIPT_MISSING", dimension, "P1")
+        for dimension in ("data", "identity", "geometry", "device")
+    }
+    assert report["dimensions"]["data"] == "OPEN"
     assert report["state"] == "OPEN"
 
 
