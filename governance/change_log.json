@@ -206,6 +206,16 @@
         "docs/BLOCKERS_AND_UNBLOCK_PLAN_2026-09-28.md",
         "governance/change_log.json"
       ]
+    },
+    {
+      "date": "2026-12-16",
+      "summary": "Re-pinned the centinelas-pr and spiderweb-pr producer receipts in producer_receipt_refs.json to their current main heads (BLOCKERS X-04 part a). centinelas-pr moves from b1323d6 to 11e58e4; its receipt stays COMPATIBLE and now also attests the spatial contracts federation_cell_index@1, cell_domain_summary@1, record_cell_binding@2 and cell_profile@1, with spatial_disposition ATTESTED and a 2026-12-04 drift review (180-day intake window, COMPATIBLE). spiderweb-pr moves from 58d07ef to fc921c5; its receipt now declares disposition UPDATED for the opt-in access-point export lane, which its 2026-11-20 drift review found additive and COMPATIBLE (hub schemas leave entity_type free; validate-package VALID). compatibility_matrix.json records spiderweb-pr as UPDATED to match, as the repository owner decided, so the receipts reconcile. BLOCKERS_AND_UNBLOCK_PLAN_2026-09-28.md records X-04(a) as resolved. No hub contract, schema or dependency edge changed.",
+      "files": [
+        "governance/producer_receipt_refs.json",
+        "governance/compatibility_matrix.json",
+        "docs/BLOCKERS_AND_UNBLOCK_PLAN_2026-09-28.md",
+        "governance/change_log.json"
+      ]
     }
   ]
 }
