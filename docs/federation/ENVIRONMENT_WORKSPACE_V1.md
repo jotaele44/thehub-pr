@@ -117,9 +117,10 @@ and a list key that changes nothing a person or a test can observe was left.
 
 ## Bundle
 
-Measured with `vite build` of `main` at `c268d561` and of this change at `222d709b`: the tab is its own lazy chunk, `EnvironmentWorkspace` (18,196 B), fetched when the tab
-is opened. The `AguaYLuz` chunk grows by 647 B (19,963 B to 20,610 B: the tab and its loading line) and the main chunk by 254 B (653,651 B to 653,905 B: the two
-catalogue entries for the tab's label and loading line, in both languages, about 270 B of source). No other chunk changes size.
+Measured with `vite build` of `main` at `14df2ad3` and of the same tree with this change (`0c67c06c`, before the commits that only edit documents and the contract pin): the tab is
+its own lazy chunk, `EnvironmentWorkspace` (18,196 B), fetched when the tab is opened. The `AguaYLuz` chunk grows by 647 B (19,963 B to 20,610 B: the tab and its loading
+line) and the main chunk by 254 B (695,888 B to 696,142 B: the two catalogue entries for the tab's label and loading line, in both languages, about 270 B of source). The
+other 137 chunks are byte-for-byte the same size.
 
 The first build of the tab did not look like that: the panel took its field, input, select and button from the Sky workspace, whose `format` module imports the
 astronomy engine, and the build put a 63,106 B shared chunk (and a 4,584 B one beside it) behind the Environment tab. The panel now has its own form pieces
