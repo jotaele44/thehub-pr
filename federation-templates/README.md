@@ -391,7 +391,7 @@ which fails unless the fresh run matches the committed receipt check for check.
 own adoption change adds what is not templated: the spec, the
 `runtime-receipt.playwright.config.mjs` that names this reporter with its
 `boundPaths` (relative to the repository root) and sets `retries: 0`, the committed receipt, and the contract's
-`runtime_evidence` pointing at it. Listed today: `centinelas-pr`.
+`runtime_evidence` pointing at it. Listed today: `centinelas-pr` and `skywatcher-pr`.
 
 Before changing `gui/check_gui_parity.py`, run it read-only against every producer
 checkout and compare with that producer's own result:

@@ -1481,6 +1481,122 @@ test.describe('sky workspace', () => {
     expect(requests.filter((r) => r.method !== 'GET' && !new URL(r.url).pathname.startsWith('/api/'))).toEqual([]);
   });
 
+  test('opens the 3D view over terrain only on the person\'s word, draws the check\'s sky in it with the real engine, moves the camera by keys, buttons and drag, and follows the scrubber (SYNTHETIC aircraft)', async ({ page }, testInfo) => {
+    // Cesium (lazy-loaded, software WebGL) is slow to start and to draw
+    test.setTimeout(240000);
+    await mockCudem(page);
+    await mockGeoid(page);
+    const { panel, requests } = await openScrubResult(page);
+    // Hosts are compared exactly, not by pattern: a pattern such as /cdn\.proj\.org/ would also accept https://evil.example/?x=cdn.proj.org.
+    const TERRAIN_HOSTS = new Set(['noaa-nos-coastal-lidar-pds.s3.amazonaws.com', 'cdn.proj.org']);
+    const READ_HOSTS = new Set(['services.swpc.noaa.gov', 'celestrak.org']);
+    const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
+    const hostOf = (url) => new URL(url).hostname;
+    const toTerrainHosts = () => requests.filter((r) => TERRAIN_HOSTS.has(hostOf(r.url)));
+
+    // Before it is opened: what it asks and of whom is said, and nothing has been requested from either host.
+    const disclosure = panel.locator('[data-exclusion-3d-disclosure]');
+    await expect(disclosure).toContainText('noaa-nos-coastal-lidar-pds.s3.amazonaws.com');
+    await expect(disclosure).toContainText('cdn.proj.org');
+    await expect(disclosure).toContainText('no map imagery is requested');
+    await expect(panel.locator('[data-sky-dome]')).toHaveCount(0);
+    expect(toTerrainHosts()).toEqual([]);
+
+    await panel.getByRole('button', { name: 'Open the 3D view' }).click();
+    const dome = panel.locator('[data-sky-dome]');
+    await expect(dome).toHaveAttribute('data-ready', 'true', { timeout: 90000 });
+    // the terrain is the uniform-datum CUDEM, put on the ellipsoid with the geoid, and the engine drew entities (the observer, the ray, its cone and edges, the aircraft)
+    await expect(dome).toHaveAttribute('data-terrain', 'noaa-ncei-cudem-pr-ninth-m9525');
+    await expect(dome).toHaveAttribute('data-geoid', 'applied');
+    await expect(dome.locator('[data-sky-dome-terrain]')).toContainText('GEOID18');
+    expect(Number(await dome.getAttribute('data-entity-count'))).toBeGreaterThanOrEqual(9);
+    await expect.poll(async () => toTerrainHosts().length, { timeout: 60000 }).toBeGreaterThan(0);
+
+    // It starts at the observer, looking along the sight line, and the ENGINE's camera reads back the same heading and pitch.
+    const pass = AIRCRAFT_REFERENCE.scenarios.find((scenario) => scenario.name === 'A pass through the sight line');
+    const number = async (name) => Number(await dome.getAttribute(name));
+    await expect(dome).toHaveAttribute('data-view-mode', 'eye');
+    expect(await number('data-heading')).toBeCloseTo(pass.azimuth, 2);
+    expect(await number('data-camera-heading')).toBeCloseTo(pass.azimuth, 2);
+    expect(await number('data-camera-pitch')).toBeCloseTo(pass.elevation, 2);
+    const view = dome.getByRole('group', { name: /3D view of the sky/ });
+    await view.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await view.screenshot({ path: testInfo.outputPath('dome-eye.png') });
+
+    // The keys turn the engine's camera, not only the page's idea of it.
+    await view.focus();
+    await page.keyboard.press('ArrowLeft');
+    expect(await number('data-heading')).toBeCloseTo(pass.azimuth - 10, 2);
+    expect(await number('data-camera-heading')).toBeCloseTo(pass.azimuth - 10, 2);
+    await page.keyboard.press('ArrowUp');
+    expect(await number('data-camera-pitch')).toBeCloseTo(pass.elevation + 10, 2);
+    await page.keyboard.press('Tab');
+    await expect(view).not.toBeFocused();
+
+    // From outside: the same buttons, framed on the aircraft, then on everything (the ranges are metres).
+    await dome.getByRole('button', { name: 'Frame the aircraft' }).click();
+    await expect(dome).toHaveAttribute('data-view-mode', 'orbit');
+    const near = await number('data-range');
+    expect(near).toBeGreaterThan(2000);
+    // the engine's pitch is read at the camera, the model's at the framed point: they differ by the Earth's curvature over the range, well under half a degree
+    expect(await number('data-camera-pitch')).toBeCloseTo(-20, 0);
+    await view.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await view.screenshot({ path: testInfo.outputPath('dome-framed.png') });
+
+    await dome.getByRole('button', { name: 'Frame everything, satellites too' }).click();
+    expect(await number('data-range')).toBeGreaterThanOrEqual(near);
+    await dome.getByRole('button', { name: 'Frame the aircraft' }).click();
+
+    // A drag moves the camera round what is framed: 80 px to the right is 20 degrees.
+    const before = await number('data-heading');
+    const box = await view.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 80, box.y + box.height / 2, { steps: 8 });
+    await page.mouse.up();
+    expect(((await number('data-heading')) - before + 360) % 360).toBeCloseTo(20, 1);
+    expect(await number('data-camera-heading')).toBeCloseTo(await number('data-heading'), 1);
+
+    // The scrubber moves the aircraft in the list and leaves the camera where the person put it.
+    const rowA = dome.locator('[data-sky-dome-row="A"]');
+    const rowBefore = await rowA.textContent();
+    const cameraBefore = { heading: await number('data-camera-heading'), pitch: await number('data-camera-pitch'), range: await number('data-range') };
+    await panel.getByRole('button', { name: 'Step later' }).click();
+    await panel.getByRole('button', { name: 'Step later' }).click();
+    await expect(rowA).not.toHaveText(rowBefore);
+    expect(await number('data-camera-heading')).toBeCloseTo(cameraBefore.heading, 6);
+    expect(await number('data-camera-pitch')).toBeCloseTo(cameraBefore.pitch, 6);
+    expect(await number('data-range')).toBeCloseTo(cameraBefore.range, 1);
+
+    // The page does not scroll sideways for it, and the list says what the view does with every object.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await expect(dome.locator('[data-sky-dome-list]')).toContainText('aircraft, candidate');
+
+    // Closing it takes the engine away, and nothing but terrain and the geoid left the browser for it: no map imagery, nothing else about the check.
+    await panel.getByRole('button', { name: 'Close the 3D view' }).click();
+    await expect(panel.locator('[data-sky-dome]')).toHaveCount(0);
+    const outside = requests.filter((r) => !LOCAL_HOSTS.has(hostOf(r.url)));
+    expect(outside.filter((r) => !TERRAIN_HOSTS.has(hostOf(r.url)) && !READ_HOSTS.has(hostOf(r.url)))).toEqual([]);
+    // no map imagery host, whatever its subdomain (anchored to the end of the hostname, so a path or query that merely names one cannot stand in for it)
+    expect(requests.filter((r) => /(?:^|\.)(?:cartocdn\.com|arcgisonline\.com|nationalmap\.gov|openstreetmap\.org)$/.test(hostOf(r.url)))).toEqual([]);
+    expect(requests.filter((r) => r.method !== 'GET' && !new URL(r.url).pathname.startsWith('/api/'))).toEqual([]);
+    expect(requests.filter((r) => /tracks\.csv|Reported|azimuth/.test(r.url))).toEqual([]);
+  });
+
+  test('says that the 3D view is not available, and still lists everything, when the browser has no WebGL', async ({ page }) => {
+    await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+    const { panel, requests } = await openScrubResult(page);
+    await panel.getByRole('button', { name: 'Open the 3D view' }).click();
+    const dome = panel.locator('[data-sky-dome]');
+    await expect(dome.locator('[data-sky-dome-fallback]')).toContainText('This browser cannot draw 3D (WebGL is not available)');
+    await expect(dome).toHaveAttribute('data-status', 'unsupported');
+    await expect(dome.getByRole('button', { name: 'Frame the aircraft' })).toHaveCount(0);
+    // the reference instant falls between two reports of A, so the row says it is interpolated, not observed
+    await expect(dome.locator('[data-sky-dome-row="A"]')).toContainText('yes, interpolated');
+    const TERRAIN_HOSTS = new Set(['noaa-nos-coastal-lidar-pds.s3.amazonaws.com', 'cdn.proj.org']);
+    expect(requests.filter((r) => TERRAIN_HOSTS.has(new URL(r.url).hostname))).toEqual([]);
+  });
+
   test('moves through the observation window: a slider that answers its keys, step and Play, a candidate at its closest approach, a chart that follows, and a result that does not change', async ({ page }) => {
     test.setTimeout(120000);
     const { panel, requests, reported } = await openScrubResult(page);
