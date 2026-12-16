@@ -57,11 +57,16 @@ Chromium, Firefox and WebKit, but the blur handler drops a focused box's tab sto
 focus, and Chromium moves focus to `<body>`. The change is in skywatcher-pr#446; re-check it with a real tab
 switch in Chromium (CDP `Emulation.setFocusEmulationEnabled(false)`, `Target.activateTarget`).
 
+**Item 2 accepted (2026-12-16):** skywatcher-pr#446 merged. At `main` `abc84c8` the reviewer accepted item 2
+(`independent_review_20261216_item2d.json`): a real Chromium tab switch keeps focus, the name and tabindex -1
+away and back, Tab and mouse still clear the state in three engines, and nothing is required before pass.
+Optional follow-ups: a stale name if focus moves while the window is unfocused; the early return is redundant.
+
 **Item 3 re-reviewed (2026-12-15):** aguayluz-pr#520 and #521 merged. At `main` `b0b5692` the reviewer accepted
 item 3 with changes (`independent_review_20261215_item3b.json`): the guard, the radio group and the breadcrumbs
 hold in Chromium, Firefox and WebKit, but Recharts tick labels use an inline `#64748b` fill (3.75:1) the class
 guard cannot see, opacity on the untracked sector card takes its text to 3.31:1, and the EventDetailPage
-breadcrumb has no test. The changes are in aguayluz-pr#523; re-check `/analytics` tick contrast and the guard's
+breadcrumb has no test. The changes are in aguayluz-pr#523 (merged as `53f1ff6`; browser-level tests in aguayluz-pr#524); re-check `/analytics` tick contrast and the guard's
 literal-colour self-tests.
 
 Review each pull request at the head named below; if a

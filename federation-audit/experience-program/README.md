@@ -81,6 +81,7 @@ someone other than the author of the work.
 | `qa/independent_review_20261215_item1b.json` | The designated re-review of item 1 (design-system controls) after thehub-pr#538 merged: the 2026-12-01 required changes re-checked, new findings and verdict. |
 | `qa/independent_review_20261215_item2b.json` | The designated re-review of item 2 (skywatcher-pr) after skywatcher-pr#441 merged: the 2026-12-01 required changes re-checked, new findings and verdict. |
 | `qa/independent_review_20261215_item2c.json` | The designated third review of item 2 after skywatcher-pr#445 merged: the blur change re-checked in three engines, a new window-switch finding and verdict. |
+| `qa/independent_review_20261216_item2d.json` | The designated fourth review of item 2 after skywatcher-pr#446 merged: the window-switch fix checked with a real Chromium tab switch, the earlier required changes re-checked, findings and the ACCEPT verdict. |
 | `qa/independent_review_20261215_item3b.json` | The designated re-review of item 3 (aguayluz-pr) after aguayluz-pr#520 and #521 merged: the 2026-12-01 required changes re-checked in three engines, new findings and verdict. |
 | `qa/independent_review_20261215_item1c.json` | The designated third review of item 1 after the menu pointer change (thehub-pr#547) merged: accepted; RC3 `independent_review` passes. |
 | `qa/independent_review_20261201.json` | The designated review of items 1-6: reviewer, method, findings with file:line and severity, and a verdict per item. |
@@ -411,14 +412,18 @@ written down here rather than claimed.
   Item 2: a box that stops scrolling while focused stays named after blur; the change
   (skywatcher-pr#445) merged and was re-reviewed on 2026-12-15
   (`independent_review_20261215_item2c.json`): the blur change holds in three engines, but on a
-  window or tab switch focus now drops to `<body>`; that change is in skywatcher-pr#446. The
+  window or tab switch focus now drops to `<body>`. The change (skywatcher-pr#446) merged and
+  item 2 was accepted on 2026-12-16 (`independent_review_20261216_item2d.json`): a real Chromium
+  tab switch keeps focus and the name, and nothing is required before pass, so item 2 is PASS;
+  one minor and three nits remain as optional follow-ups. The
   `Layout.jsx` toggle is tracked in skywatcher-pr#444. Item 3: two
   review-bot findings on #520 were addressed in aguayluz-pr#521; both merged and item 3 was
   re-reviewed on 2026-12-15 (`independent_review_20261215_item3b.json`): the three earlier
   required changes hold in three engines, but chart tick text is 3.75:1 through colour literals
   the guard cannot see, a faded sector card is 3.31:1 and one breadcrumb fix is untested; those
-  changes are in aguayluz-pr#523. Each
-  stays OPEN until its change is merged and re-checked by the reviewer.
+  changes are in aguayluz-pr#523, merged as `53f1ff6` and awaiting the reviewer's re-check;
+  its browser-level tests and manifest entries are in aguayluz-pr#524. Items 3 and 6
+  stay OPEN until their changes are re-checked and accepted by the reviewer.
 - The `manual/` scripts are for VoiceOver, NVDA, Voice Control, TalkBack and
   touch devices. `screen_reader` and `touch_devices` stay `BLOCKED` until
   results come back, and are then recorded per configuration.
