@@ -125,3 +125,15 @@ Browser floor: `<dialog>` with `:modal`, and `color-mix()`. That is Firefox
 The design-system governance asks for validation against `thehub-pr` and one
 map-heavy repository. For a shell with no map dependency, that validation
 happens at the Hub migration and at the first producer adoption.
+
+## Promoted to 0.6.0
+
+On 2026-12-15 the federation owner directed that the candidate be cut as
+`0.6.0` and authorised its tag (gate 4). The package version and
+`api-snapshot.json` (`stability: "stable"`) say so. The source is the same as
+`0.6.0-rc.2`; the one API decision is that the eight overlay exports are
+frozen, which `ovnis-pr` and `skywatcher-pr` running on the rc.2 release made
+possible (map-heavy validation; ADR 0020, decision 5). The controls, language,
+sidebar settings and dataset and map workspace exports stay unfrozen. The
+change that records this creates no tag: the owner pushes
+`federation-design-v0.6.0` on the merged commit.
