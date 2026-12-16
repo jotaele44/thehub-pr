@@ -22,12 +22,14 @@ const surface = [
   'FEDERATION_NO_INSETS', 'federationInsetOffset', 'federationInsetPadding',
 ]
 
-test('the overlay exports exactly its documented surface, all of it unfrozen', () => {
+// Frozen in 0.6.0, once ovnis-pr and skywatcher-pr ran on a release that carried
+// them (ADR 0020, decision 5). A frozen name cannot be removed or renamed in 0.x.
+test('the overlay exports exactly its documented surface, all of it frozen', () => {
   const exported = publicExports()
   for (const name of surface) {
     assert.ok(exported.has(name), `${name} is not exported`)
-    assert.ok(snapshot.unfrozenExports.includes(name), `${name} is not listed as unfrozen`)
-    assert.ok(!snapshot.exports.includes(name), `${name} was frozen before any application adopted it`)
+    assert.ok(snapshot.exports.includes(name), `${name} is not in the frozen API snapshot`)
+    assert.ok(!(snapshot.unfrozenExports || []).includes(name), `${name} is still listed as unfrozen`)
   }
   for (const internal of ['readOverlayLayout', 'writeOverlayLayout', 'openOverlay', 'closeOverlay', 'toggleOverlay', 'limitOverlays', 'cx']) {
     assert.ok(!exported.has(internal), `${internal} leaked into the public API`)

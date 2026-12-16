@@ -3,37 +3,18 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-import subprocess
 from pathlib import Path
 from typing import Any
 
+from .gitrefs import changed_paths, covered, git, is_ancestor, watched_paths
 from .parity import certify_federation as _legacy_certify_federation
 
 _SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 
-
-def _git(root: Path, *args: str) -> str | None:
-    try:
-        return subprocess.check_output(
-            ["git", "-C", str(root), *args],
-            text=True,
-            stderr=subprocess.DEVNULL,
-        ).strip()
-    except (OSError, subprocess.CalledProcessError):
-        return None
-
-
-def _is_ancestor(root: Path, ancestor: str, descendant: str) -> bool:
-    try:
-        subprocess.run(
-            ["git", "-C", str(root), "merge-base", "--is-ancestor", ancestor, descendant],
-            check=True,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-        return True
-    except (OSError, subprocess.CalledProcessError):
-        return False
+_git = git
+_is_ancestor = is_ancestor
+_watched_paths = watched_paths
+_covered = covered
 
 
 def _load_contract(
@@ -50,28 +31,8 @@ def _load_contract(
     return None, "missing"
 
 
-def _watched_paths(contract: dict[str, Any]) -> list[str]:
-    discovery = contract.get("discovery", {})
-    raw = [
-        *discovery.get("backend_roots", []),
-        *discovery.get("frontend_roots", []),
-        *discovery.get("route_files", []),
-        *discovery.get("navigation_files", []),
-        *discovery.get("existing_gui_capability_manifests", []),
-    ]
-    return sorted({str(value).strip().rstrip("/") for value in raw if str(value).strip()})
-
-
-def _covered(name: str, watched: list[str]) -> bool:
-    return any(name == raw or name.startswith(raw + "/") for raw in watched)
-
-
 def _changed_watched(root: Path, source: str, head: str, contract: dict[str, Any]) -> list[str]:
-    changed = _git(root, "diff", "--name-only", f"{source}..{head}")
-    if changed is None:
-        return ["<unable-to-diff>"]
-    watched = _watched_paths(contract)
-    return sorted(name for name in changed.splitlines() if _covered(name, watched))
+    return changed_paths(root, source, head, _watched_paths(contract))
 
 
 def _dirty_watched(root: Path, contract: dict[str, Any]) -> list[str]:

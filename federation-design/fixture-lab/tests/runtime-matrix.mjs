@@ -92,8 +92,7 @@ async function runShellChecks(page, fixture, width, engineName) {
   const opacity = Number(await page.locator('.fd-shell').evaluate((node) => getComputedStyle(node).getPropertyValue('--fd-sidebar-opacity')))
   checks.sidebar_opacity_applied = verdict(opacity >= 0.35 && opacity <= 1)
   await toggle.click()
-  await page.waitForFunction((open) => document.querySelector('.fd-shell').dataset.sidebar === (open ? 'open' : 'closed'), mobile)
-  await page.waitForTimeout(450)
+  await sidebarMoved(page, mobile)
   const flipped = (await navShown()) === mobile
   checks.sidebar_toggle_flips = verdict(flipped && await toggle.getAttribute('aria-expanded') === String(mobile))
   checks.no_horizontal_overflow_toggled = verdict(await noOverflow(page))
@@ -101,7 +100,7 @@ async function runShellChecks(page, fixture, width, engineName) {
   // its own button; on a wide one the header toggle is still reachable.
   if (mobile) await page.locator('.fd-shell__nav-close').click()
   else await toggle.click()
-  await page.waitForTimeout(450)
+  await sidebarMoved(page, !mobile)
   checks.sidebar_toggle_restores = verdict((await navShown()) === !mobile)
 
   if (mobile) {
@@ -191,6 +190,20 @@ async function settled(page) {
 // when no sidebar row is shown; capped so a stuck row cannot hang the matrix.
 const sidebarSettled = (page) => page.waitForFunction(() => [...document.querySelectorAll('.fd-shell__nav .fd-nav__list > li')]
   .every((node) => node.getAnimations().length === 0 && getComputedStyle(node).opacity === '1'), null, { timeout: 5000 }).catch(() => {})
+
+// After the sidebar is opened or closed: the shell reports the new state and
+// the panel's own transitions have run (shell.css). On the way out the panel
+// only leaves the layout when its transition ends, because display is
+// transitioned with it, so a fixed wait raced the close: in WebKit on CI the
+// panel was sometimes still drawn 450 ms after the click (320 px,
+// sidebar_toggle_restores) and gone a moment later. The check that follows
+// still decides whether the panel is shown; this only waits until it has
+// finished moving. Capped so a stuck panel fails the check, not the matrix.
+const sidebarMoved = (page, open) => page.waitForFunction((wantOpen) => {
+  const nav = document.querySelector('.fd-shell__nav')
+  return document.querySelector('.fd-shell').dataset.sidebar === (wantOpen ? 'open' : 'closed')
+    && (!nav || nav.getAnimations().length === 0)
+}, open, { timeout: 5000 }).catch(() => {})
 
 // Critical and serious axe findings on the page as it stands, once it has
 // settled. Returned as "rule: selector" strings so a failure names the element.

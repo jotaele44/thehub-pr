@@ -61,6 +61,35 @@ Only T1/T2 evidence may establish `EXECUTABLE_CONFIRMED` or `EXECUTABLE_BY_CONTR
 - **Comments.** A control written inside a comment (a JSDoc example, a commented-out `<button>`) is not a control. Comment detection understands JSX text and strings, so a URL such as `https://example.com` never starts one. It reads TypeScript the same way, so a generic or a type assertion cannot hide the comments after it.
 - **Links with click handlers.** `<Link to="/x" onClick={handler}>` resolves to `/x` when `/x` is a declared route and the handler, which must be readable, does not call `preventDefault`.
 
+## Runtime receipts
+
+A GUI backend contract (`.federation/gui_backend_contract.json`, schema `contracts/gui-backend-contract.schema.json`) has four runtime dimensions under `runtime_evidence`: `data`, `identity`, `geometry` and `device`. Writing `"state": "PASS"` is a claim, not evidence. The parity audit (`runtime_receipt.py`) clears a dimension only when the contract says PASS **and** one of its `evidence` paths is a runtime receipt that is valid, fresh, covers the dimension and passed. A receipt is a JSON file with `schema_version` `federation.gui-runtime-receipt/1.0` (`contracts/gui-runtime-receipt.schema.json`) written by a Playwright run against the repository's own seeded backend. Any other evidence path, such as a static checker, is ignored for this purpose.
+
+| Finding (P1) | When |
+|---|---|
+| `RUNTIME_DIMENSION_OPEN` | The contract does not say PASS. |
+| `RUNTIME_RECEIPT_MISSING` | It says PASS, but no evidence path is a receipt. |
+| `RUNTIME_RECEIPT_INVALID` | A receipt fails the schema, names another repository, has an unreadable `generated_at`, repeats a check id, has a bound path that is absolute or leaves the repository, or its own path leaves the repository. |
+| `RUNTIME_RECEIPT_STALE` | The receipt's `subject_commit` is not the audited commit and is not an ancestor of it, or a watched path (the contract's discovery roots) or one of the receipt's own `bound_paths` changed since. Paths are compared in the form `git diff --name-only` prints: `./frontend/` is `frontend`, and `.` is the whole repository (`gitrefs.canonical_path`). |
+| `RUNTIME_RECEIPT_FAILED` | The receipt does not cover the dimension, records it as FAIL, has a failing check or a check of a kind that belongs elsewhere, or does not cover what the dimension requires. |
+
+When several receipts are cited and none clears, the finding is the most serious of INVALID, STALE and FAILED, with every reason listed.
+
+What each dimension must cover, taken from the repository's own contract and capability manifest (the `frontend.routes` of active capabilities; staged ones are not required):
+
+| Dimension | Check kind | Required coverage |
+|---|---|---|
+| `data` | `route_backend_data` | Every route of an active capability that declares backend endpoints: the page renders, at least one request to the repository's backend returns 2xx, none returns 400 or more, and the page raises no error. A client-only page (bundled or locally stored data) has no backend request to observe and needs no data check. |
+| `identity` | `identity_round_trip` | At least one check: an identifier from the backend response equals the one shown on the page, and the one in the URL where the route carries one. |
+| `geometry` | `geometry_round_trip` or `geometry_absent` | Either drawn features that match the backend payload, or `geometry_absent` on every active route (no map surface observed). The two kinds are not mixed. |
+| `device` | `device_route` | Every active route on each browser class the contract's `devices` marks true (`desktop`, `mobile_web`). `native_ios: true` cannot be proven from a browser and fails. |
+
+The recorder, a comparator and the CI job that runs both are federation templates (`federation-templates/gui/runtime-receipt.mjs`, `check_runtime_receipt.py`, `gui-runtime-receipt.yml`). The recorder writes no receipt when a project retries, a check id repeats, no check ran, a bound path is outside the repository, or the tree differs from HEAD in a watched or bound path. A failure nobody attributed turns every dimension to FAIL: a failed test that recorded no failing check, an error outside any test (global setup or teardown, a file that failed to load), or a run that ends failed with no failing test. The job re-runs the spec on every change and fails unless the fresh run matches the committed receipt check for check.
+
+The hub verifies a receipt's structure, binding and freshness. It cannot prove a browser produced it; the producer's CI re-run is what holds the committed copy to account. This is separate from `runtime-certify`, which boots the topology's probes in a shadow copy of the workspace and records gate results, not GUI observations.
+
+The hub has no receipt of its own yet, so its contract states all four runtime dimensions as OPEN. Until it commits one, its local contract job (`.github/workflows/gui-backend-parity-local.yml`) tolerates `RUNTIME_DIMENSION_OPEN` and no other material finding. A runtime PASS without a valid receipt still fails that job.
+
 ## Current limitation
 
 The committed first controlled audit is the deterministic six-case fixture. A live repository GUI run requires a local federation workspace and installed browser binaries. The inventory records unknown authentication and destructive boundaries explicitly rather than guessing them.

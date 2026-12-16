@@ -195,6 +195,27 @@
         "docs/FEDERATION_STATUS.md",
         "governance/change_log.json"
       ]
+    },
+    {
+      "date": "2026-12-15",
+      "summary": "Advanced the jp-flood-certification capability-receipt pin in producer_receipt_refs.json from spiderweb-pr run 35688020606 (receipt commit 6b29f52, source main fcc3405) to run 49098021018 (receipt commit 9257434, receipts/run-49098021018.json, source main 5af313a), which the JP flood receipt freshness check reported as PIN_UPDATE_REQUIRED. The new receipt is byte-identical to jp-flood-v3-receipts/latest.json and its semantics are unchanged: transition PASS with 77 listed and 0 transitions; reproducibility PASS with 0 blocking, 78 identical and 0 metadata-only; same schema and certification invariant. Disposition CURRENT_EQUIVALENT, so no readjudication is needed. The test fixtures that mirror the pin move with it. BLOCKERS_AND_UNBLOCK_PLAN_2026-09-28.md records X-04(b) as resolved. The producer-receipt re-pins in X-04(a) are not part of this change. No contract, schema, code or dependency edge changed.",
+      "files": [
+        "governance/producer_receipt_refs.json",
+        "tests/test_federation_capability_receipts.py",
+        "tests/test_jp_flood_receipt_freshness.py",
+        "docs/BLOCKERS_AND_UNBLOCK_PLAN_2026-09-28.md",
+        "governance/change_log.json"
+      ]
+    },
+    {
+      "date": "2026-12-16",
+      "summary": "Re-pinned the centinelas-pr and spiderweb-pr producer receipts in producer_receipt_refs.json to their current main heads (BLOCKERS X-04 part a). centinelas-pr moves from b1323d6 to 11e58e4; its receipt stays COMPATIBLE and now also attests the spatial contracts federation_cell_index@1, cell_domain_summary@1, record_cell_binding@2 and cell_profile@1, with spatial_disposition ATTESTED and a 2026-12-04 drift review (180-day intake window, COMPATIBLE). spiderweb-pr moves from 58d07ef to fc921c5; its receipt now declares disposition UPDATED for the opt-in access-point export lane, which its 2026-11-20 drift review found additive and COMPATIBLE (hub schemas leave entity_type free; validate-package VALID). compatibility_matrix.json records spiderweb-pr as UPDATED to match, as the repository owner decided, so the receipts reconcile. BLOCKERS_AND_UNBLOCK_PLAN_2026-09-28.md records X-04(a) as resolved. No hub contract, schema or dependency edge changed.",
+      "files": [
+        "governance/producer_receipt_refs.json",
+        "governance/compatibility_matrix.json",
+        "docs/BLOCKERS_AND_UNBLOCK_PLAN_2026-09-28.md",
+        "governance/change_log.json"
+      ]
     }
   ]
 }
