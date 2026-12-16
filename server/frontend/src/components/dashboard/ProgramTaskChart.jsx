@@ -28,7 +28,7 @@ export default function ProgramTaskChart() {
   const data = useMemo(() => {
     return TASK_PROGRAM_ORDER.filter((p) => p.key.startsWith("prog")).map((p) => {
       const scoped = tasks.filter((t) => t.program_id === p.key);
-      const row = { name: p.label.replace("-PR", ""), active: 0, inProgress: 0, done: 0, total: 0 };
+      const row = { name: (p.labelKey ? t(p.labelKey) : p.label).replace("-PR", ""), active: 0, inProgress: 0, done: 0, total: 0 };
       scoped.forEach((t) => {
         const b = bucketOf(t.status);
         if (b) { row[b] += 1; row.total += 1; }
@@ -36,7 +36,7 @@ export default function ProgramTaskChart() {
       row.pct = row.total ? Math.round((row.done / row.total) * 100) : 0;
       return row;
     });
-  }, [tasks]);
+  }, [tasks, t]);
 
   const hasData = data.some((d) => d.total > 0);
 

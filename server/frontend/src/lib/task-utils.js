@@ -5,15 +5,17 @@ export const UNASSIGNED_KEY = "unassigned";
 
 // Canonical program grouping order for the control plane. Real programs use
 // prog-* keys (matched against FederationTasks.program_id); the trailing
-// bucket collects tasks with a missing or unmappable program.
+// bucket collects tasks with a missing or unmappable program. A group the Hub
+// names itself carries a catalogue key (`labelKey`); a producer's name does not
+// and is shown as it is.
 export const TASK_PROGRAM_ORDER = [
-  { key: "prog-hub", label: "Hub / Control Plane", domain: "ControlPlane" },
+  { key: "prog-hub", label: "Hub / Control Plane", labelKey: "tasks.program.hub", domain: "ControlPlane" },
   { key: "prog-spiderweb", label: "Spiderweb-PR", domain: "NetworkGraph" },
   { key: "prog-ovnis", label: "Ovnis-PR", domain: "UAP" },
   { key: "prog-aguayluz", label: "AguaYLuz-PR", domain: "Infrastructure" },
   { key: "prog-moneysweep", label: "MoneySweep-PR", domain: "Contracts" },
   { key: "prog-skywatcher", label: "Skywatcher-PR", domain: "Airspace" },
-  { key: UNASSIGNED_KEY, label: "Unassigned / Needs Mapping", domain: null },
+  { key: UNASSIGNED_KEY, label: "Unassigned / Needs Mapping", labelKey: "tasks.unassigned", domain: null },
 ];
 
 export const TASK_STATUS_ORDER = ["Backlog", "Ready", "InProgress", "Review", "Blocked", "Done", "Deferred"];
@@ -27,6 +29,29 @@ export const TASK_URGENCY_ORDER = [
   "Unassigned / Needs Mapping",
   "No Due Date",
 ];
+
+// What a task screen shows for the names this module derives. The English name
+// stays the identifier: a filter compares it, and an icon and a colour are
+// chosen from it. A name with no entry is shown as it is.
+export const TASK_URGENCY_KEY = {
+  "Overdue": "tasks.urgency.overdue",
+  "Blocked": "tasks.urgency.blocked",
+  "Due Today": "tasks.urgency.due_today",
+  "Due This Week": "tasks.urgency.due_week",
+  "High Priority": "tasks.urgency.high",
+  "Unassigned / Needs Mapping": "tasks.unassigned",
+  "No Due Date": "tasks.urgency.no_due",
+};
+export const TASK_GAP_KEY = {
+  "Program Gap": "tasks.gap.program",
+  "Linkage Gap": "tasks.gap.linkage",
+  "Due Date Gap": "tasks.gap.due",
+  "Assignee Gap": "tasks.gap.assignee",
+  "Sensitivity Gap": "tasks.gap.sensitivity",
+};
+export const taskText = (t, keys, name) => (Object.hasOwn(keys, name) ? t(keys[name]) : name);
+// A program group's name: `labelKey` when the Hub names the group, else `label`.
+export const taskProgramText = (t, label, labelKey) => (labelKey ? t(labelKey) : label);
 
 const OPEN_EXCLUDED = new Set(["Done", "Deferred"]);
 const PRIORITY_RANK = { Critical: 0, High: 1, Medium: 2, Low: 3 };
@@ -149,27 +174,33 @@ export function isDeadlineWarning(task) {
   return due.getTime() - Date.now() <= 48 * 60 * 60 * 1000;
 }
 
-// Linked-record fields → human badge label. First populated linkage wins.
+// Linked-record fields → human badge label and its catalogue key. First
+// populated linkage wins. FOIA and Vector read the same in both languages.
 const LINKAGE_FIELDS = [
-  ["linked_case_id", "Case"],
-  ["linked_source_id", "Source"],
-  ["linked_gate_id", "Gate"],
-  ["linked_export_id", "Export"],
+  ["linked_case_id", "Case", "tasks.linkage.case"],
+  ["linked_source_id", "Source", "tasks.linkage.source"],
+  ["linked_gate_id", "Gate", "tasks.linkage.gate"],
+  ["linked_export_id", "Export", "tasks.linkage.export"],
   ["linked_foia_id", "FOIA"],
-  ["linked_integration_id", "Integration"],
-  ["linked_contract_id", "Contract"],
-  ["linked_vendor_id", "Vendor"],
-  ["linked_anomaly_id", "Anomaly"],
-  ["linked_asset_id", "Asset"],
-  ["linked_risk_id", "Risk"],
-  ["linked_airspace_event_id", "Airspace Event"],
-  ["linked_correlation_id", "Correlation"],
-  ["linked_node_id", "Graph Node"],
-  ["linked_edge_id", "Graph Edge"],
-  ["linked_pattern_id", "Pattern"],
-  ["linked_witness_id", "Witness"],
+  ["linked_integration_id", "Integration", "tasks.linkage.integration"],
+  ["linked_contract_id", "Contract", "tasks.linkage.contract"],
+  ["linked_vendor_id", "Vendor", "tasks.linkage.vendor"],
+  ["linked_anomaly_id", "Anomaly", "tasks.linkage.anomaly"],
+  ["linked_asset_id", "Asset", "tasks.linkage.asset"],
+  ["linked_risk_id", "Risk", "tasks.linkage.risk"],
+  ["linked_airspace_event_id", "Airspace Event", "tasks.linkage.airspace"],
+  ["linked_correlation_id", "Correlation", "tasks.linkage.correlation"],
+  ["linked_node_id", "Graph Node", "tasks.linkage.node"],
+  ["linked_edge_id", "Graph Edge", "tasks.linkage.edge"],
+  ["linked_pattern_id", "Pattern", "tasks.linkage.pattern"],
+  ["linked_witness_id", "Witness", "tasks.linkage.witness"],
   ["linked_vector", "Vector"],
 ];
+
+export const TASK_LINKAGE_KEY = {
+  "Unlinked": "tasks.linkage.unlinked",
+  ...Object.fromEntries(LINKAGE_FIELDS.filter(([, , key]) => key).map(([, label, key]) => [label, key])),
+};
 
 export function getTaskLinkageBadge(task) {
   for (const [field, label] of LINKAGE_FIELDS) {
