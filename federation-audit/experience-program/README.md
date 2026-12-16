@@ -82,6 +82,7 @@ someone other than the author of the work.
 | `qa/independent_review_20261215_item2b.json` | The designated re-review of item 2 (skywatcher-pr) after skywatcher-pr#441 merged: the 2026-12-01 required changes re-checked, new findings and verdict. |
 | `qa/independent_review_20261215_item2c.json` | The designated third review of item 2 after skywatcher-pr#445 merged: the blur change re-checked in three engines, a new window-switch finding and verdict. |
 | `qa/independent_review_20261216_item2d.json` | The designated fourth review of item 2 after skywatcher-pr#446 merged: the window-switch fix checked with a real Chromium tab switch, the earlier required changes re-checked, findings and the ACCEPT verdict. |
+| `qa/independent_review_20261216_item3e.json` | The designated fifth review of item 3 after aguayluz-pr#525 merged: the colour reader's alpha fix and self-check tested in three engines with mutants, the earlier required changes re-checked, findings and verdict. |
 | `qa/independent_review_20261216_item3d.json` | The designated fourth review of item 3 after aguayluz-pr#524 merged: the variable-held chart style requirement re-checked, the browser-level tests run on old and new pages, the e2e colour reader probed in three engines, findings and verdict. |
 | `qa/independent_review_20261216_item3c.json` | The designated third review of item 3 after aguayluz-pr#523 merged: tick colour, untracked card and breadcrumb test re-checked in three engines, guard bypasses probed, findings and verdict. |
 | `qa/independent_review_20261215_item3b.json` | The designated re-review of item 3 (aguayluz-pr) after aguayluz-pr#520 and #521 merged: the 2026-12-01 required changes re-checked in three engines, new findings and verdict. |
@@ -430,7 +431,10 @@ written down here rather than claimed.
   and re-reviewed on 2026-12-16 (`independent_review_20261216_item3d.json`): accepted with
   changes. The guard now measures those styles, but the browser-level colour reader applies alpha
   twice and passes translucent text far above its true contrast; the fix and a reader self-check
-  are in aguayluz-pr#525. Items 3 and 6
+  are in aguayluz-pr#525, merged as `b1bd30f` and re-reviewed on 2026-12-16
+  (`independent_review_20261216_item3e.json`): accepted with changes, with nothing required
+  before pass; two minor gaps remain in the reader self-check (a translucent background is
+  asserted only relatively, and ancestor opacity is not covered). Items 3 and 6
   stay OPEN until their changes are re-checked and accepted by the reviewer.
 - The `manual/` scripts are for VoiceOver, NVDA, Voice Control, TalkBack and
   touch devices. `screen_reader` and `touch_devices` stay `BLOCKED` until

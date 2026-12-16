@@ -15,16 +15,19 @@
 //
 // The reporter writes nothing it cannot stand behind. It refuses to write at all
 // when a project retries (a receipt counts first attempts only), when a check id
-// repeats, when no check ran, or when the working tree differs from HEAD in a
-// path the receipt is bound to. A test that failed without recording a failing
-// check is a failure nobody attributed, so it turns every dimension to FAIL. So
-// does an error outside any test (global setup or teardown, a file that failed to
-// load) and a run that ends failed with no failing test to explain it.
+// repeats, when no check ran, when the working tree differs from HEAD in a path
+// the receipt is bound to, or when the output path leaves the repository. A test
+// that failed without recording a failing check is a failure nobody attributed,
+// so it turns every dimension to FAIL. So does an error outside any test (global
+// setup or teardown, a file that failed to load) and a run that ends failed with
+// no failing test to explain it.
 //
 // Reporter options (in the Playwright config):
 //   outputFile   where to write, relative to the repository root
 //                (default .federation/runtime-receipt.json); the environment
-//                variable RUNTIME_RECEIPT_OUT overrides it.
+//                variable RUNTIME_RECEIPT_OUT overrides it. Either way the path
+//                must resolve inside the repository, with symlinks followed:
+//                the reporter writes nothing anywhere else on disk.
 //   boundPaths   paths, beyond the contract's discovery roots, whose content the
 //                observations depend on: the spec, this config, this helper, the
 //                seed data, the frontend lockfile. Relative to the repository
@@ -113,6 +116,28 @@ function normalise(paths) {
   return [...new Set(paths.map(canonical).filter((item) => item !== null))].sort();
 }
 
+// Where a write to `file` really lands once symlinks are followed: the deepest
+// part of the path that exists, resolved, with the missing rest appended (a
+// write creates that rest as plain directories and a plain file). A link that
+// points nowhere still exists, so it is resolved, not skipped. null when the
+// existing part cannot be resolved: a dangling or looping link, or a file
+// where a directory should be.
+function landing(file) {
+  try {
+    const missing = [];
+    let probe = file;
+    while (!fs.lstatSync(probe, { throwIfNoEntry: false })) {
+      const parent = path.dirname(probe);
+      if (parent === probe) return null;
+      missing.unshift(path.basename(probe));
+      probe = parent;
+    }
+    return path.join(fs.realpathSync(probe), ...missing);
+  } catch {
+    return null;
+  }
+}
+
 export default class RuntimeReceiptReporter {
   constructor(options = {}) {
     this.options = options;
@@ -130,7 +155,9 @@ export default class RuntimeReceiptReporter {
   onBegin(config) {
     this.config = config;
     const configDir = config.configFile ? path.dirname(config.configFile) : config.rootDir;
-    this.root = git(configDir, "rev-parse", "--show-toplevel").trim();
+    // git prints forward slashes on Windows too; resolve() gives the native form
+    // that path.resolve() and the inside-the-repository check below compare to.
+    this.root = path.resolve(git(configDir, "rev-parse", "--show-toplevel").trim());
     const contract = JSON.parse(fs.readFileSync(path.join(this.root, CONTRACT), "utf8"));
     this.repository = contract.repository;
     const discovery = contract.discovery ?? {};
@@ -247,6 +274,21 @@ export default class RuntimeReceiptReporter {
     }
     const target = process.env.RUNTIME_RECEIPT_OUT || this.options.outputFile || DEFAULT_OUTPUT;
     const output = path.resolve(this.root, target);
+    // The option and the environment variable choose a file inside the
+    // repository, never a path elsewhere on disk.
+    if (!output.startsWith(this.root + path.sep)) {
+      console.error(`runtime receipt: not written\n  - the output path must be inside the repository: ${target}`);
+      return { status: "failed" };
+    }
+    // path.resolve() does not follow symlinks, so a linked directory on the way,
+    // or an existing link at the output path, could still send the write
+    // elsewhere. Follow them and compare where the file really lands.
+    const landed = landing(output);
+    if (!landed?.startsWith(fs.realpathSync(this.root) + path.sep)) {
+      const reason = landed ? `a symlink leads outside the repository, to ${landed}` : "a symlink on it cannot be resolved";
+      console.error(`runtime receipt: not written\n  - the output path must be inside the repository: ${target}: ${reason}`);
+      return { status: "failed" };
+    }
     const receipt = this.receipt();
     fs.mkdirSync(path.dirname(output), { recursive: true });
     fs.writeFileSync(output, `${JSON.stringify(receipt, null, 2)}\n`);

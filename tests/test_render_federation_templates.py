@@ -746,6 +746,97 @@ def test_runtime_receipt_tools_speak_the_auditor_schema():
     )
 
 
+def test_runtime_receipt_recorder_writes_only_inside_the_repository():
+    """RUNTIME_RECEIPT_OUT and the outputFile option choose where the receipt
+    goes. The recorder resolves that against the repository root and returns
+    before any write unless the result is inside it. CodeQL's js/path-injection
+    query recognises exactly this form (an absolute, normalised path checked
+    with startsWith) as the guard; producers whose code scanning treats
+    environment variables as untrusted input fail the build without it."""
+    recorder = (_TEMPLATES / "gui" / "runtime-receipt.mjs").read_text()
+    assert 'this.root = path.resolve(git(configDir, "rev-parse", "--show-toplevel").trim());' in recorder
+    resolve = recorder.index("const output = path.resolve(this.root, target);")
+    guard = recorder.index("if (!output.startsWith(this.root + path.sep)) {", resolve)
+    refuse = recorder.index('return { status: "failed" };', guard)
+    first_write = min(recorder.index("fs.mkdirSync(path.dirname(output)"), recorder.index("fs.writeFileSync(output"))
+    assert resolve < guard < refuse < first_write
+    # path.resolve() does not follow symlinks: the second guard compares where
+    # the write really lands, and it too returns before any write.
+    landed = recorder.index("const landed = landing(output);", refuse)
+    real_guard = recorder.index(
+        "if (!landed?.startsWith(fs.realpathSync(this.root) + path.sep)) {", landed
+    )
+    real_refuse = recorder.index('return { status: "failed" };', real_guard)
+    assert refuse < landed < real_guard < real_refuse < first_write
+
+
+def _landing_script(calls):
+    """A Node script that runs the recorder's own landing() on each path. The
+    function is lifted out of the template, because importing the module needs
+    @playwright/test, which the hub does not install."""
+    recorder = (_TEMPLATES / "gui" / "runtime-receipt.mjs").read_text()
+    start = recorder.index("function landing(file) {")
+    body = recorder[start : recorder.index("\n}\n", start) + 3]
+    return (
+        'import fs from "node:fs";\nimport path from "node:path";\n'
+        f"{body}"
+        f"console.log(JSON.stringify({json.dumps(calls)}.map(landing)));\n"
+    )
+
+
+def test_runtime_receipt_recorder_follows_symlinks_to_where_a_write_lands(tmp_path):
+    """The recorder writes only where landing() says the file really goes, so
+    landing() must see through a linked directory, an existing link at the file
+    and a link that points nowhere yet."""
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    repo = tmp_path / "repo"
+    outside = tmp_path / "outside"
+    (repo / "artifacts").mkdir(parents=True)
+    outside.mkdir()
+    (outside / "existing.json").write_text("{}")
+    try:
+        (repo / "linked-dir").symlink_to(outside, target_is_directory=True)
+        (repo / "artifacts" / "linked-file.json").symlink_to(outside / "existing.json")
+        (repo / "artifacts" / "dangling.json").symlink_to(outside / "not-yet.json")
+        (repo / "artifacts" / "inside-link.json").symlink_to(
+            repo / "artifacts" / "plain.json"
+        )
+        (repo / "artifacts" / "plain.json").write_text("{}")
+    except OSError as error:  # Windows without the symlink privilege
+        pytest.skip(f"cannot create symlinks here: {error}")
+    real_repo = os.path.realpath(repo)
+    real_outside = os.path.realpath(outside)
+    calls = [
+        str(repo / "artifacts" / "fresh.json"),
+        str(repo / "new" / "deeper" / "fresh.json"),
+        str(repo / "artifacts" / "inside-link.json"),
+        str(repo / "linked-dir" / "fresh.json"),
+        str(repo / "linked-dir" / "sub" / "fresh.json"),
+        str(repo / "artifacts" / "linked-file.json"),
+        str(repo / "artifacts" / "dangling.json"),
+        str(repo / "artifacts" / "plain.json" / "under-a-file.json"),
+    ]
+    result = subprocess.run(
+        [node, "--input-type=module", "-e", _landing_script(calls)],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    landed = json.loads(result.stdout)
+    assert landed == [
+        os.path.join(real_repo, "artifacts", "fresh.json"),
+        os.path.join(real_repo, "new", "deeper", "fresh.json"),
+        os.path.join(real_repo, "artifacts", "plain.json"),
+        os.path.join(real_outside, "fresh.json"),
+        os.path.join(real_outside, "sub", "fresh.json"),
+        os.path.join(real_outside, "existing.json"),
+        None,
+        None,
+    ]
+
+
 @pytest.mark.parametrize("program_id", _JSX_PRODUCERS)
 def test_runtime_receipt_workflow_renders_valid_and_least_privilege(program_id):
     mod = _renderer()

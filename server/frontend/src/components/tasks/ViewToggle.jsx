@@ -1,15 +1,17 @@
 import React from "react";
 import { cn } from "@/lib/utils";
 import { LayoutGrid, AlarmClock, Table2, Columns3 } from "lucide-react";
+import { useT } from "@/i18n/useT";
 
 const VIEWS = [
-  { key: "grouped", label: "Grouped by Program", icon: LayoutGrid },
-  { key: "urgency", label: "Urgency Queue", icon: AlarmClock },
-  { key: "flat", label: "Flat Table", icon: Table2 },
-  { key: "board", label: "Lifecycle Board", icon: Columns3 },
+  { key: "grouped", labelKey: "tasks.view.grouped", icon: LayoutGrid },
+  { key: "urgency", labelKey: "tasks.view.urgency", icon: AlarmClock },
+  { key: "flat", labelKey: "tasks.view.flat", icon: Table2 },
+  { key: "board", labelKey: "tasks.view.board", icon: Columns3 },
 ];
 
 export default function ViewToggle({ value, onChange }) {
+  const { t } = useT();
   return (
     <div className="inline-flex items-center gap-1 rounded-lg border border-border bg-card p-1">
       {VIEWS.map((v) => {
@@ -21,7 +23,7 @@ export default function ViewToggle({ value, onChange }) {
             type="button"
             // The label is hidden below 640px; without this the button would
             // be an unnamed icon there.
-            aria-label={v.label}
+            aria-label={t(v.labelKey)}
             aria-pressed={active}
             onClick={() => onChange(v.key)}
             className={cn(
@@ -30,7 +32,7 @@ export default function ViewToggle({ value, onChange }) {
             )}
           >
             <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">{v.label}</span>
+            <span className="hidden sm:inline">{t(v.labelKey)}</span>
           </button>
         );
       })}

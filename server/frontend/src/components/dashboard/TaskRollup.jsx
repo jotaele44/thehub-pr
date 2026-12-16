@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { useTaskControlPlane } from "@/hooks/useTaskControlPlane";
+import { TASK_LINKAGE_KEY, taskText, taskProgramText } from "@/lib/task-utils";
 import { domainAccent } from "@/lib/federation";
 import StatCard from "@/components/shared/StatCard";
 import { ListChecks, AlertOctagon, Ban, Flame, CalendarDays, MapPinOff, ArrowRight } from "lucide-react";
@@ -76,7 +77,7 @@ export default function TaskRollup({ scope }) {
               return (
                 <Link key={p.key} to={`/tasks?program=${p.key}`} className="flex items-center gap-2 group">
                   <span className={cn("h-2 w-2 rounded-full shrink-0", accent.dot)} />
-                  <span className="text-xs text-muted-foreground group-hover:text-foreground transition-colors">{p.label}</span>
+                  <span className="text-xs text-muted-foreground group-hover:text-foreground transition-colors">{taskProgramText(t, p.label, p.labelKey)}</span>
                   <div className="flex-1 h-px bg-border" />
                   <span className="text-xs font-mono-id text-foreground">{p.open}</span>
                 </Link>
@@ -106,7 +107,7 @@ export default function TaskRollup({ scope }) {
             <p className="text-[10px] uppercase tracking-wide text-muted-foreground mb-2">{t("dashboard.rollup.by_entity")}</p>
             <div className="flex flex-wrap gap-1.5">
               {Object.entries(rollups.linkageCounts).sort((a, b) => b[1] - a[1]).map(([k, v]) => (
-                <span key={k} className="text-[10px] px-1.5 py-0.5 rounded border border-border bg-secondary/40 text-muted-foreground">{k} <span className="font-mono-id text-foreground">{v}</span></span>
+                <span key={k} className="text-[10px] px-1.5 py-0.5 rounded border border-border bg-secondary/40 text-muted-foreground">{taskText(t, TASK_LINKAGE_KEY, k)} <span className="font-mono-id text-foreground">{v}</span></span>
               ))}
             </div>
           </div>
