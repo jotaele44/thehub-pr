@@ -146,6 +146,10 @@ def test_other_evidence_beside_a_receipt_is_ignored(tmp_path: Path):
             lambda r: r["dimensions"]["identity"]["checks"].append(_check("data:/", "identity_round_trip")),
             "check ids repeat: data:/",
         ),
+        (
+            lambda r: r.update(bound_paths=[SPEC, "../seed.json", "/etc/seed.json", "C:\\seed.json"]),
+            "bound_paths must be repository-relative: ../seed.json, /etc/seed.json, C:\\seed.json",
+        ),
     ],
 )
 def test_an_invalid_receipt_is_reported_as_invalid(tmp_path: Path, mutate, expected):
@@ -209,6 +213,30 @@ def test_a_receipt_goes_stale_when_audited_source_or_a_bound_path_changes(tmp_pa
     issues = _issues(root, commit=head)
     assert _codes(issues) == dict.fromkeys(DIMENSIONS, "RUNTIME_RECEIPT_STALE")
     assert all(changed in detail and subject[:12] in detail for _code, detail in issues.values())
+
+
+@pytest.mark.parametrize(
+    "spelling, changed",
+    [
+        (f"./{SPEC}", SPEC),
+        ("./frontend/tests/", SPEC),
+        ("frontend//tests/../tests", SPEC),
+        ("frontend\\tests", SPEC),
+        (".", "README.md"),
+        ("./", "docs/notes.md"),
+    ],
+)
+def test_a_bound_path_is_compared_in_the_form_git_prints(tmp_path: Path, spelling: str, changed: str):
+    root, subject = _history(tmp_path)
+    receipt = _receipt(subject=subject)
+    receipt["bound_paths"] = [spelling]
+    _write(root, RECEIPT, receipt)
+    _commit(root, "rebind the receipt")
+    _write(root, changed, "// changed\n")
+    head = _commit(root, "change")
+    issues = _issues(root, commit=head)
+    assert _codes(issues) == dict.fromkeys(DIMENSIONS, "RUNTIME_RECEIPT_STALE")
+    assert all(changed in detail for _code, detail in issues.values())
 
 
 def test_a_receipt_from_another_line_of_history_is_stale(tmp_path: Path):

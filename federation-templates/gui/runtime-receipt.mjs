@@ -17,7 +17,9 @@
 // when a project retries (a receipt counts first attempts only), when a check id
 // repeats, when no check ran, or when the working tree differs from HEAD in a
 // path the receipt is bound to. A test that failed without recording a failing
-// check is a failure nobody attributed, so it turns every dimension to FAIL.
+// check is a failure nobody attributed, so it turns every dimension to FAIL. So
+// does an error outside any test (global setup or teardown, a file that failed to
+// load) and a run that ends failed with no failing test to explain it.
 //
 // Reporter options (in the Playwright config):
 //   outputFile   where to write, relative to the repository root
@@ -25,7 +27,8 @@
 //                variable RUNTIME_RECEIPT_OUT overrides it.
 //   boundPaths   paths, beyond the contract's discovery roots, whose content the
 //                observations depend on: the spec, this config, this helper, the
-//                seed data, the frontend lockfile.
+//                seed data, the frontend lockfile. Relative to the repository
+//                root; "./a/" is recorded as "a" and "." means the whole tree.
 
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -97,11 +100,17 @@ function git(cwd, ...args) {
   return execFileSync("git", args, { cwd, encoding: "utf8" });
 }
 
+// The form `git diff --name-only` prints, which is what the auditor compares
+// against; null for a path that is absolute or leaves the repository.
+function canonical(item) {
+  const text = String(item).trim().replaceAll("\\", "/");
+  if (!text || text.startsWith("/") || /^[A-Za-z]:/.test(text)) return null;
+  const clean = path.posix.normalize(text).replace(/\/+$/, "") || ".";
+  return clean === ".." || clean.startsWith("../") ? null : clean;
+}
+
 function normalise(paths) {
-  const cleaned = paths
-    .map((item) => String(item).trim().replace(/\/+$/, ""))
-    .filter(Boolean);
-  return [...new Set(cleaned)].sort();
+  return [...new Set(paths.map(canonical).filter((item) => item !== null))].sort();
 }
 
 export default class RuntimeReceiptReporter {
@@ -110,6 +119,7 @@ export default class RuntimeReceiptReporter {
     this.records = [];
     this.specs = new Set();
     this.unattributed = [];
+    this.runErrors = [];
     this.problems = [];
   }
 
@@ -133,7 +143,12 @@ export default class RuntimeReceiptReporter {
         "existing_gui_capability_manifests",
       ].flatMap((key) => discovery[key] ?? []),
     );
-    this.boundPaths = normalise(this.options.boundPaths ?? []);
+    const bound = this.options.boundPaths ?? [];
+    const outside = bound.filter((item) => canonical(item) === null);
+    if (outside.length) {
+      this.problems.push(`boundPaths must be relative to the repository root: ${outside.join(", ")}`);
+    }
+    this.boundPaths = normalise(bound);
     if (this.boundPaths.length === 0) {
       this.problems.push("the reporter has no boundPaths");
     }
@@ -150,6 +165,10 @@ export default class RuntimeReceiptReporter {
   dirtyPaths() {
     const status = git(this.root, "status", "--porcelain", "--", ...this.watched, ...this.boundPaths);
     return status.split("\n").filter((line) => line.trim());
+  }
+
+  onError(error) {
+    this.runErrors.push(firstLine(error));
   }
 
   onTestEnd(testCase, result) {
@@ -202,6 +221,11 @@ export default class RuntimeReceiptReporter {
 
   onEnd(result) {
     if (!this.config) return undefined;
+    const explained = this.unattributed.length || this.records.some((record) => record.outcome === "fail");
+    this.unattributed.push(...this.runErrors.map((message) => `outside any test: ${message}`));
+    if (result.status === "failed" && !explained && !this.runErrors.length) {
+      this.unattributed.push("the run ended failed with no failing test");
+    }
     const problems = [...this.problems];
     if (result.status === "interrupted" || result.status === "timedout") {
       problems.push(`the run ended ${result.status}`);
@@ -232,7 +256,7 @@ export default class RuntimeReceiptReporter {
     console.log(`runtime receipt: wrote ${path.relative(this.root, output)}: ${summary}`);
     if (this.unattributed.length) {
       console.error(
-        `runtime receipt: failed tests recorded no failing check, so every dimension is FAIL:\n  - ${this.unattributed.join("\n  - ")}`,
+        `runtime receipt: failures recorded no failing check, so every dimension is FAIL:\n  - ${this.unattributed.join("\n  - ")}`,
       );
       return { status: "failed" };
     }
