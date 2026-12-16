@@ -144,7 +144,10 @@ stages, and this section says what is true now.
   `RunConsole`, `SecretPresencePanel`);
   and Operator settings with the offline receipts panel (`OperatorSettings`,
   `OfflineReceipts`), and the Source monitor page with its detail page
-  (`SourceMonitor`, `SourceMonitorDetail`).
+  (`SourceMonitor`, `SourceMonitorDetail`);
+  and the Federation Tasks page with its filter bar, warning banner and four
+  views (`Tasks`, `src/components/tasks/`), and the Exports page with its
+  ledger rows and history (`Exports`, `LedgerExportRow`, `ExportHistory`).
   Every other page is still English only.
 - The evidence states are named in `src/lib/evidenceState.js`. Each axis,
   value, edge state and contradiction state keeps its English `label` and
@@ -183,10 +186,24 @@ stages, and this section says what is true now.
   paths and the gate codes of an offline receipt (`PASS`, `OPEN`, `FAIL`,
   `BLOCKED`) stay as recorded. Dates on the Source monitor pages go through
   `src/lib/format.js`.
+- On the Tasks page, a status, priority, sensitivity and task type are stored
+  values and go through `enumLabel`. The names `src/lib/task-utils.js`
+  derives (an urgency bucket, a gap, the kind of linked record, the Hub's own
+  two program groups) keep their English name as the identifier a filter
+  compares and a colour is chosen from, and carry a catalogue key for the
+  screen (`TASK_URGENCY_KEY`, `TASK_GAP_KEY`, `TASK_LINKAGE_KEY`, a group's
+  `labelKey`; read with `taskText` and `taskProgramText`). A producer's
+  program name, a task's title, summary and assignee, and ids are shown as
+  recorded. The task panels on the Command Dashboard use the same names.
+- On the Exports page, each ledger in `src/lib/export-config.js` keeps its
+  English `label` and carries a `labelKey` for the screen. An export's ledger
+  id, module and format are shown as recorded. What an export writes is the
+  same in both languages: the CSV and GeoJSON files, and the two records it
+  logs (`filters_applied` on the export and the audit log's `summary`, both
+  English sentences).
 - Inside an extracted page, these are still English because they belong to a
-  later group: the task-group names from `src/lib/task-utils.js`; in the
-  producer workspaces, what each tab loads from another component: the
-  Workspace tab (`IntelligenceWorkspace`) and the Sky tab.
+  later group: in the producer workspaces, what each tab loads from another
+  component: the Workspace tab (`IntelligenceWorkspace`) and the Sky tab.
 - In the Property Map and the Digital Twin, a declared precision is named and
   explained in the language on screen; its code (`OBSERVED_POINT`) is never
   changed. Text that `src/gis/` formats or holds as a fact about a source is

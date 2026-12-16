@@ -3,17 +3,19 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/i18n/useT";
 
 // defs: [{ key, label, options:[{value,label}] }]
 export default function TaskFilterBar({ filters, setFilter, defs, onClear, hasActive }) {
+  const { t } = useT();
   return (
     <div className="flex flex-col gap-3 mb-4">
       <div className="relative flex-1 min-w-[200px]">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
         <Input
           value={filters.search || ""}
           onChange={(e) => setFilter("search", e.target.value)}
-          placeholder="Search tasks, IDs, assignees…"
+          placeholder={t("tasks.filter.search")}
           className="pl-9 bg-card border-border"
         />
       </div>
@@ -24,7 +26,7 @@ export default function TaskFilterBar({ filters, setFilter, defs, onClear, hasAc
               <SelectValue placeholder={f.label} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All {f.label}</SelectItem>
+              <SelectItem value="all">{t("shared.filter_all", { label: f.label })}</SelectItem>
               {f.options.map((o) => (
                 <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
               ))}
@@ -33,7 +35,7 @@ export default function TaskFilterBar({ filters, setFilter, defs, onClear, hasAc
         ))}
         {hasActive && (
           <Button variant="ghost" size="sm" onClick={onClear} className="text-xs text-muted-foreground">
-            <X className="h-3.5 w-3.5 mr-1" /> Clear
+            <X className="h-3.5 w-3.5 mr-1" aria-hidden="true" /> {t("tasks.filter.clear")}
           </Button>
         )}
       </div>
