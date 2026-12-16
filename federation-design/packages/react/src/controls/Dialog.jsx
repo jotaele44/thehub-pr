@@ -63,21 +63,36 @@ export function FederationDialog({
     }
   }, [open])
 
+  // Put focus back the moment the dialog closes, however it was closed, not
+  // when its close event arrives. That event comes later (in Chromium, with
+  // the next frame), when focus may have gone on to something else: even to
+  // another dialog that has opened and been removed since, leaving focus on
+  // <body> on its way back to that dialog's opener. Browsers that put focus
+  // back themselves leave nothing to do here.
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog || typeof MutationObserver !== 'function') return undefined
+    const observer = new MutationObserver(() => {
+      // Closed and opened again before this ran: the opener is the new one's.
+      if (dialog.open) return
+      const opener = openerRef.current
+      openerRef.current = null
+      // Never pull focus away from where something else has put it.
+      const active = document.activeElement
+      const adrift = !active || active === document.body || dialogRef.current?.contains(active)
+      if (adrift && opener?.isConnected) opener.focus?.()
+    })
+    observer.observe(dialog, { attributes: true, attributeFilter: ['open'] })
+    return () => observer.disconnect()
+  }, [])
+
   // Fires for Escape as well as for close(). If `open` is still true the
-  // person closed it and the host has to be told.
+  // person closed it and the host has to be told. Focus is not touched here.
   const handleClose = useCallback(() => {
     // The event is delivered after close() returns. If the dialog has been
     // opened again by then, this event belongs to the earlier closing and
-    // must neither close the new one nor move focus out of it.
+    // must not close the new one.
     if (dialogRef.current?.open) return
-    const opener = openerRef.current
-    openerRef.current = null
-    // The close event arrives a moment after the dialog closed. Only put
-    // focus back if nothing else has taken it since; never pull it away from
-    // where the person has already gone.
-    const active = document.activeElement
-    const adrift = !active || active === document.body || dialogRef.current?.contains(active)
-    if (adrift && opener?.isConnected) opener.focus?.()
     if (openRef.current) onClose?.()
   }, [onClose])
   const handleCancel = useCallback((event) => {
