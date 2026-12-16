@@ -6,18 +6,20 @@ const RED = "bg-red-500/15 text-red-300 border-red-500/30";
 const SLATE = "bg-slate-500/15 text-slate-300 border-slate-500/30";
 
 export const EXPORTS_STATUS = {
-  Generated: BLUE,
-  Downloaded: GREEN,
-  Failed: RED,
-  Expired: SLATE,
+  "Generated": BLUE,
+  "Downloaded": GREEN,
+  "Failed": RED,
+  "Expired": SLATE,
 };
 
-// Each ledger: entity (federation entity name), label, owning module,
+// Each ledger: entity (federation entity name), label (the English name, also
+// written to the audit log), labelKey (the name on screen), owning module,
 // geo (GeoJSON exportable), and preferred CSV column order (undefined = all).
 export const EXPORT_LEDGERS = [
   {
     entity: "UnifiedCases",
     label: "Unified Cases",
+    labelKey: "exports.ledger.unified_cases",
     module: "Hub",
     geo: true,
     columns: ["case_id", "case_code", "program_id", "title", "case_type", "status", "event_date", "date_precision", "municipality", "region", "latitude", "longitude", "confidence", "sensitivity", "summary_public"],
@@ -25,6 +27,7 @@ export const EXPORT_LEDGERS = [
   {
     entity: "UnifiedSources",
     label: "Unified Sources",
+    labelKey: "exports.ledger.unified_sources",
     module: "Hub",
     geo: false,
     columns: ["source_id", "program_id", "title", "source_type", "evidence_tier", "reliability", "verification_status", "sensitivity", "url"],
@@ -32,6 +35,7 @@ export const EXPORT_LEDGERS = [
   {
     entity: "GraphNodes",
     label: "Graph Nodes",
+    labelKey: "exports.ledger.graph_nodes",
     module: "Spiderweb-PR",
     geo: true,
     columns: ["node_id", "label", "node_type", "confidence", "sensitivity", "municipality", "latitude", "longitude", "summary"],
@@ -39,6 +43,7 @@ export const EXPORT_LEDGERS = [
   {
     entity: "GraphEdges",
     label: "Graph Edges",
+    labelKey: "exports.ledger.graph_edges",
     module: "Spiderweb-PR",
     geo: false,
     columns: ["edge_id", "source_node_id", "target_node_id", "relationship_type", "evidence_tier", "confidence", "status", "sensitivity"],
@@ -46,6 +51,7 @@ export const EXPORT_LEDGERS = [
   {
     entity: "AirspaceEvents",
     label: "Airspace Events",
+    labelKey: "exports.ledger.airspace_events",
     module: "Skywatcher-PR",
     geo: true,
     columns: ["event_id", "event_type", "event_date", "region", "municipality", "latitude", "longitude", "confidence", "status", "summary"],
@@ -53,6 +59,7 @@ export const EXPORT_LEDGERS = [
   {
     entity: "InfrastructureAssets",
     label: "Infrastructure Assets",
+    labelKey: "exports.ledger.infrastructure_assets",
     module: "AguaYLuz-PR",
     geo: true,
     columns: ["asset_id", "name", "asset_type", "municipality", "latitude", "longitude", "status", "sensitivity"],
@@ -60,6 +67,7 @@ export const EXPORT_LEDGERS = [
   {
     entity: "ContinuityRisks",
     label: "Continuity Risks",
+    labelKey: "exports.ledger.continuity_risks",
     module: "AguaYLuz-PR",
     geo: false,
     columns: ["risk_id", "risk_type", "severity", "confidence", "status", "municipality", "summary"],
@@ -67,6 +75,7 @@ export const EXPORT_LEDGERS = [
   {
     entity: "OutdoorConditions",
     label: "Outdoor Conditions",
+    labelKey: "exports.ledger.outdoor_conditions",
     module: "AguaYLuz-PR",
     geo: true,
     // Each measurement is followed by its component's state, so a carried (STALE) or
@@ -92,6 +101,7 @@ export const EXPORT_LEDGERS = [
   {
     entity: "Contracts",
     label: "Contracts",
+    labelKey: "exports.ledger.contracts",
     module: "MoneySweep-PR",
     geo: false,
     columns: ["contract_id", "title", "agency", "vendor_name", "amount", "award_date", "municipality", "status", "sensitivity"],
@@ -99,6 +109,7 @@ export const EXPORT_LEDGERS = [
   {
     entity: "Vendors",
     label: "Vendors",
+    labelKey: "exports.ledger.vendors",
     module: "MoneySweep-PR",
     geo: false,
     columns: ["vendor_id", "name", "status", "review_status", "municipality"],
@@ -106,6 +117,7 @@ export const EXPORT_LEDGERS = [
   {
     entity: "AnomalyFlags",
     label: "Anomaly Flags",
+    labelKey: "exports.ledger.anomaly_flags",
     module: "Ovnis-PR",
     geo: true,
     columns: ["anomaly_id", "severity", "confidence", "review_status", "municipality", "region", "latitude", "longitude", "summary"],
@@ -113,6 +125,7 @@ export const EXPORT_LEDGERS = [
   {
     entity: "CrossoverLinks",
     label: "Crossover Links",
+    labelKey: "exports.ledger.crossover_links",
     module: "Hub",
     geo: false,
     columns: ["crossover_id", "source_module", "source_record_id", "target_module", "target_record_id", "status", "correlation_type", "confidence_score", "evidence_tier", "rationale"],
@@ -120,6 +133,7 @@ export const EXPORT_LEDGERS = [
   {
     entity: "FederationTasks",
     label: "Federation Tasks",
+    labelKey: "exports.ledger.federation_tasks",
     module: "Hub",
     geo: false,
     columns: ["task_id", "program_id", "title", "task_type", "priority", "status", "sensitivity", "assigned_to", "due_date", "summary"],

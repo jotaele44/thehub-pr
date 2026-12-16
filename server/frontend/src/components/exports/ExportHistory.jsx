@@ -6,17 +6,18 @@ import EmptyState from "@/components/shared/EmptyState";
 import { EXPORTS_STATUS } from "@/lib/export-config";
 import { SENSITIVITY } from "@/lib/chips";
 import { History } from "lucide-react";
-
-const fmt = (d) => (d ? new Date(d).toLocaleString() : "—");
+import { formatDateTime } from "@/lib/format";
+import { useT } from "@/i18n/useT";
 
 // Recorded export ledger — provenance trail of who exported what, when.
 export default function ExportHistory({ records }) {
+  const { t, locale } = useT();
   if (!records.length) {
     return (
       <EmptyState
         icon={History}
-        title="No exports recorded yet"
-        description="Each CSV or GeoJSON export is logged here with record count, format, sensitivity, and the analyst who generated it."
+        title={t("exports.history.empty")}
+        description={t("exports.history.empty_description")}
       />
     );
   }
@@ -26,14 +27,14 @@ export default function ExportHistory({ records }) {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Export ID</TableHead>
-            <TableHead>Ledger</TableHead>
-            <TableHead>Format</TableHead>
-            <TableHead>Records</TableHead>
-            <TableHead>Sensitivity</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Generated</TableHead>
-            <TableHead>By</TableHead>
+            <TableHead>{t("exports.col.id")}</TableHead>
+            <TableHead>{t("exports.col.ledger")}</TableHead>
+            <TableHead>{t("exports.col.format")}</TableHead>
+            <TableHead>{t("exports.col.records")}</TableHead>
+            <TableHead>{t("field.sensitivity")}</TableHead>
+            <TableHead>{t("field.status")}</TableHead>
+            <TableHead>{t("exports.col.generated")}</TableHead>
+            <TableHead>{t("exports.col.by")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -45,7 +46,7 @@ export default function ExportHistory({ records }) {
               <TableCell className="text-xs">{r.record_count}</TableCell>
               <TableCell><StatusChip map={SENSITIVITY} value={r.sensitivity_max} /></TableCell>
               <TableCell><StatusChip map={EXPORTS_STATUS} value={r.status} /></TableCell>
-              <TableCell className="text-xs text-muted-foreground">{fmt(r.generated_at)}</TableCell>
+              <TableCell className="text-xs text-muted-foreground">{formatDateTime(r.generated_at, locale) || "—"}</TableCell>
               <TableCell className="text-xs text-muted-foreground">{r.generated_by || "—"}</TableCell>
             </TableRow>
           ))}

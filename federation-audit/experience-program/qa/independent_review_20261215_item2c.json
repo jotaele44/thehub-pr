@@ -1,0 +1,81 @@
+{
+ "schema": "federation.experience-program.independent-review/1",
+ "packet": "qa/INDEPENDENT_REVIEW_PACKET.md",
+ "reviewer": {
+  "name": "Claude review agent (one fresh agent with no prior session context)",
+  "designated_by": "repository owner (jotaele44), 2026-12-01; the same designation as qa/independent_review_20261201.json",
+  "relationship_to_work": "Not the author of the fix; same model family as the authoring session. Given the code, qa/independent_review_20261215_item2b.json and skywatcher-pr#445's changes as claims to test, not the author's conclusions. Not a human review.",
+  "date": "2026-12-15",
+  "method": "Worktree at skywatcher-pr main 89df3e3 after npm ci; vitest and eslint; three mutation checks, each restored; the new e2e test run with a temporary config (other ports, video off) and the full gui-parity spec compared against the pre-change scrollRegion.js; a vite harness rendering the real scrollRegion and SideDrawer, driven by Playwright 1.63 in Chromium, Firefox and WebKit; Chromium names from CDP Accessibility.getPartialAXTree, Firefox and WebKit from Playwright ariaSnapshot; a Chromium tab switch via CDP Emulation.setFocusEmulationEnabled(false) and Target.activateTarget. Servers stopped by PID; worktree removed."
+ },
+ "items": {
+  "2": {
+   "scope": "skywatcher-pr frontend: lib/scrollRegion.js and its 33 call sites, components/skywatcher/SideDrawer.jsx, the new unit and e2e tests, the .federation/gui-capabilities.json entries; diff a7acb21..89df3e3 (skywatcher-pr#445)",
+   "head": "skywatcher-pr@89df3e3 (main, after skywatcher-pr#445 merged)",
+   "engines": {
+    "playwright": "1.63 (probes); @playwright/test 1.66.0 (e2e)",
+    "chromium": "153.0.8010.12",
+    "firefox": "155.0",
+    "webkit": "26.6"
+   },
+   "verdict": "ACCEPT WITH CHANGES",
+   "tests": "vitest 253/253; eslint clean; new e2e test 1 passed; full gui-parity.spec.mjs 25 passed, 6 failed, the same 6 failing with the pre-change scrollRegion.js (environmental, not this change); check_gui_parity PASS manifest_issues=0; docs-sync 0 violations. Mutations: removing the blur listener fails the new unit and e2e tests; reading the resize observer's argument as focus fails its test; ignoring the `blurred` flag passes all 13 scrollRegion tests (flag untested).",
+   "previous_required": {
+    "Clear the focused-only state on blur, with a test asserting no role, aria-label or tabindex after blur on a box that no longer scrolls": "MET. Blur by Tab and by mouse click clears all three in Chromium, Firefox and WebKit without a re-render; unit and e2e tests fail when the listener is removed.",
+    "Close-button name 'Close <title>', 'Close details' as fallback": "MET in all three engines.",
+    "Named and a tab stop only while it scrolls": "MET in all three engines and in the e2e test on /readiness.",
+    "Issue skywatcher-pr#444 tracks the Layout.jsx toggle": "MET; open, code unchanged.",
+    "Drawer body a named stop when it overflows": "MET in all three engines."
+   },
+   "verified": [
+    "No attribute churn: 20 forced re-renders, 0 role/aria-label/tabindex mutations in all engines",
+    "No observer leak: live ResizeObserver and MutationObserver counts stable across 30 re-renders and drawer open/close",
+    "A box that still scrolls keeps its stop and name when focus leaves; scrolling with arrow keys causes no attribute mutations"
+   ],
+   "findings": [
+    {
+     "severity": "minor",
+     "where": "frontend/src/lib/scrollRegion.js:71-75",
+     "what": "Regression: when the window or tab loses focus, the blur listener treats a focused box that stopped scrolling as unfocused while it is still document.activeElement, removes its tabindex, and Chromium moves focus to <body>, where it stays on return. Before #445 focus stayed on the box. No test covers it.",
+     "evidence": "Chromium 153 tab switch via CDP: at 89df3e3 away and back {null, null, null, active=BODY}; with a7acb21's scrollRegion.js {group, 'Over box', -1, active=box}. Not reproducible in Firefox and WebKit under Playwright focus emulation."
+    },
+    {
+     "severity": "minor",
+     "where": "frontend/src/lib/scrollRegion.js:38-43",
+     "what": "Observers are still rebuilt on every render (carried over); no attribute writes or leaks, work only.",
+     "evidence": "3 boxes, 20 re-renders: 60 ResizeObservers created; live count stable."
+    },
+    {
+     "severity": "nit",
+     "where": "frontend/src/lib/scrollRegion.js (ResizeObserver with MutationObserver)",
+     "what": "WebKit reports 'ResizeObserver loop completed with undelivered notifications' when a focused box stops scrolling (pre-existing; also with a7acb21).",
+     "evidence": "WebKit 26.6 pageerror at both heads; not in Chromium or Firefox."
+    },
+    {
+     "severity": "nit",
+     "where": ".federation/gui-capabilities.json:1468,1477",
+     "what": "/readiness, a data page with the map hidden, is listed as a route of the full-window-map-workspace capability without a rationale saying why.",
+     "evidence": "gui-parity.spec.mjs:646-648 says a data-first page hides the map."
+    },
+    {
+     "severity": "nit",
+     "where": "frontend/src/components/skywatcher/SideDrawer.jsx",
+     "what": "The drawer has no dialog semantics or focus containment (pre-existing, carried over).",
+     "evidence": "Tab order: close button, then the next page element."
+    }
+   ],
+   "required_before_pass": [
+    "Do not clear the focus-only state while the box is still document.activeElement (window or tab switch): return early in onBlur in that case, drop the `blurred` override, and add a unit test that dispatches blur while the box stays active and asserts tabindex -1, role, label and focus are kept."
+   ],
+   "not_checked": [
+    "Screen-reader output (Chromium CDP AX tree; Firefox and WebKit via Playwright ariaSnapshot only)",
+    "A real window or tab switch in Firefox and WebKit (blocked by Playwright focus emulation)",
+    "Touch input and mobile viewports beyond 480 px",
+    "The 31 other call sites in the running app, one by one",
+    "React StrictMode and a production build",
+    "The e2e test in Firefox and WebKit (project config is Chromium-only)"
+   ]
+  }
+ },
+ "summary": "Item 2 accepted with changes at skywatcher-pr 89df3e3: all five earlier required changes are met in three engines; one new minor regression (focus dropped on a window or tab switch) must be fixed before pass."
+}

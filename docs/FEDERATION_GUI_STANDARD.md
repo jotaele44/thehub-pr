@@ -13,7 +13,7 @@ Status of each part:
 | Tokens (`--fd-*`) | Published in `@pr-federation/react`. Single-source rule applies at adoption. |
 | Language (`es-PR` and `en`) | Rule fixed here (§14). Implemented in `@pr-federation/react` (unreleased) and proven by the fixture matrix. No repository has adopted it yet. |
 | Shared shell | Contract fixed here (§4). Implemented in `@pr-federation/react` 0.6.0-rc.1 and proven in three browsers by the fixture matrix. Adopted by `thehub-pr`, with the token bridge; no producer has adopted it yet, and the package is not yet released. |
-| Spatial-first profile | Rule fixed here (§4.1, §4.2); decision in [ADR 0020](adr/0020-spatial-first-layout-profile.md), proposed. Tokens published in `federation-design/`. The overlay panel, its toggle, the layout hook and the inset helpers are in `@pr-federation/react` from release 0.6.0-rc.2 (2026-12-15; still unfrozen) and proven in the fixture matrix. `skywatcher-pr` and `ovnis-pr` take them from that release; `spiderweb-pr` keeps its local build (§4.1, "Migrating a local build"). The map host, the map-only mode and the tool registry stay in each repository. |
+| Spatial-first profile | Rule fixed here (§4.1, §4.2); decision in [ADR 0020](adr/0020-spatial-first-layout-profile.md), proposed. Tokens published in `federation-design/`. The overlay panel, its toggle, the layout hook and the inset helpers are in `@pr-federation/react` from release 0.6.0-rc.2 and frozen in 0.6.0 (2026-12-15), and proven in the fixture matrix. `skywatcher-pr` and `ovnis-pr` take them from that release; `spiderweb-pr` keeps its local build (§4.1, "Migrating a local build"). The map host, the map-only mode and the tool registry stay in each repository. |
 
 ## 1. Scope
 
@@ -550,6 +550,15 @@ Steps 7 to 9 wait for the shell release. Steps 1 to 6 and 10 do not.
 `spiderweb-pr` does steps 1 to 5 and 10, creates its first manifest and
 baseline (the first-adoption case in §9), and imports the `--fd-*` tokens. It
 keeps its runtime-matrix test.
+
+Runtime receipts are adopted separately, through a third set, `_runtime_receipt`
+(the recorder `runtime-receipt.mjs`, the comparator `check_runtime_receipt.py`
+and the `gui-runtime-receipt.yml` workflow; JSX producers only). A repository's
+adoption change adds its own receipt spec and Playwright config, commits the
+receipt, and points `runtime_evidence` in its GUI backend contract at it. A
+runtime dimension of that contract clears only on such a receipt; the rule is
+"Runtime receipts" in `federation-audit/README.md`. Order: `centinelas-pr`,
+then `skywatcher-pr`.
 
 ## 13. Changing the rules
 

@@ -29,6 +29,7 @@ export function useTaskControlPlane(filters = {}) {
       _sensitivity: normalizeTaskSensitivity(t.sensitivity),
       _programKey: program.key,
       _programLabel: program.label,
+      _programLabelKey: program.labelKey || null,
       _programDomain: program.domain,
       _linkage: getTaskLinkageBadge(t),
       _gaps: getTaskGapBadges(t, programIndex),
@@ -98,7 +99,7 @@ export function useTaskControlPlane(filters = {}) {
   // Global rollup metrics (over filtered set).
   const rollups = useMemo(() => {
     const byProgram = TASK_PROGRAM_ORDER.map((p) => ({
-      key: p.key, label: p.label, domain: p.domain,
+      key: p.key, label: p.label, labelKey: p.labelKey, domain: p.domain,
       open: filtered.filter((t) => t._programKey === p.key && t._open).length,
     }));
     const linkageCounts = {};

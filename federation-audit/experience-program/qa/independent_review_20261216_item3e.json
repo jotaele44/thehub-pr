@@ -1,0 +1,100 @@
+{
+ "schema": "federation.experience-program.independent-review/1",
+ "packet": "qa/INDEPENDENT_REVIEW_PACKET.md",
+ "reviewer": {
+  "name": "Claude review agent (one fresh agent with no prior session context)",
+  "designated_by": "repository owner (jotaele44), 2026-12-01; the same designation as qa/independent_review_20261201.json",
+  "relationship_to_work": "Not the author of the fixes; same model family as the authoring session. Given the code, qa/independent_review_20261216_item3d.json and aguayluz-pr#525's changes as claims to test, not the author's conclusions. Not a human review.",
+  "date": "2026-12-16",
+  "method": "Worktree at aguayluz-pr main b1bd30fa0 (the merge of #525) after npm ci; vitest, eslint, check_gui_parity and docs-sync; the three contrast e2e tests in Chromium (with --repeat-each) and WebKit through a temporary config; mutations of the reader and the card text, each restored; the spec's own renderedContrast() source run unchanged and as mutants against a fixture page in Chromium 157, Firefox 155 and WebKit 26.6; CI logs on the merge commit read. Worktree removed; no processes left running."
+ },
+ "items": {
+  "3": {
+   "scope": "aguayluz-pr#525 (commits 13b3aa0f8 and b460d1b2e, main merged in at ea80a9f70, merged to main as b1bd30fa0). The only file it changes is dashboard/tests/gui-parity.spec.mjs: one line in the renderedContrast() colour reader and one new e2e self-check test. `git diff 29f63801f b1bd30fa0 -- dashboard .federation scripts tools` shows only that file (+23/-1). This follows up qa/independent_review_20261216_item3d.json and its single required_before_pass entry.",
+   "head": "aguayluz-pr@b1bd30fa0 (origin/main, the merge of #525). Its first parent is c7ffaeff6, a scheduled refresh. The previous review was at 29f63801f.",
+   "engines": {
+    "node": "22.23.5",
+    "playwright_test_e2e": "@playwright/test 1.66.0 from the dashboard lockfile, through a temporary config on ports 5197/8097 with video off. Chromium 1243 is the gating project. WebKit 2359 (pw_run.sh) was added as an extra project. Firefox 1543 was also added but could not start a context: 'Protocol error (Browser.setDownloadOptions) ... legacyInterceptor', a version mismatch with 1.66 (it expects firefox 1586).",
+    "playwright_probes": "Global playwright (/opt/node22/lib/node_modules/playwright): Chromium 157.0.8103.78, Firefox 155.0, WebKit 26.6. The probe pulled the renderedContrast() source out of the spec file text and ran it unchanged, plus mutants, against a fixture page."
+   },
+   "verdict": "ACCEPT WITH CHANGES",
+   "tests": "Worktree at origin/main b1bd30fa0 after npm ci. vitest: 436/436 in 52 files. eslint .: exit 0. python3 scripts/check_gui_parity.py: PASS new=0 manifest_issues=0. tools/check_docs_sync.py --base c7ffaeff6: 0 violations, 0 warnings, 0 waived. The three contrast e2e tests in Chromium: 3/3 pass, and 12/12 with --repeat-each=4. WebKit: the self-check passes. In both page tests every contrast assertion passed, and each test then failed only on its final runtimeFailures assertion with 'page error: /127.0.0.1:8097/... due to access control checks'. That is a WebKit cross-origin issue on my local ports, not a contrast failure. CI on b1bd30fa0, 'GUI Reachability E2E': the job log shows all three tests run, with '73 passed (3.5m)'. Every check run on ea80a9f70 and b1bd30fa0 reports success; live-smoke was skipped. Mutations, each restored with git checkout and confirmed with git status: (1) Old reader restored and card text set to text-slate-400/40: the self-check fails with 'Expected: < 4.5, Received: 8.127750841256667'; the /analytics and card tests pass, so the old reader still passes faint card text. (2) Merged reader with the card text at text-slate-400/40: the card test fails in Chromium and in WebKit with 'Error: No assets tracked in this sector, Expected: >= 4.5, Received: 2.1004072110283314'. (3) Reader changed to skip translucent backgrounds (`if (layer[3] === 1)`): 3/3 e2e pass. (4) Reader changed to treat a translucent background as opaque (`bg = layer.slice(0, 3)`): 3/3 e2e pass. (5) item3c recheck: AquiferSeriesChart `const axis` set to #64748b fails contrast-classes.test.js with \"components/AquiferSeriesChart.jsx: axis = { fill: '#64748b' } (3.08:1)\".",
+   "previous_required": [
+    {
+     "item": "item3d: merge the alpha fix in #525 or an equivalent, so renderedContrast() uses getImageData channels as they are",
+     "status": "MET",
+     "evidence": "Line 244 of b1bd30fa0's spec is `return [r, g, b, a / 255];` with a comment that alpha is applied once, in over(). getImageData returns unpremultiplied channels in all three engines: rgb(148 163 184 / 0.4) reads back as [148,162,185,102] in Chromium and WebKit and [147,162,185,102] in Firefox. The merged reader gives faint 2.16, 2.15 and 2.16:1 in Chromium, Firefox and WebKit."
+    },
+    {
+     "item": "item3d: add an e2e or reader self-check that fails on translucent text below 4.5:1 (for example the untracked card text at text-slate-400/40)",
+     "status": "MET",
+     "evidence": "The new self-check fails the old reader at 8.13:1. The card test fails the text-slate-400/40 mutation at 2.10:1 in Chromium and WebKit. Under the old reader the same mutation passes, as item3d found."
+    },
+    {
+     "item": "item3c: bring variable-held chart text styles under the guard",
+     "status": "MET (still holds)",
+     "evidence": "The axis mutation still fails the guard at 3.08:1. contrast-classes.test.js is unchanged since 29f63801f."
+    },
+    {
+     "item": "item3b: tick colour on /analytics, untracked card not dimmed (opacity-60), EventDetailPage breadcrumb test",
+     "status": "MET (still holds)",
+     "evidence": "The /analytics and card e2e tests pass 4/4 each in Chromium. There is no opacity-60 in OverviewPage.jsx. vitest is 436/436. None of these files changed since 29f63801f."
+    },
+    {
+     "item": "Earlier minors (scrollRegion ref rebuild, Tailwind 4 class forms, ElectricityPage default ticks #666, variable-rule bypass forms, aria-label nit, mid-transition measurement)",
+     "status": "NOT ADDRESSED (out of #525 scope; none was required)",
+     "evidence": "#525 changes only gui-parity.spec.mjs."
+    }
+   ],
+   "verified": [
+    "Claim 1 MET. The reader returns [r, g, b, a / 255], and alpha is applied only in over(): once for background layers, and once for text, as ink[3] * opacity. getImageData's unpremultiplied behaviour is engine-independent (readback values above).",
+    "Claim 2 MET. In the probe, running the spec's own function: solid 6.96:1, faint 2.16:1 (2.15:1 in Firefox), layered 7.56:1 in all three engines. All the self-check's assertions hold: toBeCloseTo(6.96, 1), < 4.5, toBeCloseTo(2.16, 1), and layered > solid. In e2e, Chromium and WebKit pass it.",
+    "Claim 3 MET. With the old reader, the e2e self-check fails at 8.127750841256667 (claimed: about 8.13). The probe gives 8.13 in Chromium and WebKit and 8.11 in Firefox. The old reader's layered value is 6.69, so its third assertion would also fail.",
+    "Claim 4 MET. The card mutation fails at 2.1004072110283314 in Chromium and in WebKit (claimed: about 2.10).",
+    "Claim 5 MET. Both page tests pass on main in Chromium: 4/4 each with --repeat-each, and in CI on the merge commit.",
+    "Tailwind 4's real form is read correctly. getComputedStyle gives `oklab(0.704 -0.0091422 -0.0389412 / 0.4)` for color-mix(in oklab, slate-400 40%, transparent). The canvas parses it in all three engines, and the reader gives 2.13:1 on #0f172a.",
+    "Mutants the self-check kills, in all three engines: the old divide-by-alpha reader (faint 8.13); ignoring alpha entirely, [r,g,b,1] (faint 6.91); ignoring alpha only when it is non-zero (6.91); premultiplying again (faint 1.21); ignoring text alpha in the final composite (6.91); compositing ancestors in reverse order (solid 2.56).",
+    "Alpha 0 edge cases behave. color: transparent reads [0,0,0,0] and gives 1:1, which errs strict. Transparent ancestors, including `transparent` and rgb(255 255 255 / 0), are skipped by `layer[3] > 0` and give the correct 6.96:1. A span under an opacity:0 ancestor gives 1:1. An opacity:0.4 ancestor without a background gives 2.16:1, which matches 40% text alpha. With no background anywhere, the reader starts from white and gives 2.56:1, which is correct for an unstyled page.",
+    "Low-alpha quantisation is harmless. At alpha 0.01 and 0.02 the readback channels are coarse ([170,170,170,3] and [153,153,204,5] in all three engines), but the ratios are 1.02 and 1.03:1 against true values of about 1.01 to 1.03. The channel error is scaled by alpha in over().",
+    "Docs: check_docs_sync reports 0 violations against the previous main. The change touches only a test file.",
+    "CI ran the new test. The GUI Reachability E2E log on b1bd30fa0 lists '[40/73] ... the contrast reader measures translucent text and backgrounds as rendered' and ends '73 passed'."
+   ],
+   "findings": [
+    {
+     "severity": "minor",
+     "title": "The self-check's background assertion is relative only. Two broken background readers survive it, and with them all three e2e tests.",
+     "detail": "The test is named for 'translucent text and backgrounds', and its comment says the 40% slate-900 layer composites to about rgb(7, 12, 31). But the only background assertion is `layered.ratio > solid.ratio`. Two broken readers pass it. One ignores translucent backgrounds (layered 7.86 > 6.96, because the text is then measured against slate-950). The other treats a translucent layer as opaque (layered 7.01 > 6.96). That second one passes only because the canvas reads rgb(15 23 42 / 0.4) back as [15,22,42], a rounding artefact. With either change, the self-check, the /analytics test and the card test all pass. So the self-check does not protect the translucent-background path that the item3d defect was partly about; the old reader inflated backgrounds too. Today's pages are unaffected, because the merged reader is correct. This is a gap in regression protection, not a wrong result. Fix: assert the composite value, for example `expect(layered.ratio).toBeCloseTo(7.56, 1)`. The two surviving mutants read 7.86 and 7.01, and the correct reader reads 7.56 in all three engines.",
+     "evidence": "Probe of the spec's own function with mutants, identical in Chromium 157, Firefox 155 and WebKit 26.6: skip_translucent_bg gives solid 6.96, faint 2.16, layered 7.86 and the self-check PASSES; translucent_bg_as_opaque gives layered 7.01 and PASSES. In e2e (Chromium 1243), each mutant gives '3 passed'."
+    },
+    {
+     "severity": "minor",
+     "title": "Ancestor opacity is not covered by the self-check, and is untested on /analytics",
+     "detail": "Removing `opacity *= Number(style.opacity)` survives the self-check. With that change, text under an opacity:0.4 ancestor reads 6.96:1 instead of 2.16:1. The card test still catches this case through its separate `item.opacity === 1` assertion, but the /analytics tick test has no opacity assertion. A faded chart wrapper would pass there. Adding one element under an opacity:0.4 ancestor to the self-check fixture (expected about 2.16:1) would close this.",
+     "evidence": "Probe mutant opacity_ignored: fadedanc reads 6.96 against 2.16 for the merged reader; self-check PASSES in all three engines."
+    },
+    {
+     "severity": "nit",
+     "title": "Pre-existing reader limits: the node's own background and background images are not composited",
+     "detail": "The loop breaks at the node before reading its backgroundColor, so text on its own background (a badge span) is measured against its ancestors. A span with color and background both #94a3b8 reads 6.96:1, when the true value is 1:1. background-image (a gradient) is ignored too: text on a white gradient reads 6.96:1. An ancestor's opacity also fades only the text, not that ancestor's own background. None of this was introduced by #525, and none occurs in the measured elements today: SVG ticks and the card's span and p have no background of their own. These limits are worth a comment if the reader is reused.",
+     "evidence": "Probe: ownbg 6.96, bgimage 6.96, identical in all three engines."
+    },
+    {
+     "severity": "nit",
+     "title": "WebKit page tests fail locally on cross-origin page errors, not on contrast",
+     "detail": "In WebKit, both page tests pass every contrast assertion. They then fail on the runtimeFailures check with 'page error: /127.0.0.1:8097/... due to access control checks'. CI runs only Chromium, so this is outside the PR. It does mean the page tests are Chromium-only in practice.",
+     "evidence": "WebKit e2e output from the clean-main run."
+    }
+   ],
+   "required_before_pass": [],
+   "not_checked": [
+    "The e2e tests in Firefox. The Firefox 1543 build on this machine cannot start a context under @playwright/test 1.66 (protocol mismatch). The reader was probed in Firefox 155 through the global playwright instead.",
+    "WebKit page tests to completion. They fail locally on cross-origin page errors after their contrast assertions pass.",
+    "The full gui-parity suite locally. Only the three contrast tests were run; CI's run of 73 tests on b1bd30fa0 was read from its log.",
+    "Rendered contrast of ElectricityPage default ticks, Pie slice labels and tooltip text (unchanged from item3d)",
+    "Screen readers, forced colours, zoom or reflow",
+    "The scheduled data-refresh commits between 29f63801f and c7ffaeff6, beyond confirming they change nothing under dashboard/, .federation/, scripts/ or tools/"
+   ]
+  }
+ },
+ "summary": "Item 3 accepted with changes at aguayluz-pr b1bd30f (the merge of #525), with nothing required before pass: the colour reader now applies alpha once (faint slate-400/40 reads 2.16:1 in Chromium, Firefox and WebKit), the self-check fails the old reader at 8.13:1, and the card test fails text-slate-400/40 at 2.10:1. Two minor findings: the self-check's only background assertion is relative, so readers that skip or flatten translucent backgrounds survive it (assert layered ~7.56:1); and ancestor opacity is not covered by the self-check or the /analytics test."
+}

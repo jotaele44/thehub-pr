@@ -152,9 +152,9 @@ jobs:
         run: |
           set -euo pipefail
           federation-audit validate-manifest federation-audit/manifests/federation.json
-          pytest federation-audit/tests/test_parity.py federation-audit/tests/test_parity_ancestry.py federation-audit/tests/test_scanner.py federation-audit/tests/test_strict_scan.py
-          ruff check federation-audit/src/federation_audit/parity.py federation-audit/src/federation_audit/parity_ancestry.py federation-audit/tests/test_parity.py federation-audit/tests/test_parity_ancestry.py
-          mypy federation-audit/src/federation_audit/parity.py federation-audit/src/federation_audit/parity_ancestry.py
+          pytest federation-audit/tests/test_parity.py federation-audit/tests/test_parity_ancestry.py federation-audit/tests/test_runtime_receipt.py federation-audit/tests/test_scanner.py federation-audit/tests/test_strict_scan.py
+          ruff check federation-audit/src/federation_audit/parity.py federation-audit/src/federation_audit/parity_ancestry.py federation-audit/src/federation_audit/runtime_receipt.py federation-audit/src/federation_audit/gitrefs.py federation-audit/src/federation_audit/schemas.py federation-audit/tests/test_parity.py federation-audit/tests/test_parity_ancestry.py federation-audit/tests/test_runtime_receipt.py
+          mypy federation-audit/src/federation_audit/parity.py federation-audit/src/federation_audit/parity_ancestry.py federation-audit/src/federation_audit/runtime_receipt.py federation-audit/src/federation_audit/gitrefs.py federation-audit/src/federation_audit/schemas.py
 
       - name: Generate exact-pin GUI backend parity ledger
         run: |

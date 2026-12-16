@@ -46,6 +46,48 @@ a box that stops scrolling while focused keeps its role, name and tab stop after
 skywatcher-pr#445; the `Layout.jsx` toggle is tracked in skywatcher-pr#444. Item 3: review-bot findings on
 #520 are addressed in aguayluz-pr#521; re-check item 3 once it merges.
 
+**Item 1 accepted (2026-12-15):** thehub-pr#547 merged. At `main` `f490fae` the reviewer accepted item 1
+(`independent_review_20261215_item1c.json`); RC3 `independent_review` is PASS. Optional follow-ups: a press
+that ends without a click, where presses do not focus buttons, leaves the menu open with focus outside it;
+the press flag is not scoped to one pointer; the runtime check does not cover the phone sheet.
+
+**Item 2 re-reviewed (2026-12-15):** skywatcher-pr#445 merged. At `main` `89df3e3` the reviewer accepted
+item 2 with changes (`independent_review_20261215_item2c.json`): every earlier required change is met in
+Chromium, Firefox and WebKit, but the blur handler drops a focused box's tab stop when the window or tab loses
+focus, and Chromium moves focus to `<body>`. The change is in skywatcher-pr#446; re-check it with a real tab
+switch in Chromium (CDP `Emulation.setFocusEmulationEnabled(false)`, `Target.activateTarget`).
+
+**Item 2 accepted (2026-12-16):** skywatcher-pr#446 merged. At `main` `abc84c8` the reviewer accepted item 2
+(`independent_review_20261216_item2d.json`): a real Chromium tab switch keeps focus, the name and tabindex -1
+away and back, Tab and mouse still clear the state in three engines, and nothing is required before pass.
+Optional follow-ups: a stale name if focus moves while the window is unfocused; the early return is redundant.
+
+**Item 3 re-reviewed (2026-12-15):** aguayluz-pr#520 and #521 merged. At `main` `b0b5692` the reviewer accepted
+item 3 with changes (`independent_review_20261215_item3b.json`): the guard, the radio group and the breadcrumbs
+hold in Chromium, Firefox and WebKit, but Recharts tick labels use an inline `#64748b` fill (3.75:1) the class
+guard cannot see, opacity on the untracked sector card takes its text to 3.31:1, and the EventDetailPage
+breadcrumb has no test. The changes are in aguayluz-pr#523 (merged as `53f1ff6`; browser-level tests in aguayluz-pr#524); re-check `/analytics` tick contrast and the guard's
+literal-colour self-tests.
+
+**Item 3 re-reviewed (2026-12-16):** aguayluz-pr#523 merged. At `main` `53f1ff6` the reviewer accepted item 3 with
+changes (`independent_review_20261216_item3c.json`): ticks are 6.96:1 and the untracked card is at opacity 1 in
+Chromium, Firefox and WebKit, and the breadcrumb test fails on the old page, but the guard does not measure chart
+text styles held in variables (`const axis = {...}` passed as `tick={axis}`). The change is in aguayluz-pr#524;
+re-check it by setting the `axis` objects in `MonitoringCharts.jsx` and `AquiferSeriesChart.jsx` to `#64748b`.
+
+**Item 3 re-reviewed again (2026-12-16):** aguayluz-pr#524 merged. At `main` `29f6380` the reviewer accepted item 3 with
+changes (`independent_review_20261216_item3d.json`): both `axis` objects at `#64748b` now fail the guard at 3.08:1,
+and the browser-level tests fail on the pre-#523 pages. But `renderedContrast()` divides `getImageData` channels by
+alpha a second time, so `text-slate-400/40` on the untracked card reads 7.81:1 (true 2.10:1). The fix and a reader
+self-check are in aguayluz-pr#525; re-check it by restoring the old reader (the self-check must fail) and by setting
+the card text to `text-slate-400/40` (the card test must fail near 2.10:1).
+
+**Item 3 fifth review (2026-12-16):** aguayluz-pr#525 merged. At `main` `b1bd30f` the reviewer accepted item 3 with
+changes (`independent_review_20261216_item3e.json`) and nothing required before pass: the reader applies alpha once in
+Chromium, Firefox and WebKit, the self-check fails the old reader at 8.13:1, and the card test fails
+`text-slate-400/40` at 2.10:1. Two minor gaps: readers that skip or flatten a translucent background survive the
+self-check (assert the layered value, about 7.56:1), and ancestor opacity is not covered. Re-check both mutants.
+
 Review each pull request at the head named below; if a
 head has moved, review the new head and say which one you reviewed.
 

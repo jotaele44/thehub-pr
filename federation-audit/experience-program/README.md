@@ -80,6 +80,13 @@ someone other than the author of the work.
 | `qa/independent_review_20261215_item6b.json` | The designated second re-review of item 6 after the follow-up (thehub-pr#503) merged: the 2026-12-09 findings re-measured, new findings and verdict. |
 | `qa/independent_review_20261215_item1b.json` | The designated re-review of item 1 (design-system controls) after thehub-pr#538 merged: the 2026-12-01 required changes re-checked, new findings and verdict. |
 | `qa/independent_review_20261215_item2b.json` | The designated re-review of item 2 (skywatcher-pr) after skywatcher-pr#441 merged: the 2026-12-01 required changes re-checked, new findings and verdict. |
+| `qa/independent_review_20261215_item2c.json` | The designated third review of item 2 after skywatcher-pr#445 merged: the blur change re-checked in three engines, a new window-switch finding and verdict. |
+| `qa/independent_review_20261216_item2d.json` | The designated fourth review of item 2 after skywatcher-pr#446 merged: the window-switch fix checked with a real Chromium tab switch, the earlier required changes re-checked, findings and the ACCEPT verdict. |
+| `qa/independent_review_20261216_item3e.json` | The designated fifth review of item 3 after aguayluz-pr#525 merged: the colour reader's alpha fix and self-check tested in three engines with mutants, the earlier required changes re-checked, findings and verdict. |
+| `qa/independent_review_20261216_item3d.json` | The designated fourth review of item 3 after aguayluz-pr#524 merged: the variable-held chart style requirement re-checked, the browser-level tests run on old and new pages, the e2e colour reader probed in three engines, findings and verdict. |
+| `qa/independent_review_20261216_item3c.json` | The designated third review of item 3 after aguayluz-pr#523 merged: tick colour, untracked card and breadcrumb test re-checked in three engines, guard bypasses probed, findings and verdict. |
+| `qa/independent_review_20261215_item3b.json` | The designated re-review of item 3 (aguayluz-pr) after aguayluz-pr#520 and #521 merged: the 2026-12-01 required changes re-checked in three engines, new findings and verdict. |
+| `qa/independent_review_20261215_item1c.json` | The designated third review of item 1 after the menu pointer change (thehub-pr#547) merged: accepted; RC3 `independent_review` passes. |
 | `qa/independent_review_20261201.json` | The designated review of items 1-6: reviewer, method, findings with file:line and severity, and a verdict per item. |
 | `qa/manual/*.md` | Scripts for a person to run with VoiceOver, NVDA, Voice Control, TalkBack and touch devices, per application and for the shared controls. |
 | `qa/macos_observations.json` | What was measured on the user's Mac: startup, the running app's identity, Dock menu and login items. |
@@ -402,11 +409,33 @@ written down here rather than claimed.
   Items 1 and 2 were re-reviewed on 2026-12-15 and accepted with changes again
   (`independent_review_20261215_item1b.json`, `independent_review_20261215_item2b.json`).
   Item 1: the menu's new focusout close broke mouse use where buttons do not take focus on
-  click; the change is in this repository (author's check `rc3/design_menu_pointer_fix.json`).
-  Item 2: a box that stops scrolling while focused stays named after blur; the change is in
-  skywatcher-pr#445, and the `Layout.jsx` toggle is tracked in skywatcher-pr#444. Item 3: two
-  review-bot findings on #520 are addressed in aguayluz-pr#521 before its re-review. Each
-  stays OPEN until its change is merged and re-checked by the reviewer.
+  click; the change (thehub-pr#547, author's check `rc3/design_menu_pointer_fix.json`) merged
+  and was accepted on 2026-12-15 (`independent_review_20261215_item1c.json`), so RC3's
+  `independent_review` is PASS; RC3 stays PROVISIONAL for its other checks.
+  Item 2: a box that stops scrolling while focused stays named after blur; the change
+  (skywatcher-pr#445) merged and was re-reviewed on 2026-12-15
+  (`independent_review_20261215_item2c.json`): the blur change holds in three engines, but on a
+  window or tab switch focus now drops to `<body>`. The change (skywatcher-pr#446) merged and
+  item 2 was accepted on 2026-12-16 (`independent_review_20261216_item2d.json`): a real Chromium
+  tab switch keeps focus and the name, and nothing is required before pass, so item 2 is PASS;
+  one minor and three nits remain as optional follow-ups. The
+  `Layout.jsx` toggle is tracked in skywatcher-pr#444. Item 3: two
+  review-bot findings on #520 were addressed in aguayluz-pr#521; both merged and item 3 was
+  re-reviewed on 2026-12-15 (`independent_review_20261215_item3b.json`): the three earlier
+  required changes hold in three engines, but chart tick text is 3.75:1 through colour literals
+  the guard cannot see, a faded sector card is 3.31:1 and one breadcrumb fix is untested; those
+  changes are in aguayluz-pr#523, merged as `53f1ff6` and re-reviewed on 2026-12-16
+  (`independent_review_20261216_item3c.json`): accepted with changes. The three changes hold in
+  three engines, but the guard does not measure chart text styles held in variables; that change,
+  with the browser-level tests and manifest entries, is in aguayluz-pr#524, merged as `8b014ba`
+  and re-reviewed on 2026-12-16 (`independent_review_20261216_item3d.json`): accepted with
+  changes. The guard now measures those styles, but the browser-level colour reader applies alpha
+  twice and passes translucent text far above its true contrast; the fix and a reader self-check
+  are in aguayluz-pr#525, merged as `b1bd30f` and re-reviewed on 2026-12-16
+  (`independent_review_20261216_item3e.json`): accepted with changes, with nothing required
+  before pass; two minor gaps remain in the reader self-check (a translucent background is
+  asserted only relatively, and ancestor opacity is not covered). Items 3 and 6
+  stay OPEN until their changes are re-checked and accepted by the reviewer.
 - The `manual/` scripts are for VoiceOver, NVDA, Voice Control, TalkBack and
   touch devices. `screen_reader` and `touch_devices` stay `BLOCKED` until
   results come back, and are then recorded per configuration.

@@ -9,6 +9,7 @@ template-drift.yml workflow.
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
 import re
 import shutil
@@ -587,6 +588,11 @@ _GUI_CODE_TARGETS = {
 _JSX_PRODUCERS = [
     "aguayluz-pr", "centinelas-pr", "moneysweep-pr", "ovnis-pr", "skywatcher-pr",
 ]
+_RUNTIME_RECEIPT_TARGETS = {
+    "gui/runtime-receipt.mjs": "{{FRONTEND_DIR}}/tests/support/runtime-receipt.mjs",
+    "gui/check_runtime_receipt.py": "scripts/check_runtime_receipt.py",
+    "gui/gui-runtime-receipt.yml": ".github/workflows/gui-runtime-receipt.yml",
+}
 
 
 def _gui_targets():
@@ -597,8 +603,12 @@ def test_gui_rule_files_ship_as_one_unit():
     """A repo gets the checker, its test and the procedure doc together, or
     none of them: a checker without its doc is an unexplained gate."""
     targets = _gui_targets()
-    assert set(targets) == set(_GUI_RULE_TARGETS) | set(_GUI_CODE_TARGETS)
-    for template, output in {**_GUI_RULE_TARGETS, **_GUI_CODE_TARGETS}.items():
+    assert set(targets) == (
+        set(_GUI_RULE_TARGETS) | set(_GUI_CODE_TARGETS) | set(_RUNTIME_RECEIPT_TARGETS)
+    )
+    for template, output in {
+        **_GUI_RULE_TARGETS, **_GUI_CODE_TARGETS, **_RUNTIME_RECEIPT_TARGETS,
+    }.items():
         assert targets[template]["output"] == output
     rule_sets = {frozenset(targets[t]["repos"]) for t in _GUI_RULE_TARGETS}
     assert len(rule_sets) == 1, rule_sets
@@ -670,6 +680,242 @@ def test_gui_rule_files_render_into_a_fresh_repo(tmp_path):
     doc = (tmp_path / "docs" / "GUI_CAPABILITY_PARITY.md").read_text()
     assert "thehub-pr follows the federation rule" in doc
     assert "npm --prefix server/frontend run test:gui-parity" in doc
+
+
+# ── Runtime receipts (gui/runtime-receipt.mjs, check_runtime_receipt.py) ──────
+
+_RECEIPT_SCHEMA = _HUB / "federation-audit" / "contracts" / "gui-runtime-receipt.schema.json"
+
+
+def _comparator():
+    path = _TEMPLATES / "gui" / "check_runtime_receipt.py"
+    spec = importlib.util.spec_from_file_location("_check_runtime_receipt", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _receipt_doc(**outcomes):
+    checks = {
+        "data": [{"id": "data:/", "kind": "route_backend_data", "target": "/"}],
+        "device": [
+            {"id": "device:desktop:/", "kind": "device_route", "target": "/", "device": "desktop"},
+        ],
+    }
+    dimensions = {}
+    for name, entries in checks.items():
+        for entry in entries:
+            entry["outcome"] = outcomes.get(entry["id"], "pass")
+        failed = any(entry["outcome"] != "pass" for entry in entries)
+        dimensions[name] = {"result": "FAIL" if failed else "PASS", "checks": entries}
+    return {
+        "schema_version": "federation.gui-runtime-receipt/1.0",
+        "repository": "jotaele44/example-pr",
+        "subject_commit": "a" * 40,
+        "generated_at": "2026-12-15T00:00:00Z",
+        "generator": {"tool": "playwright", "version": "1.65.2", "spec": "frontend/tests/x.spec.mjs"},
+        "run": {"kind": "local"},
+        "bound_paths": ["frontend/tests/x.spec.mjs"],
+        "dimensions": dimensions,
+    }
+
+
+def test_runtime_receipt_files_ship_as_one_unit():
+    """The recorder, the comparator and the job that runs both go together:
+    a job without its comparator fails on a missing script, and a recorder
+    without the job writes a receipt nothing re-checks."""
+    targets = _gui_targets()
+    repo_sets = {frozenset(targets[t]["repos"]) for t in _RUNTIME_RECEIPT_TARGETS}
+    assert len(repo_sets) == 1, repo_sets
+    # The workflow installs the backend from gui_backend_requirements and runs
+    # in frontend_dir, which only the JSX producers define as this job expects.
+    assert next(iter(repo_sets)) <= set(_JSX_PRODUCERS)
+
+
+def test_runtime_receipt_tools_speak_the_auditor_schema():
+    schema = json.loads(_RECEIPT_SCHEMA.read_text())
+    version = schema["properties"]["schema_version"]["const"]
+    assert _comparator().SCHEMA_VERSION == version
+    recorder = (_TEMPLATES / "gui" / "runtime-receipt.mjs").read_text()
+    assert f'"{version}"' in recorder
+    kinds = schema["$defs"]["check"]["properties"]["kind"]["enum"]
+    for kind in kinds:
+        assert f'"{kind}"' in recorder, kind
+    assert set(re.findall(r"^  (\w+): \[", recorder, re.M)) == set(
+        schema["properties"]["dimensions"]["properties"]
+    )
+
+
+def test_runtime_receipt_recorder_writes_only_inside_the_repository():
+    """RUNTIME_RECEIPT_OUT and the outputFile option choose where the receipt
+    goes. The recorder resolves that against the repository root and returns
+    before any write unless the result is inside it. CodeQL's js/path-injection
+    query recognises exactly this form (an absolute, normalised path checked
+    with startsWith) as the guard; producers whose code scanning treats
+    environment variables as untrusted input fail the build without it."""
+    recorder = (_TEMPLATES / "gui" / "runtime-receipt.mjs").read_text()
+    assert 'this.root = path.resolve(git(configDir, "rev-parse", "--show-toplevel").trim());' in recorder
+    resolve = recorder.index("const output = path.resolve(this.root, target);")
+    guard = recorder.index("if (!output.startsWith(this.root + path.sep)) {", resolve)
+    refuse = recorder.index('return { status: "failed" };', guard)
+    first_write = min(recorder.index("fs.mkdirSync(path.dirname(output)"), recorder.index("fs.writeFileSync(output"))
+    assert resolve < guard < refuse < first_write
+    # path.resolve() does not follow symlinks: the second guard compares where
+    # the write really lands, and it too returns before any write.
+    landed = recorder.index("const landed = landing(output);", refuse)
+    real_guard = recorder.index(
+        "if (!landed?.startsWith(fs.realpathSync(this.root) + path.sep)) {", landed
+    )
+    real_refuse = recorder.index('return { status: "failed" };', real_guard)
+    assert refuse < landed < real_guard < real_refuse < first_write
+
+
+def _landing_script(calls):
+    """A Node script that runs the recorder's own landing() on each path. The
+    function is lifted out of the template, because importing the module needs
+    @playwright/test, which the hub does not install."""
+    recorder = (_TEMPLATES / "gui" / "runtime-receipt.mjs").read_text()
+    start = recorder.index("function landing(file) {")
+    body = recorder[start : recorder.index("\n}\n", start) + 3]
+    return (
+        'import fs from "node:fs";\nimport path from "node:path";\n'
+        f"{body}"
+        f"console.log(JSON.stringify({json.dumps(calls)}.map(landing)));\n"
+    )
+
+
+def test_runtime_receipt_recorder_follows_symlinks_to_where_a_write_lands(tmp_path):
+    """The recorder writes only where landing() says the file really goes, so
+    landing() must see through a linked directory, an existing link at the file
+    and a link that points nowhere yet."""
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    repo = tmp_path / "repo"
+    outside = tmp_path / "outside"
+    (repo / "artifacts").mkdir(parents=True)
+    outside.mkdir()
+    (outside / "existing.json").write_text("{}")
+    try:
+        (repo / "linked-dir").symlink_to(outside, target_is_directory=True)
+        (repo / "artifacts" / "linked-file.json").symlink_to(outside / "existing.json")
+        (repo / "artifacts" / "dangling.json").symlink_to(outside / "not-yet.json")
+        (repo / "artifacts" / "inside-link.json").symlink_to(
+            repo / "artifacts" / "plain.json"
+        )
+        (repo / "artifacts" / "plain.json").write_text("{}")
+    except OSError as error:  # Windows without the symlink privilege
+        pytest.skip(f"cannot create symlinks here: {error}")
+    real_repo = os.path.realpath(repo)
+    real_outside = os.path.realpath(outside)
+    calls = [
+        str(repo / "artifacts" / "fresh.json"),
+        str(repo / "new" / "deeper" / "fresh.json"),
+        str(repo / "artifacts" / "inside-link.json"),
+        str(repo / "linked-dir" / "fresh.json"),
+        str(repo / "linked-dir" / "sub" / "fresh.json"),
+        str(repo / "artifacts" / "linked-file.json"),
+        str(repo / "artifacts" / "dangling.json"),
+        str(repo / "artifacts" / "plain.json" / "under-a-file.json"),
+    ]
+    result = subprocess.run(
+        [node, "--input-type=module", "-e", _landing_script(calls)],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    landed = json.loads(result.stdout)
+    assert landed == [
+        os.path.join(real_repo, "artifacts", "fresh.json"),
+        os.path.join(real_repo, "new", "deeper", "fresh.json"),
+        os.path.join(real_repo, "artifacts", "plain.json"),
+        os.path.join(real_outside, "fresh.json"),
+        os.path.join(real_outside, "sub", "fresh.json"),
+        os.path.join(real_outside, "existing.json"),
+        None,
+        None,
+    ]
+
+
+@pytest.mark.parametrize("program_id", _JSX_PRODUCERS)
+def test_runtime_receipt_workflow_renders_valid_and_least_privilege(program_id):
+    mod = _renderer()
+    vars_ = _vars()[program_id]
+    raw = mod._render_bytes("gui/gui-runtime-receipt.yml", mod._placeholders(vars_))
+    assert mod._unresolved(raw) == []
+    workflow = yaml.safe_load(raw)
+    assert workflow["permissions"] == {"contents": "read"}
+    job = workflow["jobs"]["runtime-receipt"]
+    assert job["defaults"]["run"]["working-directory"] == vars_["frontend_dir"]
+    steps = {step.get("name"): step for step in job["steps"]}
+    spec = steps["Run the runtime receipt spec"]
+    assert "RUNTIME_RECEIPT_OUT" in spec["env"]
+    # The spec may fail on a check the committed receipt also records as
+    # failing; the comparison is the gate, so it must not be skippable.
+    compare = steps["Compare with the committed receipt"]
+    assert "if" not in compare and "continue-on-error" not in compare
+    assert "check_runtime_receipt.py" in compare["run"]
+    for step in job["steps"]:
+        if "uses" in step:
+            assert re.search(r"@[0-9a-f]{40}$", step["uses"]), step["uses"]
+
+
+def test_runtime_receipt_comparator_accepts_the_same_observations():
+    mod = _comparator()
+    committed = _receipt_doc()
+    fresh = _receipt_doc()
+    fresh["subject_commit"] = "b" * 40
+    fresh["generated_at"] = "2026-12-16T00:00:00Z"
+    fresh["run"] = {"kind": "ci", "url": "https://example.invalid/run/1"}
+    fresh["dimensions"]["data"]["checks"][0]["detail"] = "2 responses"
+    assert mod.compare(committed, fresh) == []
+    # A failure both runs saw is not a regression.
+    assert mod.compare(_receipt_doc(**{"data:/": "fail"}), _receipt_doc(**{"data:/": "fail"})) == []
+
+
+@pytest.mark.parametrize(
+    ("change", "expected"),
+    [
+        (lambda r: r["dimensions"]["data"]["checks"][0].update(outcome="fail"), "committed pass, fresh fail"),
+        (lambda r: r["dimensions"]["data"].update(result="FAIL"), "data: committed PASS, fresh FAIL"),
+        (lambda r: r["dimensions"].pop("device"), "not observed in the fresh run"),
+        (
+            lambda r: r["dimensions"]["data"]["checks"].append(
+                {"id": "data:/x", "kind": "route_backend_data", "target": "/x", "outcome": "pass"}
+            ),
+            "observed in the fresh run, not in the committed receipt",
+        ),
+        (lambda r: r["dimensions"]["data"]["checks"][0].update(target="/other"), "committed data/"),
+        (
+            lambda r: r["dimensions"]["device"]["checks"].append(
+                dict(r["dimensions"]["device"]["checks"][0])
+            ),
+            "repeats",
+        ),
+        (lambda r: r.update(bound_paths=["frontend/tests/y.spec.mjs"]), "bound_paths"),
+        (lambda r: r.update(repository="jotaele44/other-pr"), "repository"),
+    ],
+)
+def test_runtime_receipt_comparator_rejects_a_different_run(change, expected):
+    mod = _comparator()
+    fresh = _receipt_doc()
+    change(fresh)
+    problems = mod.compare(_receipt_doc(), fresh)
+    assert any(expected in problem for problem in problems), problems
+
+
+def test_runtime_receipt_comparator_exit_status(tmp_path):
+    mod = _comparator()
+    committed = tmp_path / "committed.json"
+    fresh = tmp_path / "fresh.json"
+    committed.write_text(json.dumps(_receipt_doc()))
+    fresh.write_text(json.dumps(_receipt_doc()))
+    assert mod.main(["--committed", str(committed), "--fresh", str(fresh)]) == 0
+    fresh.write_text(json.dumps(_receipt_doc(**{"device:desktop:/": "fail"})))
+    assert mod.main(["--committed", str(committed), "--fresh", str(fresh)]) == 1
+    assert mod.main(["--committed", str(committed), "--fresh", str(tmp_path / "absent.json")]) == 2
+    fresh.write_text(json.dumps({"schema_version": "something/else"}))
+    assert mod.main(["--committed", str(committed), "--fresh", str(fresh)]) == 2
 
 
 # ── Action pins: Dependabot bumps the template, never a rendered copy ─────────
