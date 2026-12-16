@@ -88,6 +88,8 @@ The recorder, a comparator and the CI job that runs both are federation template
 
 The hub verifies a receipt's structure, binding and freshness. It cannot prove a browser produced it; the producer's CI re-run is what holds the committed copy to account. This is separate from `runtime-certify`, which boots the topology's probes in a shadow copy of the workspace and records gate results, not GUI observations.
 
+The hub has no receipt of its own yet, so its contract states all four runtime dimensions as OPEN. Until it commits one, its local contract job (`.github/workflows/gui-backend-parity-local.yml`) tolerates `RUNTIME_DIMENSION_OPEN` and no other material finding. A runtime PASS without a valid receipt still fails that job.
+
 ## Current limitation
 
 The committed first controlled audit is the deterministic six-case fixture. A live repository GUI run requires a local federation workspace and installed browser binaries. The inventory records unknown authentication and destructive boundaries explicitly rather than guessing them.
