@@ -7,7 +7,8 @@ import { NavEntry, cx } from './parts.jsx'
  * The small-screen bottom bar: at most five entries. When the registry holds
  * more, the fifth is "More", which opens the rest in a native <dialog> (focus
  * is trapped and Escape closes it without any dependency). Selecting an entry
- * closes the sheet, and focus returns to "More" however it was closed.
+ * closes the sheet, and focus returns to "More" however it was closed, unless
+ * something else has taken it as it closed.
  *
  * `header` and `footer` are host content shown inside the sheet (a theme
  * toggle, a status line). They are mounted only while it is open.
@@ -48,12 +49,26 @@ export function FederationMobileNav({
     }
   }, [open])
 
+  // Focus comes back to "More" the moment the sheet closes, however it was
+  // closed, unless something else has taken it by then. Not in the close
+  // event: that comes later (in Chromium, with the next frame), when focus
+  // may have gone on somewhere it must not be pulled away from.
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog || typeof MutationObserver !== 'function') return undefined
+    const observer = new MutationObserver(() => {
+      if (dialog.open) return
+      const active = document.activeElement
+      const adrift = !active || active === document.body || dialog.contains(active)
+      if (adrift) moreRef.current?.focus()
+    })
+    observer.observe(dialog, { attributes: true, attributeFilter: ['open'] })
+    return () => observer.disconnect()
+  }, [hasMore])
+
   const close = useCallback(() => setOpen(false), [])
-  // Fires for Escape as well as for close(), so focus always comes back.
-  const handleClose = useCallback(() => {
-    setOpen(false)
-    moreRef.current?.focus()
-  }, [])
+  // Fires for Escape as well as for close(): keep the state in step.
+  const handleClose = useCallback(() => setOpen(false), [])
   const shared = { onSelect, renderLink, labelContext }
 
   return (

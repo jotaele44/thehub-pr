@@ -384,6 +384,33 @@ async function driveControls(page, width, engineName, repo, theme, checks, notes
   await page.waitForFunction(() => !document.querySelector('#transient-dialog'), null, { timeout: 3000 })
   await page.waitForFunction(() => document.activeElement !== document.body, null, { timeout: 3000 }).catch(() => {})
   checks.dialog_removed_while_open_returns_focus = verdict(transientFocused && await focusIs(page, '#open-transient'))
+  // A close event that arrives after focus has moved on must not move it.
+  // Chromium delivers the event with the next frame, and on a busy machine
+  // that frame can come after a second dialog has opened and been removed,
+  // while focus is on <body> on its way back to that dialog's opener. Here the
+  // first dialog's close event is delivered at exactly that point, by hand,
+  // so the order is the same on every run and in every engine.
+  checks.dialog_late_close_event_leaves_focus_alone = verdict(await page.evaluate(async () => {
+    const settle = async () => { for (let i = 0; i < 5; i++) await Promise.resolve() }
+    const first = document.querySelector('dialog.fd-dialog:not(.fd-rename-dialog):not(#transient-dialog)')
+    document.getElementById('open-dialog').focus()
+    document.getElementById('open-dialog').click()
+    await settle()
+    if (!first.open) return false
+    first.close()
+    const opener = document.getElementById('open-transient')
+    opener.focus()
+    opener.click()
+    await settle()
+    document.getElementById('finish-transient')?.click()
+    await settle()
+    if (document.getElementById('transient-dialog') || document.activeElement !== document.body) return false
+    first.dispatchEvent(new Event('close'))
+    // Let the removed dialog's own focus return (a 0 ms timer) and the real
+    // close event run.
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    return document.activeElement === opener
+  }))
 
   // Pinned and recent groups.
   checks.one_current_page = verdict(await visibleCount(page, 'nav[aria-label="Primary"] [aria-current="page"]') === 1)
@@ -415,6 +442,21 @@ async function driveControls(page, width, engineName, repo, theme, checks, notes
     )
     await page.keyboard.press('Escape')
     await waitClosed(page, 'dialog.fd-mobile-nav__sheet')
+    // Chromium delivers the sheet's close event with the next frame, after
+    // the next steps here have already moved focus on. Focus that has gone
+    // somewhere else by then stays there.
+    await more.click()
+    await page.waitForFunction(() => document.querySelector('dialog.fd-mobile-nav__sheet')?.open, null, { timeout: 3000 })
+    checks.sheet_late_close_event_leaves_focus_alone = verdict(await page.evaluate(async () => {
+      const sheet = document.querySelector('dialog.fd-mobile-nav__sheet')
+      const closed = new Promise((resolve) => sheet.addEventListener('close', resolve, { once: true }))
+      sheet.close()
+      const elsewhere = document.querySelector('#locale-toggle [data-locale="es-PR"]')
+      elsewhere.focus()
+      await closed
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      return document.activeElement === elsewhere
+    }))
   } else {
     const side = page.locator('.fd-shell__nav')
     const pinned = side.locator('.fd-nav__group[data-kind="pinned"]')

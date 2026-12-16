@@ -48,7 +48,7 @@ function notChecked(track, reason, message) {
 }
 
 // A stretch between two reports is filled in only when it is short enough and the speed it implies is plausible.
-function segmentUsable(a, b, policy) {
+export function segmentUsable(a, b, policy) {
   const seconds = (b.ms - a.ms) / 1000;
   const speed = Math.hypot(b.ecef.x - a.ecef.x, b.ecef.y - a.ecef.y, b.ecef.z - a.ecef.z) / seconds;
   return seconds <= policy.gapSeconds && speed <= policy.maxPlausibleSpeedMetresPerSecond;

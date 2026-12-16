@@ -1,7 +1,8 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import {
   DEFAULT_TERRAIN_DRAFT, EMPTY_DECLARATION_DRAFT, EMPTY_OBSERVATION_DRAFT, draftFromWorkspace,
 } from '@/sky/exclusion/exclusionForm';
+import { buildDomeScene } from '@/sky/exclusion/domeScene';
 import { overlayGeometry } from '@/sky/exclusion/exclusionView';
 import { BLIND_SPOTS, PRINCIPLE, receiptFileName, receiptJson } from '@/sky/exclusion/reconstruction';
 import { runExclusion } from '@/sky/exclusion/runExclusion';
@@ -13,6 +14,9 @@ import { Field, Input, Mono, Select } from './fields';
 import { button, degrees, field, isoOf } from './format';
 import OtherSources, { sourceFieldId } from './OtherSources';
 import ScrubPanel from './ScrubPanel';
+
+// The 3D view loads its drawing code (and so Cesium) only when the person opens it.
+const SkyDome = lazy(() => import('./SkyDome'));
 
 // "Rule out the ordinary" (Phase 6, P6-C; TWIN-118, FDX-032..040): a reported sight line, checked against the Sun, Moon,
 // planets, bright stars, the three satellites the Sky workspace tracks, and aircraft tracks the person supplies, with the
@@ -203,6 +207,32 @@ function TracksFile({ info }) {
   );
 }
 
+// The optional 3D view of the same check (TWIN-120). Nothing is loaded or requested until the person opens it, and what opening it asks, and of whom,
+// is said first. The two hosts are written here, not imported, so this panel does not carry the terrain readers; a test holds them to the constants.
+function DomeSection({ observation, reconstruction, candidates, tracks }) {
+  const [open, setOpen] = useState(false);
+  const scene = useMemo(() => (open ? buildDomeScene(observation, reconstruction, { tracks, candidates }) : null), [open, observation, reconstruction, tracks, candidates]);
+  return (
+    <section data-exclusion-3d className="space-y-2" aria-labelledby="ex-3d-heading">
+      <h5 id="ex-3d-heading" className="text-sm font-semibold">3D view (optional)</h5>
+      <p data-exclusion-3d-disclosure className="text-xs text-muted-foreground">
+        Draws the sky of this check in space over the terrain around the observer: the aircraft at their real heights and distances, the satellites at theirs, the sight
+        line as a ray. The Sun, Moon, planets and stars have no distance here and are drawn as directions only. Nothing is requested until you open it. Opening it asks
+        NOAA&apos;s public terrain tiles (noaa-nos-coastal-lidar-pds.s3.amazonaws.com) and the GEOID18 height grid (cdn.proj.org) for data around the observer&apos;s position,
+        so those hosts can tell roughly where the observer is; nothing else about the report, the tracks or the notes is sent, and no map imagery is requested. It needs WebGL.
+      </p>
+      {open ? (
+        <>
+          <Suspense fallback={<p role="status" className="text-xs">Loading the 3D view…</p>}><SkyDome scene={scene} /></Suspense>
+          <button type="button" className={button} onClick={() => setOpen(false)}>Close the 3D view</button>
+        </>
+      ) : (
+        <button type="button" className={button} onClick={() => setOpen(true)}>Open the 3D view</button>
+      )}
+    </section>
+  );
+}
+
 function Result({ run, onDownload }) {
   const { receipt, observation, reconstruction: reported } = run;
   // The scrubber moves the chart through the observation window and nothing else: the receipt and its candidates are of the whole window.
@@ -239,6 +269,7 @@ function Result({ run, onDownload }) {
       {run.alignment ? <AlignmentResult alignment={run.alignment} coverage={run.alignmentCoverage} window={observation.window} /> : null}
       <ScrubPanel scrubber={scrubber} observation={observation} reconstruction={reconstruction} index={index} onIndex={setIndex} playing={playing} onPlaying={setPlaying} />
       <Overlay geometry={geometry} observation={observation} candidates={receipt.candidates} shownMs={shownMs} />
+      <DomeSection observation={observation} reconstruction={reconstruction} candidates={receipt.candidates} tracks={run.parsedTracks} />
       <div data-exclusion-not-checked className="space-y-1 text-sm">
         <h5 className="font-semibold">Not checked, or only partly</h5>
         {receipt.notChecked.length ? (
