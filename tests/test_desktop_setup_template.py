@@ -494,6 +494,77 @@ def test_resolve_npm_order_and_version_floor(tmp_path, monkeypatch):
     assert setup.resolve_npm() == (str(new / "npm"), new)
 
 
+class _FakeConsole:
+    """Stands in for Console: replays one exit status per command run."""
+
+    def __init__(self, results):
+        self.results = list(results)
+        self.commands: list[list[str]] = []
+        self.said: list[str] = []
+        self.logged: list[str] = []
+
+    def say(self, text=""):
+        self.said.append(text)
+
+    def log(self, text):
+        self.logged.append(text)
+
+    def run(self, cmd, *, what, cwd=None, env=None):
+        self.commands.append(list(cmd))
+        code = self.results.pop(0)
+        if code != 0:
+            raise setup.SetupError(setup.t("err.step", what=what, code=code))
+
+
+def _frontend(tmp_path, monkeypatch, *, leftover):
+    frontend = tmp_path / "frontend"
+    frontend.mkdir()
+    (frontend / "package-lock.json").write_text("{}")
+    if leftover:
+        (frontend / "node_modules" / "date-fns" / "half").mkdir(parents=True)
+    monkeypatch.setattr(setup, "FRONTEND_DIR", frontend)
+    monkeypatch.setattr(setup, "_lang", "en")
+    monkeypatch.setattr(setup.time, "sleep", lambda seconds: None)
+    return frontend
+
+
+def test_a_leftover_node_modules_is_cleared_and_the_install_tried_again(tmp_path, monkeypatch):
+    """npm ci fails with ENOTEMPTY on an interrupted install, and fails the same
+    way on every retry unless the folder is removed for it."""
+    frontend = _frontend(tmp_path, monkeypatch, leftover=True)
+    console = _FakeConsole([190, 0])
+    setup.install_frontend_packages(console, "npm", {})
+    assert console.commands == [["npm", "ci", "--no-audit", "--no-fund"]] * 2
+    assert not (frontend / "node_modules").exists()
+    assert console.said == [setup.t("note.clean_modules")]
+
+
+def test_the_install_is_tried_again_only_once(tmp_path, monkeypatch):
+    _frontend(tmp_path, monkeypatch, leftover=True)
+    console = _FakeConsole([190, 1])
+    with pytest.raises(setup.SetupError, match=r"did not complete \(exit 1\)"):
+        setup.install_frontend_packages(console, "npm", {})
+    assert len(console.commands) == 2
+
+
+def test_a_failed_install_with_no_node_modules_is_not_tried_again(tmp_path, monkeypatch):
+    _frontend(tmp_path, monkeypatch, leftover=False)
+    console = _FakeConsole([1])
+    with pytest.raises(setup.SetupError, match=r"did not complete \(exit 1\)"):
+        setup.install_frontend_packages(console, "npm", {})
+    assert len(console.commands) == 1 and console.said == []
+
+
+def test_a_node_modules_that_cannot_be_removed_names_the_cause(tmp_path, monkeypatch):
+    frontend = _frontend(tmp_path, monkeypatch, leftover=True)
+    monkeypatch.setattr(setup.shutil, "rmtree", lambda path, ignore_errors=False: None)
+    console = _FakeConsole([190])
+    with pytest.raises(setup.SetupError, match="Another program is using"):
+        setup.install_frontend_packages(console, "npm", {})
+    assert len(console.commands) == 1  # no second install over a folder still in use
+    assert (frontend / "node_modules").exists()
+
+
 @posix_only
 def test_resolve_npm_downloads_when_nothing_suitable_is_installed(tmp_path, monkeypatch):
     private = tmp_path / ".node" / "bin"
