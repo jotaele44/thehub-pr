@@ -8,6 +8,8 @@ where ``parity`` and ``parity_ancestry`` can both import them.
 
 from __future__ import annotations
 
+import posixpath
+import re
 import subprocess
 from collections.abc import Iterable
 from pathlib import Path
@@ -52,12 +54,32 @@ def watched_paths(contract: dict[str, Any]) -> list[str]:
     return normalise_paths(raw)
 
 
+_DRIVE = re.compile(r"^[A-Za-z]:")
+
+
+def canonical_path(value: Any) -> str | None:
+    """A repository-relative path in the form ``git diff --name-only`` prints.
+
+    ``./frontend/``, ``frontend//src`` and ``frontend\\src`` become ``frontend`` and
+    ``frontend/src``; the repository itself is ``.``. Returns None for an empty
+    value, an absolute path, or one that leaves the repository.
+    """
+    text = str(value).strip().replace("\\", "/")
+    if not text or text.startswith("/") or _DRIVE.match(text):
+        return None
+    path = posixpath.normpath(text)
+    if path == ".." or path.startswith("../"):
+        return None
+    return path
+
+
 def normalise_paths(raw: Iterable[Any]) -> list[str]:
-    return sorted({str(value).strip().rstrip("/") for value in raw if str(value).strip()})
+    """Canonical repository-relative paths; values that name no such path are dropped."""
+    return sorted({path for path in map(canonical_path, raw) if path is not None})
 
 
 def covered(name: str, watched: list[str]) -> bool:
-    return any(name == raw or name.startswith(raw + "/") for raw in watched)
+    return any(raw == "." or name == raw or name.startswith(raw + "/") for raw in watched)
 
 
 def changed_paths(root: Path, source: str, head: str, watched: list[str]) -> list[str]:

@@ -30,7 +30,7 @@ from typing import Any, NamedTuple
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-from .gitrefs import changed_paths, is_ancestor, normalise_paths, watched_paths
+from .gitrefs import canonical_path, changed_paths, is_ancestor, normalise_paths, watched_paths
 from .schemas import contract_path
 
 RECEIPT_SCHEMA_VERSION = "federation.gui-runtime-receipt/1.0"
@@ -150,6 +150,10 @@ def _validity_problems(rel: str, receipt: dict[str, Any], contract: dict[str, An
     duplicates = sorted({item for item in ids if ids.count(item) > 1})
     if duplicates:
         problems.append(f"{rel}: check ids repeat: {', '.join(duplicates)}")
+    outside = [str(item) for item in receipt["bound_paths"] if canonical_path(item) is None]
+    if outside:
+        # A bound path the diff can never name would leave the receipt fresh forever.
+        problems.append(f"{rel}: bound_paths must be repository-relative: {', '.join(outside)}")
     return problems
 
 
