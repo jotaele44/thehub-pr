@@ -7,15 +7,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Bell, CheckCircle2, FileUp, KeyRound, Loader2, PlugZap, RefreshCw, Settings, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { enumLabel } from "@/i18n";
+import { useT } from "@/i18n/useT";
 import OfflineReceipts from '@/components/offline/OfflineReceipts';
 
 export const OPERATOR_CONNECTORS = [
   { name: "Federation", label: "Federation" },
   { name: "GitHub", label: "GitHub" },
-  { name: "CSVExport", label: "CSV export" },
-  { name: "GeoJSONExport", label: "GeoJSON export" },
+  { name: "CSVExport", label: "CSV export", labelKey: 'settings.connector.csv_export' },
+  { name: "GeoJSONExport", label: "GeoJSON export", labelKey: 'settings.connector.geojson_export' },
   { name: "GoogleDrive", label: "Google Drive" },
-  { name: "ManualImport", label: "Manual import" },
+  { name: "ManualImport", label: "Manual import", labelKey: 'settings.connector.manual_import' },
 ];
 
 const fallbackPreference = { channels: [], timing: "asap" };
@@ -23,8 +25,26 @@ const normalizePreference = (value) => ({
   channels: Array.isArray(value?.channels) ? value.channels : [],
   timing: value?.timing || "asap",
 });
-const channelLabel = (channel) => channel === "sms" ? "SMS" : channel.charAt(0).toUpperCase() + channel.slice(1);
-const statusLabel = (status) => String(status || "unknown").replaceAll("_", " ");
+// A service name (Federation, GitHub, Google Drive) is shown as it is; a
+// description of a transfer has a catalogue key.
+const connectorLabel = (connector, t) => (connector.labelKey ? t(connector.labelKey) : connector.label);
+const CHANNEL_KEYS = {
+  sms: 'settings.notify.channel.sms',
+  push: 'settings.notify.channel.push',
+  email: 'settings.notify.channel.email',
+};
+// A channel the preferences service adds later is shown by its own name.
+const channelLabel = (channel, t) => (Object.hasOwn(CHANNEL_KEYS, channel)
+  ? t(CHANNEL_KEYS[channel])
+  : channel.charAt(0).toUpperCase() + channel.slice(1));
+// Statuses a connection check reports. One of these is named in the language on
+// screen; any other is shown as the service wrote it.
+const CONNECTED_STATUSES = ["connected", "ready", "ok", "available"];
+export const KNOWN_CONNECTION_STATUSES = [...CONNECTED_STATUSES, "not_connected", "unknown"];
+const statusLabel = (status, t) => enumLabel(t, String(status || "unknown")).replaceAll("_", " ");
+// A notice is either the Hub's own sentence (a catalogue key) or text a service
+// returned, which is shown as written.
+const noticeText = (notice, t) => notice.text || t(notice.key);
 
 function SectionState({ kind, children }) {
   const Icon = kind === "error" ? TriangleAlert : kind === "success" ? CheckCircle2 : Loader2;
@@ -45,6 +65,7 @@ function SectionState({ kind, children }) {
 }
 
 function WriteTokenPanel() {
+  const { t } = useT();
   const [configured, setConfigured] = useState(() => Boolean(getWriteToken()));
   const [value, setValue] = useState("");
   const [state, setState] = useState(null);
@@ -53,16 +74,16 @@ function WriteTokenPanel() {
     event.preventDefault();
     const token = value.trim();
     if (!token) {
-      setState({ kind: "error", message: "Enter a write token before saving." });
+      setState({ kind: "error", key: 'settings.token.error.empty' });
       return;
     }
     try {
       setWriteToken(token);
       setConfigured(true);
       setValue("");
-      setState({ kind: "success", message: "Write token saved for this tab session. It has not been verified yet." });
+      setState({ kind: "success", key: 'settings.token.saved' });
     } catch (error) {
-      setState({ kind: "error", message: error?.message || "The write token could not be stored in this browser." });
+      setState({ kind: "error", text: error?.message, key: 'settings.token.error.store' });
     }
   };
 
@@ -71,9 +92,9 @@ function WriteTokenPanel() {
       setWriteToken(null);
       setConfigured(false);
       setValue("");
-      setState({ kind: "success", message: "Write token removed from this browser." });
+      setState({ kind: "success", key: 'settings.token.removed' });
     } catch (error) {
-      setState({ kind: "error", message: error?.message || "The write token could not be removed from this browser." });
+      setState({ kind: "error", text: error?.message, key: 'settings.token.error.remove' });
     }
   };
 
@@ -82,35 +103,34 @@ function WriteTokenPanel() {
       <CardHeader>
         <div className="flex items-center gap-2">
           <KeyRound className="h-5 w-5" aria-hidden="true" />
-          <CardTitle>Administrative write access</CardTitle>
+          <CardTitle>{t('settings.token.title')}</CardTitle>
         </div>
         <CardDescription>
-          If this server requires PRII_WRITE_TOKEN, enter it here to enable authorized write requests from this browser.
-          The value is kept for this tab session, attached to API requests as a bearer credential, and never displayed after saving.
+          {t('settings.token.description')}
         </CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={save} className="space-y-3">
           <div className="space-y-2">
-            <Label htmlFor="operator-write-token">Write token</Label>
+            <Label htmlFor="operator-write-token">{t('settings.token.label')}</Label>
             <Input
               id="operator-write-token"
               type="password"
               autoComplete="new-password"
               value={value}
               onChange={(event) => setValue(event.target.value)}
-              placeholder="Paste PRII_WRITE_TOKEN"
+              placeholder={t('settings.token.placeholder')}
               aria-describedby="operator-write-token-storage-note"
             />
             <p id="operator-write-token-storage-note" className="text-xs text-muted-foreground">
-              Stored in this tab's session storage and cleared when the tab session ends. Scripts running in this app can still access it; use only on a trusted device.
+              {t('settings.token.storage_note')}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit" disabled={!value.trim()}>Save write token</Button>
-            <Button type="button" variant="outline" onClick={clear} disabled={!configured}>Clear write token</Button>
-            {configured && !state && <SectionState kind="success">A write token is stored for this tab session; its value is hidden.</SectionState>}
-            {state && <SectionState kind={state.kind}>{state.message}</SectionState>}
+            <Button type="submit" disabled={!value.trim()}>{t('settings.token.save')}</Button>
+            <Button type="button" variant="outline" onClick={clear} disabled={!configured}>{t('settings.token.clear')}</Button>
+            {configured && !state && <SectionState kind="success">{t('settings.token.stored')}</SectionState>}
+            {state && <SectionState kind={state.kind}>{noticeText(state, t)}</SectionState>}
           </div>
         </form>
       </CardContent>
@@ -119,24 +139,25 @@ function WriteTokenPanel() {
 }
 
 function UploadPanel({ api }) {
+  const { t } = useT();
   const [file, setFile] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [result, setResult] = useState(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(null);
 
   const upload = async (event) => {
     event.preventDefault();
     if (!file) {
-      setError("Choose a file before uploading.");
+      setError({ key: 'settings.upload.error.none' });
       return;
     }
     setUploading(true);
-    setError("");
+    setError(null);
     setResult(null);
     try {
       setResult(await api.uploadFile({ file }));
     } catch (err) {
-      setError(err?.message || "The file could not be uploaded.");
+      setError({ text: err?.message, key: 'settings.upload.error.failed' });
     } finally {
       setUploading(false);
     }
@@ -150,38 +171,38 @@ function UploadPanel({ api }) {
       <CardHeader>
         <div className="flex items-center gap-2">
           <FileUp className="h-5 w-5" aria-hidden="true" />
-          <CardTitle>File upload</CardTitle>
+          <CardTitle>{t('settings.upload.title')}</CardTitle>
         </div>
-        <CardDescription>Send an operator-selected file to the configured federation upload service.</CardDescription>
+        <CardDescription>{t('settings.upload.description')}</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={upload} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="operator-file">File</Label>
+            <Label htmlFor="operator-file">{t('settings.upload.file')}</Label>
             <Input
               id="operator-file"
               type="file"
               onChange={(event) => {
                 setFile(event.target.files?.[0] || null);
-                setError("");
+                setError(null);
                 setResult(null);
               }}
               disabled={uploading}
             />
             <p className="text-xs text-muted-foreground">
-              The selected file is sent only after you choose Upload file.
+              {t('settings.upload.note')}
             </p>
           </div>
           <Button type="submit" disabled={!file || uploading}>
             {uploading && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
-            {uploading ? "Uploading…" : "Upload file"}
+            {uploading ? t('settings.upload.uploading') : t('settings.upload.submit')}
           </Button>
-          {error && <SectionState kind="error">{error}</SectionState>}
+          {error && <SectionState kind="error">{noticeText(error, t)}</SectionState>}
           {result && (
             <SectionState kind={unavailable ? "error" : "success"}>
               {unavailable
-                ? result.reason || result.message || "The upload endpoint did not return a usable file reference."
-                : `Uploaded ${file?.name || "file"}${reference ? ` · Reference: ${reference}` : ""}`}
+                ? result.reason || result.message || t('settings.upload.unusable')
+                : t('settings.upload.done', { name: file?.name || t('settings.upload.file_fallback'), reference })}
             </SectionState>
           )}
         </form>
@@ -191,6 +212,7 @@ function UploadPanel({ api }) {
 }
 
 function ConnectionsPanel({ api }) {
+  const { t } = useT();
   const [states, setStates] = useState({});
   const [checkingAll, setCheckingAll] = useState(true);
 
@@ -200,7 +222,7 @@ function ConnectionsPanel({ api }) {
       const data = await api.getConnection(connector.name);
       setStates((current) => ({ ...current, [connector.name]: { data, loading: false } }));
     } catch (error) {
-      setStates((current) => ({ ...current, [connector.name]: { error: error?.message || "Connection check failed.", loading: false } }));
+      setStates((current) => ({ ...current, [connector.name]: { error: error?.message || true, loading: false } }));
     }
   }, [api]);
 
@@ -221,51 +243,52 @@ function ConnectionsPanel({ api }) {
           <div>
             <div className="flex items-center gap-2">
               <PlugZap className="h-5 w-5" aria-hidden="true" />
-              <CardTitle>Connections</CardTitle>
+              <CardTitle>{t('settings.connections.title')}</CardTitle>
             </div>
-            <CardDescription className="mt-1.5">Check the live connection contract for operator-facing services.</CardDescription>
+            <CardDescription className="mt-1.5">{t('settings.connections.description')}</CardDescription>
           </div>
           <Button type="button" variant="secondary" onClick={checkAll} disabled={checkingAll}>
             <RefreshCw className={cn("mr-2 h-4 w-4", checkingAll && "animate-spin")} aria-hidden="true" />
-            {checkingAll ? "Checking…" : "Check all"}
+            {checkingAll ? t('settings.connections.checking_all') : t('settings.connections.check_all')}
           </Button>
         </div>
       </CardHeader>
       <CardContent>
         {OPERATOR_CONNECTORS.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No operator connections are configured.</p>
+          <p className="text-sm text-muted-foreground">{t('settings.connections.none')}</p>
         ) : (
-          <ul className="divide-y divide-border" aria-label="Connection status">
+          <ul className="divide-y divide-border" aria-label={t('settings.connections.list')}>
             {OPERATOR_CONNECTORS.map((connector) => {
               const state = states[connector.name] || {};
               const status = state.data?.status;
-              const connected = ["connected", "ready", "ok", "available"].includes(String(status).toLowerCase());
+              const connected = CONNECTED_STATUSES.includes(String(status).toLowerCase());
               return (
                 <li key={connector.name} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center">
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium">{connector.label}</p>
+                    <p className="text-sm font-medium">{connectorLabel(connector, t)}</p>
                     {state.loading ? (
-                      <p role="status" className="mt-1 text-xs text-muted-foreground">Checking connection…</p>
+                      <p role="status" className="mt-1 text-xs text-muted-foreground">{t('settings.connections.checking')}</p>
                     ) : state.error ? (
-                      <p role="alert" className="mt-1 text-xs text-destructive">{state.error}</p>
+                      <p role="alert" className="mt-1 text-xs text-destructive">{state.error === true ? t('settings.connections.failed') : state.error}</p>
                     ) : state.data ? (
-                      <p className={cn("mt-1 text-xs capitalize", connected ? "text-status-success-fg" : "text-muted-foreground")}>
-                        {statusLabel(status)}
+                      <p className={cn("mt-1 text-xs", connected ? "text-status-success-fg" : "text-muted-foreground")}>
+                        {/* Only the status takes a capital; a service's message is shown as written. */}
+                        <span className="inline-block first-letter:uppercase">{statusLabel(status, t)}</span>
                         {state.data.message ? ` · ${state.data.message}` : ""}
                       </p>
                     ) : (
-                      <p className="mt-1 text-xs text-muted-foreground">Not checked.</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{t('settings.connections.not_checked')}</p>
                     )}
                   </div>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    aria-label={`Check ${connector.label} connection`}
+                    aria-label={t('settings.connections.check_one', { name: connectorLabel(connector, t) })}
                     onClick={() => check(connector)}
                     disabled={state.loading}
                   >
-                    Check
+                    {t('settings.connections.check')}
                   </Button>
                 </li>
               );
@@ -278,10 +301,11 @@ function ConnectionsPanel({ api }) {
 }
 
 function PreferenceControls({ scope, value, channels, timing, onChange, disabled = false }) {
+  const { t } = useT();
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <fieldset disabled={disabled}>
-        <legend className="mb-2 text-sm font-medium">Outbound channels</legend>
+        <legend className="mb-2 text-sm font-medium">{t('settings.notify.channels')}</legend>
         <div className="flex flex-wrap gap-4">
           {channels.map((channel) => {
             const id = `${scope}-${channel}`;
@@ -299,15 +323,15 @@ function PreferenceControls({ scope, value, channels, timing, onChange, disabled
                   }}
                   className="h-4 w-4 rounded border-input accent-primary"
                 />
-                {channelLabel(channel)}
+                {channelLabel(channel, t)}
               </label>
             );
           })}
         </div>
-        {!channels.length && <p className="text-xs text-muted-foreground">No outbound channels are available.</p>}
+        {!channels.length && <p className="text-xs text-muted-foreground">{t('settings.notify.channels.none')}</p>}
       </fieldset>
       <div className="space-y-2">
-        <Label htmlFor={`${scope}-timing`}>Delivery timing</Label>
+        <Label htmlFor={`${scope}-timing`}>{t('settings.notify.timing')}</Label>
         <select
           id={`${scope}-timing`}
           value={value.timing}
@@ -316,7 +340,7 @@ function PreferenceControls({ scope, value, channels, timing, onChange, disabled
           className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
         >
           {timing.map((item) => (
-            <option key={item} value={item}>{item === "brief" ? "Scheduled brief" : "As soon as possible"}</option>
+            <option key={item} value={item}>{item === "brief" ? t('settings.notify.timing.brief') : t('settings.notify.timing.asap')}</option>
           ))}
         </select>
       </div>
@@ -325,15 +349,16 @@ function PreferenceControls({ scope, value, channels, timing, onChange, disabled
 }
 
 function NotificationsPanel({ api }) {
+  const { t } = useT();
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState("");
+  const [loadError, setLoadError] = useState(null);
   const [saving, setSaving] = useState(false);
   const [saveState, setSaveState] = useState(null);
   const [model, setModel] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
-    setLoadError("");
+    setLoadError(null);
     try {
       const data = await api.getPreferences();
       setModel({
@@ -344,7 +369,7 @@ function NotificationsPanel({ api }) {
         timing: Array.isArray(data?.timing) && data.timing.length ? data.timing : ["asap", "brief"],
       });
     } catch (error) {
-      setLoadError(error?.message || "Notification preferences could not be loaded.");
+      setLoadError({ text: error?.message, key: 'settings.notify.error.load' });
     } finally {
       setLoading(false);
     }
@@ -380,9 +405,9 @@ function NotificationsPanel({ api }) {
       const prefs = { ...model.prefs, all: globalPreference };
       await api.setPreferences(prefs, model.targets);
       setModel((current) => ({ ...current, prefs }));
-      setSaveState({ kind: "success", message: "Notification preferences saved." });
+      setSaveState({ kind: "success", key: 'settings.notify.saved' });
     } catch (error) {
-      setSaveState({ kind: "error", message: error?.message || "Notification preferences could not be saved." });
+      setSaveState({ kind: "error", text: error?.message, key: 'settings.notify.error.save' });
     } finally {
       setSaving(false);
     }
@@ -398,26 +423,26 @@ function NotificationsPanel({ api }) {
       <CardHeader>
         <div className="flex items-center gap-2">
           <Bell className="h-5 w-5" aria-hidden="true" />
-          <CardTitle>Notification preferences</CardTitle>
+          <CardTitle>{t('settings.notify.title')}</CardTitle>
         </div>
-        <CardDescription>In-app notifications remain available. Choose optional outbound channels globally or by domain.</CardDescription>
+        <CardDescription>{t('settings.notify.description')}</CardDescription>
       </CardHeader>
       <CardContent>
         {loading ? (
-          <SectionState kind="loading">Loading notification preferences…</SectionState>
+          <SectionState kind="loading">{t('settings.notify.loading')}</SectionState>
         ) : loadError ? (
           <div className="space-y-3">
-            <SectionState kind="error">{loadError}</SectionState>
-            <Button type="button" variant="secondary" onClick={load}>Try again</Button>
+            <SectionState kind="error">{noticeText(loadError, t)}</SectionState>
+            <Button type="button" variant="secondary" onClick={load}>{t('settings.notify.retry')}</Button>
           </div>
         ) : !model ? (
-          <p className="text-sm text-muted-foreground">No preference data is available.</p>
+          <p className="text-sm text-muted-foreground">{t('settings.notify.no_data')}</p>
         ) : (
           <form onSubmit={save} className="space-y-6">
             <section aria-labelledby="global-delivery-heading" className="space-y-3">
               <div>
-                <h2 id="global-delivery-heading" className="text-sm font-semibold">Default delivery</h2>
-                <p className="text-xs text-muted-foreground">Applies to every domain without a custom override.</p>
+                <h2 id="global-delivery-heading" className="text-sm font-semibold">{t('settings.notify.default.title')}</h2>
+                <p className="text-xs text-muted-foreground">{t('settings.notify.default.note')}</p>
               </div>
               <PreferenceControls
                 scope="all"
@@ -430,13 +455,13 @@ function NotificationsPanel({ api }) {
 
             <section aria-labelledby="delivery-targets-heading" className="space-y-3">
               <div>
-                <h2 id="delivery-targets-heading" className="text-sm font-semibold">Delivery targets</h2>
-                <p className="text-xs text-muted-foreground">Targets are stored by the existing notification preferences service.</p>
+                <h2 id="delivery-targets-heading" className="text-sm font-semibold">{t('settings.notify.targets.title')}</h2>
+                <p className="text-xs text-muted-foreground">{t('settings.notify.targets.note')}</p>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 {targetChannels.map((channel) => (
                   <div key={channel} className="space-y-2">
-                    <Label htmlFor={`target-${channel}`}>{channel === "sms" ? "SMS number" : "Push endpoint"}</Label>
+                    <Label htmlFor={`target-${channel}`}>{channel === "sms" ? t('settings.notify.targets.sms') : t('settings.notify.targets.push')}</Label>
                     <Input
                       id={`target-${channel}`}
                       type={channel === "sms" ? "tel" : "url"}
@@ -447,16 +472,16 @@ function NotificationsPanel({ api }) {
                   </div>
                 ))}
               </div>
-              {!targetChannels.length && <p className="text-sm text-muted-foreground">No outbound delivery targets are available.</p>}
+              {!targetChannels.length && <p className="text-sm text-muted-foreground">{t('settings.notify.targets.none')}</p>}
             </section>
 
             <section aria-labelledby="domain-overrides-heading" className="space-y-3">
               <div>
-                <h2 id="domain-overrides-heading" className="text-sm font-semibold">Domain overrides</h2>
-                <p className="text-xs text-muted-foreground">Enable an override only where delivery should differ from the default.</p>
+                <h2 id="domain-overrides-heading" className="text-sm font-semibold">{t('settings.notify.overrides.title')}</h2>
+                <p className="text-xs text-muted-foreground">{t('settings.notify.overrides.note')}</p>
               </div>
               {!model.domains.length ? (
-                <p className="text-sm text-muted-foreground">No notification domains are available.</p>
+                <p className="text-sm text-muted-foreground">{t('settings.notify.overrides.none')}</p>
               ) : (
                 <div className="space-y-4">
                   {model.domains.map((domain) => {
@@ -473,7 +498,7 @@ function NotificationsPanel({ api }) {
                               : removePreference(domain)}
                             className="h-4 w-4 rounded border-input accent-primary"
                           />
-                          Custom delivery for {domain}
+                          {t('settings.notify.overrides.custom', { domain })}
                         </label>
                         <PreferenceControls
                           scope={domain}
@@ -493,9 +518,9 @@ function NotificationsPanel({ api }) {
             <div className="flex flex-wrap items-center gap-3">
               <Button type="submit" disabled={saving}>
                 {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
-                {saving ? "Saving…" : "Save preferences"}
+                {saving ? t('settings.notify.saving') : t('settings.notify.save')}
               </Button>
-              {saveState && <SectionState kind={saveState.kind}>{saveState.message}</SectionState>}
+              {saveState && <SectionState kind={saveState.kind}>{noticeText(saveState, t)}</SectionState>}
             </div>
           </form>
         )}
@@ -512,12 +537,13 @@ const defaultApi = {
 };
 
 export default function OperatorSettings({ api = defaultApi }) {
+  const { t } = useT();
   return (
     <div>
       <PageHeader
         icon={Settings}
-        title="Operator Settings"
-        description="Operator-facing credentials, file transfer, connection checks, and notification delivery settings."
+        title={t('settings.title')}
+        description={t('settings.description')}
       />
       <div className="grid gap-5 xl:grid-cols-2">
         <OfflineReceipts />

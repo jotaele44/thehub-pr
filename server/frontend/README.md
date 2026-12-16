@@ -141,7 +141,10 @@ stages, and this section says what is true now.
   Show Log tabs (`OvnisResearchTabs`);
   and the Operations page with its six manager panels (`GateStatusPanel`,
   `OperationForm`, `PrerequisitePanel`, `RepositoryDataHealthPanel`,
-  `RunConsole`, `SecretPresencePanel`).
+  `RunConsole`, `SecretPresencePanel`);
+  and Operator settings with the offline receipts panel (`OperatorSettings`,
+  `OfflineReceipts`), and the Source monitor page with its detail page
+  (`SourceMonitor`, `SourceMonitorDetail`).
   Every other page is still English only.
 - The evidence states are named in `src/lib/evidenceState.js`. Each axis,
   value, edge state and contradiction state keeps its English `label` and
@@ -169,6 +172,17 @@ stages, and this section says what is true now.
   reason, a gate's requirement and reason, a prerequisite's name and
   remediation, log output, receipt fields and credential names. Parameter
   labels on the generated form come from the signed policy's parameter names.
+- On Operator settings and the Source monitor pages, the words the page owns
+  follow the language on screen. A notice there is either the Hub's own
+  sentence (a catalogue key) or the message a service returned, which is shown
+  as written. A connection status the catalogue knows (`connected`,
+  `not_connected`, `ready`, `available`, `unknown`) is named in the language
+  on screen; any other is shown as the service reported it. A service name
+  (Federation, GitHub, Google Drive), a notification domain, a producer's
+  error, a source family, a last-attempt status, a lineage adapter, registry
+  paths and the gate codes of an offline receipt (`PASS`, `OPEN`, `FAIL`,
+  `BLOCKED`) stay as recorded. Dates on the Source monitor pages go through
+  `src/lib/format.js`.
 - Inside an extracted page, these are still English because they belong to a
   later group: the task-group names from `src/lib/task-utils.js`; in the
   producer workspaces, what each tab loads from another component: the

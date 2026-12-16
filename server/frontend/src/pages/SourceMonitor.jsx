@@ -6,13 +6,23 @@ import StatCard from "@/components/shared/StatCard";
 import SourceMonitorLedger from "@/components/sources/SourceMonitorLedger";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useEntityData } from "@/hooks/useEntityData";
+import { useT } from "@/i18n/useT";
+import { formatDateTime } from "@/lib/format";
 import {
   MONITOR_LIST_LIMIT, MONITOR_SUMMARY_COLLECTION, MONITOR_SUMMARY_ID, producerMonitorPath,
 } from "@/lib/sourceMonitor";
 
+// Command and stream names inside a translated sentence keep their code styling.
+const CODE_NAMES = /(hub ingest|source_monitors)/;
+const withCode = (text) => text.split(CODE_NAMES).map((part, index) => (
+  // eslint-disable-next-line react/no-array-index-key -- a fixed sentence, split in place
+  index % 2 ? <code key={index}>{part}</code> : part
+));
+
 // Federation-wide, read-only Source Monitor (ADR 0013): the operator view. Each
 // producer page carries the same table scoped to that producer as a Monitor tab.
 export default function SourceMonitor() {
+  const { t, locale } = useT();
   const { rows: summaries } = useEntityData(MONITOR_SUMMARY_COLLECTION);
   const summary = summaries.find((s) => s.id === MONITOR_SUMMARY_ID) || summaries[0] || null;
   const producers = Object.entries(summary?.producers || {}).sort(([a], [b]) => a.localeCompare(b));
@@ -23,24 +33,24 @@ export default function SourceMonitor() {
     <div>
       <PageHeader
         icon={Gauge}
-        title="Source Monitor"
-        description="Read-only view of the sources each producer monitors, as it reports them in its source_monitors stream. Stalest first."
+        title={t('sources.monitor.title')}
+        description={t('sources.monitor.description')}
       />
 
       {summary && (
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-            <StatCard label="Monitored sources" value={summary.total ?? 0} icon={Layers} />
-            <StatCard label="Producers" value={producers.length} icon={Gauge} />
-            <StatCard label="Producer errors" value={summary.error_count ?? 0} icon={AlertTriangle}
-              alert={(summary.error_count ?? 0) > 0} sub={`${withErrors} producer(s) affected`} />
-            <StatCard label="No export timestamp" value={withoutExport} icon={Clock}
-              sub="freshness unknown for these producers" />
+            <StatCard label={t('sources.monitor.stat.sources')} value={summary.total ?? 0} icon={Layers} />
+            <StatCard label={t('sources.monitor.stat.producers')} value={producers.length} icon={Gauge} />
+            <StatCard label={t('sources.monitor.stat.errors')} value={summary.error_count ?? 0} icon={AlertTriangle}
+              alert={(summary.error_count ?? 0) > 0} sub={t('sources.monitor.stat.errors_sub', { n: withErrors })} />
+            <StatCard label={t('sources.monitor.stat.no_export')} value={withoutExport} icon={Clock}
+              sub={t('sources.monitor.stat.no_export_sub')} />
           </div>
 
           {(summary.total ?? 0) > MONITOR_LIST_LIMIT && (
             <div role="alert" className="mb-4 rounded-lg border border-status-warning/30 bg-status-warning/15 px-4 py-2.5 text-xs text-status-warning-fg">
-              The hub holds {summary.total} monitored sources but this table loads the first {MONITOR_LIST_LIMIT}.
+              {t('sources.monitor.limit_all', { total: summary.total, limit: MONITOR_LIST_LIMIT })}
             </div>
           )}
 
@@ -49,12 +59,12 @@ export default function SourceMonitor() {
               <Table>
                 <TableHeader>
                   <TableRow className="border-border hover:bg-transparent">
-                    <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">Producer</TableHead>
-                    <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">Origin</TableHead>
-                    <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">Sources</TableHead>
-                    <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">Last export package</TableHead>
-                    <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">Registries</TableHead>
-                    <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">Notes</TableHead>
+                    <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">{t('sources.monitor.producer')}</TableHead>
+                    <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">{t('sources.monitor.col.origin')}</TableHead>
+                    <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">{t('sources.monitor.col.sources')}</TableHead>
+                    <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">{t('sources.monitor.col.last_package')}</TableHead>
+                    <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">{t('sources.monitor.col.registries')}</TableHead>
+                    <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">{t('sources.monitor.col.notes')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -67,11 +77,11 @@ export default function SourceMonitor() {
                         </TableCell>
                         {/* A summary from before ADR 0013 completed may carry hub_adapter (or no origin). */}
                         <TableCell className="text-xs text-muted-foreground" data-origin={p.origin || "hub_adapter"}>
-                          {p.origin === "stream" ? "source_monitors stream" : "legacy registry reader"}
+                          {p.origin === "stream" ? t('sources.monitor.origin.stream') : t('sources.monitor.origin.legacy')}
                         </TableCell>
                         <TableCell className="text-sm font-mono-id">{p.count ?? 0}</TableCell>
                         <TableCell className="text-xs text-muted-foreground">
-                          {p.package_created_at ? new Date(p.package_created_at).toLocaleString() : "none found"}
+                          {formatDateTime(p.package_created_at, locale) || t('sources.monitor.none_found')}
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
                           {(p.registries || []).map((r) => <div key={r}><code>{r}</code></div>)}
@@ -87,8 +97,7 @@ export default function SourceMonitor() {
               </Table>
             </div>
             <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
-              Built {summary.generated_at ? new Date(summary.generated_at).toLocaleString() : "—"} by{" "}
-              <code>hub ingest</code> from the <code>source_monitors</code> stream.
+              {withCode(t('sources.monitor.built', { when: formatDateTime(summary.generated_at, locale) || "—" }))}
             </p>
           </div>
         </>
