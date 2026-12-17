@@ -137,6 +137,72 @@ describe('TabsList', () => {
     act(() => { fireEvent.scroll(list); });
     expect(list.scrollLeft).toBe(200);
   });
+
+  function scrolledBar() {
+    render(<Bar />);
+    const list = screen.getByRole('tablist');
+    const tab = screen.getByRole('tab', { name: 'Matrix' });
+    stubScroll(list, { scrollWidth: 600, clientWidth: 300, scrollLeft: 0 });
+    stubRect(list, 0, 300);
+    stubRect(tab, 30, 100);
+    act(() => { tab.focus(); });
+    expect(list.scrollLeft).toBe(0);
+    // The person moves the bar to its end: the focused tab is now off the left.
+    list.scrollLeft = 300;
+    stubRect(tab, -270, -200);
+    return { list, tab };
+  }
+
+  it('does not pull a scrolled bar back to the focused tab when the window resizes', () => {
+    const { list } = scrolledBar();
+    act(() => { fireEvent.scroll(list); });
+    act(() => { window.dispatchEvent(new Event('resize')); });
+    expect(list.scrollLeft).toBe(300);
+  });
+
+  it('does not pull a scrolled bar back to the focused tab when a tab label changes', async () => {
+    const { list } = scrolledBar();
+    act(() => { fireEvent.scroll(list); });
+    const other = screen.getByRole('tab', { name: 'Pairwise Panels' });
+    await act(async () => { other.textContent = 'Pairwise Panels (3)'; await Promise.resolve(); });
+    expect(list.scrollLeft).toBe(300);
+  });
+
+  it('stops following the focused tab on a wheel, swipe or scrollbar press, before any scroll event', () => {
+    for (const gesture of [
+      (list) => fireEvent.wheel(list, { deltaX: 40 }),
+      (list) => fireEvent.touchStart(list),
+      (list) => fireEvent.pointerDown(list),
+    ]) {
+      const { list } = scrolledBar();
+      act(() => { gesture(list); });
+      act(() => { window.dispatchEvent(new Event('resize')); });
+      expect(list.scrollLeft).toBe(300);
+      document.body.innerHTML = '';
+    }
+  });
+
+  it('still keeps the focused tab in view on resize when the bar was not scrolled another way', () => {
+    const { list } = scrolledBar();
+    // No scroll event and no gesture: the bar moved by layout, not by a person.
+    act(() => { window.dispatchEvent(new Event('resize')); });
+    // 300 - (24 - -270): scrolled back so the tab starts clear of the fade.
+    expect(list.scrollLeft).toBe(6);
+  });
+
+  it('follows the focused tab again after the next focus', () => {
+    const { list, tab } = scrolledBar();
+    act(() => { fireEvent.scroll(list); });
+    const last = screen.getByRole('tab', { name: 'All Crossovers' });
+    stubRect(last, 320, 400);
+    act(() => { last.focus(); });
+    expect(list.scrollLeft).toBe(424);
+    // Revealed at 196-276; its label then grows by 50 px.
+    stubRect(last, 196, 326);
+    act(() => { window.dispatchEvent(new Event('resize')); });
+    expect(list.scrollLeft).toBe(474);
+    expect(tab).toBeTruthy();
+  });
 });
 
 describe('overflow helpers', () => {

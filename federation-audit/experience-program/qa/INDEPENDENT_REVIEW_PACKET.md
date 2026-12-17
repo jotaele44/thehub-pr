@@ -30,6 +30,15 @@ findings remain: after the person scrolls the bar, a resize or any label change 
 focused tab; and the wrapping inline-flex bars on ResearchHub and ResearchAssistant are left-aligned
 per row. Once those are changed, re-check them; item 6 stays OPEN until then.
 
+**Item 6 follow-up (2026-12-17):** both changes are in a follow-up pull request (author's check:
+`rc4/thehub_tabs_followup2.json`). The bar follows the focused tab on layout changes only until it is
+scrolled some other way (wheel, swipe, scrollbar press, or any scroll the bar did not make itself);
+five unit tests cover this. The owner decided on 2026-12-16 that the ResearchHub and ResearchAssistant
+bars stay left-aligned; the `tabs.jsx` comment is corrected. Once it is merged, re-check: at /crossover,
+375 px, scroll the bar to its end by wheel and by setting `scrollLeft`, then resize or change another
+tab's label (the bar must not move), and check that the focused tab is still followed when nobody
+scrolled. Item 6 stays OPEN until the reviewer accepts.
+
 **Items 1-3 follow-up (2026-12-15):** the `required_before_pass` changes are in draft pull requests.
 Item 1: `federation-design/packages/react/src/controls` in thehub-pr (author's check
 `rc3/design_controls_followup.json`). Item 2: skywatcher-pr#441 (the `Layout.jsx` toggle follow-up is
