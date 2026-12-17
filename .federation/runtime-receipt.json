@@ -1,0 +1,459 @@
+{
+  "schema_version": "federation.gui-runtime-receipt/1.0",
+  "repository": "Jotaele44/thehub-pr",
+  "subject_commit": "8229f5fc34907c981b5b81dc54878b190dd8b17d",
+  "generated_at": "2026-12-17T02:00:05.531Z",
+  "generator": {
+    "tool": "playwright",
+    "version": "1.65.0",
+    "spec": "server/frontend/tests/runtime-receipt.spec.mjs",
+    "projects": [
+      "desktop-chromium",
+      "mobile-chromium"
+    ]
+  },
+  "run": {
+    "kind": "local"
+  },
+  "bound_paths": [
+    "data/aggregate",
+    "data/federation_status.json",
+    "federation-design/packages/react",
+    "federation-design/styles",
+    "pyproject.toml",
+    "registry/constellation.v1.json",
+    "registry/producers.yaml",
+    "schemas",
+    "server/frontend/index.html",
+    "server/frontend/package-lock.json",
+    "server/frontend/package.json",
+    "server/frontend/public/geo/pr_municipios.geojson",
+    "server/frontend/runtime-receipt.playwright.config.mjs",
+    "server/frontend/tests/runtime-receipt.spec.mjs",
+    "server/frontend/tests/support/runtime-receipt.mjs",
+    "server/frontend/vite.config.js"
+  ],
+  "dimensions": {
+    "data": {
+      "result": "PASS",
+      "checks": [
+        {
+          "id": "data:/aguayluz",
+          "kind": "route_backend_data",
+          "target": "/aguayluz",
+          "outcome": "pass",
+          "detail": "/aguayluz?tab=outdoor: GET /api/entities/OutdoorConditions 2xx; 20 outdoor-conditions rows of 20, one per municipio; 3 backend responses, all 2xx/3xx"
+        },
+        {
+          "id": "data:/constellation",
+          "kind": "route_backend_data",
+          "target": "/constellation",
+          "outcome": "pass",
+          "detail": "/constellation: GET /api/constellation 2xx; 7 apps drawn, store AVAILABLE; 3 backend responses, all 2xx/3xx"
+        },
+        {
+          "id": "data:/entity/:id",
+          "kind": "route_backend_data",
+          "target": "/entity/:id",
+          "outcome": "pass",
+          "detail": "/entity/ent_1c71d7024b3c47f45b222c2b4ef70784: GET /api/entity/ent_1c71d7024b3c47f45b222c2b4ef70784 2xx; entity evo:entities:ent_1c71d7024b3c47f45b222c2b4ef70784 rendered with 1 identity member(s); 3 backend responses, all 2xx/3xx"
+        },
+        {
+          "id": "data:/evidence/:collection/:id",
+          "kind": "route_backend_data",
+          "target": "/evidence/:collection/:id",
+          "outcome": "pass",
+          "detail": "/evidence/Entities/ent_1c71d7024b3c47f45b222c2b4ef70784: GET /api/evidence/Entities/ent_1c71d7024b3c47f45b222c2b4ef70784 2xx; evidence evo:entities:ent_1c71d7024b3c47f45b222c2b4ef70784 rendered; 3 backend responses, all 2xx/3xx"
+        },
+        {
+          "id": "data:/gis?view=aoi-comparison",
+          "kind": "route_backend_data",
+          "target": "/gis",
+          "outcome": "pass",
+          "detail": "/gis?view=aoi-comparison: GET /api/spatial/features 2xx; 594 features on the map; 3 backend responses, all 2xx/3xx"
+        },
+        {
+          "id": "data:/gis?view=digital-twin",
+          "kind": "route_backend_data",
+          "target": "/gis",
+          "outcome": "pass",
+          "detail": "/gis?view=digital-twin: GET /api/spatial/features 2xx; 594 of 594 features in the default window, on both map panels; 3 backend responses, all 2xx/3xx"
+        },
+        {
+          "id": "data:/gis?view=interpretive-layers",
+          "kind": "route_backend_data",
+          "target": "/gis",
+          "outcome": "pass",
+          "detail": "/gis?view=interpretive-layers: GET /api/spatial/features 2xx; 5 modelled, 63 drawn; 3 backend responses, all 2xx/3xx"
+        },
+        {
+          "id": "data:/gis?view=property-map",
+          "kind": "route_backend_data",
+          "target": "/gis",
+          "outcome": "pass",
+          "detail": "/gis?view=property-map: GET /api/spatial/features 2xx; 594 features on the map; Location Intel lists 3 of 3 nearby, evo:alerts:alrt_002591393a45a108eb768bcbb14e4f0a among them; 4 backend responses, all 2xx/3xx"
+        },
+        {
+          "id": "data:/moneysweep",
+          "kind": "route_backend_data",
+          "target": "/moneysweep",
+          "outcome": "pass",
+          "detail": "/moneysweep?tab=leaderboards: GET /api/moneysweep/leaderboards/status 2xx, GET /api/moneysweep/leaderboards/top 2xx, GET /api/moneysweep/asg-leaderboards/status 2xx, GET /api/moneysweep/asg-leaderboards/top 2xx; debt PASS 14 rows, ASG PASS 10 rows, in payload order; 6 backend responses, all 2xx/3xx"
+        },
+        {
+          "id": "data:/research",
+          "kind": "route_backend_data",
+          "target": "/research",
+          "outcome": "pass",
+          "detail": "/research: GET /api/research 2xx; overview counts 0/0/0/0/21/0/0/56; 3 backend responses, all 2xx/3xx"
+        },
+        {
+          "id": "data:/research/case/:caseId",
+          "kind": "route_backend_data",
+          "target": "/research/case/:caseId",
+          "outcome": "pass",
+          "detail": "/research/case/PRUAP-0087: GET /api/research/case/PRUAP-0087 2xx; case PRUAP-0087 (Puerto Rico and vicinity (airspace)) rendered; 3 backend responses, all 2xx/3xx"
+        },
+        {
+          "id": "data:/search",
+          "kind": "route_backend_data",
+          "target": "/search",
+          "outcome": "pass",
+          "detail": "/search?q=water&type=ENTITY: GET /api/search 2xx; 25 results listed in payload order; 3 backend responses, all 2xx/3xx"
+        },
+        {
+          "id": "data:/source-monitor",
+          "kind": "route_backend_data",
+          "target": "/source-monitor",
+          "outcome": "pass",
+          "detail": "/source-monitor: GET /api/entities/MonitoredSources 2xx; 347 monitored sources listed; 4 backend responses, all 2xx/3xx"
+        },
+        {
+          "id": "data:/source-monitor/:monitorId",
+          "kind": "route_backend_data",
+          "target": "/source-monitor/:monitorId",
+          "outcome": "pass",
+          "detail": "/source-monitor/aguayluz-pr%3AATTAINS_303D: GET /api/entities/MonitoredSources/aguayluz-pr:ATTAINS_303D 2xx; aguayluz-pr:ATTAINS_303D rendered; 3 backend responses, all 2xx/3xx"
+        },
+        {
+          "id": "data:/timeline",
+          "kind": "route_backend_data",
+          "target": "/timeline",
+          "outcome": "pass",
+          "detail": "/timeline: GET /api/timeline 2xx; 50 events listed in payload order; 3 backend responses, all 2xx/3xx"
+        }
+      ]
+    },
+    "identity": {
+      "result": "PASS",
+      "checks": [
+        {
+          "id": "identity:search>entity",
+          "kind": "identity_round_trip",
+          "target": "/entity/:id",
+          "outcome": "pass",
+          "detail": "ent_1c71d7024b3c47f45b222c2b4ef70784, ent_33e78a7f65be5e5ce4345369b241bbba, ent_e141324f34a19420156da6fa8edb849d, ent_01830869cc690840693c21cca0bbf840, ent_04209fe3527571a2acb408ab8c63b58d: GET /api/search, the result row on /search?q=water&type=ENTITY, the entity page its composition link opens (URL and shown id) and GET /api/entity/{id} (anchor and members) agree"
+        },
+        {
+          "id": "identity:search>evidence",
+          "kind": "identity_round_trip",
+          "target": "/evidence/:collection/:id",
+          "outcome": "pass",
+          "detail": "ent_1c71d7024b3c47f45b222c2b4ef70784, ent_33e78a7f65be5e5ce4345369b241bbba, ent_e141324f34a19420156da6fa8edb849d, ent_01830869cc690840693c21cca0bbf840, ent_04209fe3527571a2acb408ab8c63b58d: GET /api/search, the result row on /search?q=water&type=ENTITY, the evidence page its title opens (URL and shown id) and GET /api/evidence/{collection}/{id} agree"
+        },
+        {
+          "id": "identity:source-monitor",
+          "kind": "identity_round_trip",
+          "target": "/source-monitor/:monitorId",
+          "outcome": "pass",
+          "detail": "aguayluz-pr:FDA_FOOD_ENFORCEMENT, aguayluz-pr:airnow, aguayluz-pr:epa_uv, aguayluz-pr:ndbc_buoys, aguayluz-pr:nwps_gauges: the ledger row on /source-monitor (producer and source id), the detail page it opens (URL and shown id), GET /api/entities/MonitoredSources and GET /api/entities/MonitoredSources/{id} agree"
+        }
+      ]
+    },
+    "geometry": {
+      "result": "PASS",
+      "checks": [
+        {
+          "id": "geometry:/aguayluz",
+          "kind": "geometry_round_trip",
+          "target": "/aguayluz",
+          "outcome": "pass",
+          "detail": "/aguayluz: 144/144 assets of /api/entities/InfrastructureAssets as markers with equal coordinates, 63 drawn inside the map"
+        },
+        {
+          "id": "geometry:/gis?view=aoi-comparison",
+          "kind": "geometry_round_trip",
+          "target": "/gis",
+          "outcome": "pass",
+          "detail": "/gis?view=aoi-comparison: aoi-map: 594/594 held with equal coordinates, 589 rendered within 1.4e-3 deg"
+        },
+        {
+          "id": "geometry:/gis?view=digital-twin",
+          "kind": "geometry_round_trip",
+          "target": "/gis",
+          "outcome": "pass",
+          "detail": "/gis?view=digital-twin: digital-twin-ortho: 594/594 held with equal coordinates, 291 rendered within 3.4e-4 deg; digital-twin-overhead: 594/594 held with equal coordinates, 291 rendered within 3.4e-4 deg"
+        },
+        {
+          "id": "geometry:/gis?view=interpretive-layers",
+          "kind": "geometry_round_trip",
+          "target": "/gis",
+          "outcome": "pass",
+          "detail": "/gis?view=interpretive-layers: interpretive-map: 63/63 held with equal coordinates, 63 rendered within 6.9e-4 deg"
+        },
+        {
+          "id": "geometry:/gis?view=property-map",
+          "kind": "geometry_round_trip",
+          "target": "/gis",
+          "outcome": "pass",
+          "detail": "/gis?view=property-map: property-map-canvas: 594/594 held with equal coordinates, 589 rendered within 6.9e-4 deg"
+        }
+      ]
+    },
+    "device": {
+      "result": "PASS",
+      "checks": [
+        {
+          "id": "device:desktop:/",
+          "kind": "device_route",
+          "target": "/",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/ at 1280x900: 6 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:desktop:/aguayluz",
+          "kind": "device_route",
+          "target": "/aguayluz",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/aguayluz at 1280x900: 4 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:desktop:/constellation",
+          "kind": "device_route",
+          "target": "/constellation",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/constellation at 1280x900: 3 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:desktop:/entity/:id",
+          "kind": "device_route",
+          "target": "/entity/:id",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/entity/ent_1c71d7024b3c47f45b222c2b4ef70784 at 1280x900: 3 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:desktop:/evidence/:collection/:id",
+          "kind": "device_route",
+          "target": "/evidence/:collection/:id",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/evidence/Entities/ent_1c71d7024b3c47f45b222c2b4ef70784 at 1280x900: 3 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:desktop:/gis",
+          "kind": "device_route",
+          "target": "/gis",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/gis at 1280x900: 2 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:desktop:/moneysweep",
+          "kind": "device_route",
+          "target": "/moneysweep",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/moneysweep at 1280x900: 5 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:desktop:/operator-settings",
+          "kind": "device_route",
+          "target": "/operator-settings",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/operator-settings at 1280x900: 9 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:desktop:/research",
+          "kind": "device_route",
+          "target": "/research",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/research at 1280x900: 3 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:desktop:/research/case/:caseId",
+          "kind": "device_route",
+          "target": "/research/case/:caseId",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/research/case/PRUAP-0087 at 1280x900: 3 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:desktop:/search",
+          "kind": "device_route",
+          "target": "/search",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/search at 1280x900: 3 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:desktop:/skywatcher",
+          "kind": "device_route",
+          "target": "/skywatcher",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/skywatcher at 1280x900: 4 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:desktop:/source-monitor",
+          "kind": "device_route",
+          "target": "/source-monitor",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/source-monitor at 1280x900: 4 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:desktop:/source-monitor/:monitorId",
+          "kind": "device_route",
+          "target": "/source-monitor/:monitorId",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/source-monitor/aguayluz-pr%3AATTAINS_303D at 1280x900: 3 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:desktop:/timeline",
+          "kind": "device_route",
+          "target": "/timeline",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/timeline at 1280x900: 3 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:mobile_web:/",
+          "kind": "device_route",
+          "target": "/",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/ at 390x844: 6 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:mobile_web:/aguayluz",
+          "kind": "device_route",
+          "target": "/aguayluz",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/aguayluz at 390x844: 4 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:mobile_web:/constellation",
+          "kind": "device_route",
+          "target": "/constellation",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/constellation at 390x844: 3 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:mobile_web:/entity/:id",
+          "kind": "device_route",
+          "target": "/entity/:id",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/entity/ent_1c71d7024b3c47f45b222c2b4ef70784 at 390x844: 3 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:mobile_web:/evidence/:collection/:id",
+          "kind": "device_route",
+          "target": "/evidence/:collection/:id",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/evidence/Entities/ent_1c71d7024b3c47f45b222c2b4ef70784 at 390x844: 3 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:mobile_web:/gis",
+          "kind": "device_route",
+          "target": "/gis",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/gis at 390x844: 2 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:mobile_web:/moneysweep",
+          "kind": "device_route",
+          "target": "/moneysweep",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/moneysweep at 390x844: 5 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:mobile_web:/operator-settings",
+          "kind": "device_route",
+          "target": "/operator-settings",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/operator-settings at 390x844: 9 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:mobile_web:/research",
+          "kind": "device_route",
+          "target": "/research",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/research at 390x844: 3 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:mobile_web:/research/case/:caseId",
+          "kind": "device_route",
+          "target": "/research/case/:caseId",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/research/case/PRUAP-0087 at 390x844: 3 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:mobile_web:/search",
+          "kind": "device_route",
+          "target": "/search",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/search at 390x844: 3 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:mobile_web:/skywatcher",
+          "kind": "device_route",
+          "target": "/skywatcher",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/skywatcher at 390x844: 4 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:mobile_web:/source-monitor",
+          "kind": "device_route",
+          "target": "/source-monitor",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/source-monitor at 390x844: 4 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:mobile_web:/source-monitor/:monitorId",
+          "kind": "device_route",
+          "target": "/source-monitor/:monitorId",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/source-monitor/aguayluz-pr%3AATTAINS_303D at 390x844: 3 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:mobile_web:/timeline",
+          "kind": "device_route",
+          "target": "/timeline",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/timeline at 390x844: 3 backend responses, all 2xx/3xx, no horizontal overflow"
+        }
+      ]
+    }
+  }
+}

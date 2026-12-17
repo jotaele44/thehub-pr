@@ -112,23 +112,8 @@ jobs:
           output = root / 'artifacts/gui-backend-contract-audit.json'
           output.write_text(json.dumps(receipt, indent=2, sort_keys=True) + '\n')
           print(json.dumps(receipt, sort_keys=True))
-          # The hub has no runtime receipt yet, so its contract states the four
-          # runtime dimensions as OPEN. Only that material finding is tolerated
-          # here; a runtime PASS without a valid receipt (RUNTIME_RECEIPT_*) and
-          # every other material finding still fail. Restore the strict PASS
-          # gate in the PR that commits the hub's own receipt.
-          tolerated = {'RUNTIME_DIMENSION_OPEN'}
-          blocking = [
-              f for f in report['findings']
-              if f['severity'] in {'P0', 'P1', 'P2'} and f['code'] not in tolerated
-          ]
-          if blocking:
+          if report['state'] != 'PASS' or report['material_residue'] != 0:
               raise SystemExit(5)
-          if report['state'] != 'PASS':
-              print(
-                  'contract state ' + report['state'] + ': only open runtime dimensions remain ('
-                  + str(report['material_residue']) + ' findings, all RUNTIME_DIMENSION_OPEN)'
-              )
           PY
       - name: Run repository GUI capability parity when available
         shell: bash
