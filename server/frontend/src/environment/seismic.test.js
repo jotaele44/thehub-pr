@@ -98,6 +98,43 @@ describe('the form\'s values', () => {
     expect(r.message).toMatch(/false all-clear/);
   });
 
+  it('refuses a radius that would be written as 0: above 0 is not enough, 0.0001 km is asked of the service as maxradiuskm=0, the same false all-clear', () => {
+    for (const radiusKm of [0.0001, 0.0004, 0.00049999, '0.0003', 1e-9, Number.MIN_VALUE]) {
+      const r = parseSeismicRequest({ ...DEFAULT_REQUEST, radiusKm });
+      expect(r, String(radiusKm)).toMatchObject({ ok: false, field: 'radiusKm' });
+      expect(r.message).toMatch(/at least 0\.001 km/);
+      expect(r.message).toMatch(/false all-clear/);
+    }
+    // the smallest radius that is written as more than 0 is taken, and is the one asked
+    expect(parseSeismicRequest({ ...DEFAULT_REQUEST, radiusKm: 0.0005 })).toMatchObject({ ok: true, request: { radiusKm: 0.001 } });
+  });
+
+  it('holds a request that is exactly what is sent: each number it carries is the number the address writes, so the headline never names a radius, place or floor that was not asked', () => {
+    const cases = [
+      [{ radiusKm: 0.0006 }, { radiusKm: 0.001 }],
+      [{ radiusKm: 12.34567 }, { radiusKm: 12.346 }],
+      [{ radiusKm: 299.9996 }, { radiusKm: 300 }],
+      [{ radiusKm: '0.0015' }, { radiusKm: 0.002 }],
+      [{ latitude: 18.123456789, longitude: -66.0000001 }, { latitude: 18.123457, longitude: -66 }],
+      [{ latitude: -0.0000001, longitude: 89.9999999 }, { latitude: 0, longitude: 90 }], // a place a hair below the equator is the equator, and 0, not -0
+      [{ minMagnitude: 0.001 }, { minMagnitude: 0 }],
+      [{ minMagnitude: 2.504 }, { minMagnitude: 2.5 }],
+      [{ minMagnitude: '0.006' }, { minMagnitude: 0.01 }],
+      [{ minMagnitude: -0.004 }, { minMagnitude: 0 }],
+    ];
+    for (const [input, expected] of cases) {
+      const parsed = parseSeismicRequest({ ...DEFAULT_REQUEST, ...input });
+      expect(parsed.ok, JSON.stringify(input)).toBe(true);
+      expect(parsed.request, JSON.stringify(input)).toEqual({ ...DEFAULT_REQUEST, ...expected });
+      const sent = Object.fromEntries(new URL(eventsUrl('count', parsed.request, NOW)).searchParams);
+      expect(Number(sent.latitude)).toBe(parsed.request.latitude);
+      expect(Number(sent.longitude)).toBe(parsed.request.longitude);
+      expect(Number(sent.maxradiuskm)).toBe(parsed.request.radiusKm);
+      expect(Number(sent.maxradiuskm)).toBeGreaterThan(0); // an accepted radius is never asked as 0
+      expect(Number(sent.minmagnitude)).toBe(parsed.request.minMagnitude);
+    }
+  });
+
   it.each([
     ['latitude', { latitude: 95 }], ['latitude', { latitude: -90.1 }], ['latitude', { latitude: 'abc' }], ['latitude', { latitude: '' }], ['latitude', { latitude: null }],
     ['longitude', { longitude: 180.5 }], ['longitude', { longitude: -181 }], ['longitude', { longitude: Number.NaN }],

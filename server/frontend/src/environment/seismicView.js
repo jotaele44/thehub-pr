@@ -36,6 +36,20 @@ export function stateNote(result) {
   return null;
 }
 
+// The strongest event is read from the list, so it is the strongest of the whole answer only when the list is the whole answer (state OK). When the catalogue holds
+// more than the list (TRUNCATED, newest first) or the list and the service's count disagree (INCONSISTENT), an older or missing event may be stronger: the card says it
+// is the strongest of those retrieved, why, and never "None in this window" for a window that holds events.
+export function strongestScope(result) {
+  const { withFloor, listed } = result.counts;
+  if (result.state === 'TRUNCATED') {
+    return { heading: 'Strongest of those retrieved', note: `Only the newest ${listed} of the ${withFloor} events were retrieved; an older, stronger event may not be among them.`, none: 'None among those retrieved.' };
+  }
+  if (result.state === 'INCONSISTENT') {
+    return { heading: 'Strongest of those retrieved', note: `The list holds ${listed} events but the service counts ${withFloor}, so a stronger event may be missing from it.`, none: 'None among those retrieved.' };
+  }
+  return { heading: 'Strongest', note: null, none: 'None in this window.' };
+}
+
 // A bar for each 24 hours, tallest to the top of the drawing; with no event at all every bar is flat on the baseline.
 export function barGeometry(bins, { width = 280, height = 110, gap = 6 } = {}) {
   const max = Math.max(0, ...bins.map((b) => b.count));

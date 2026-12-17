@@ -3,7 +3,7 @@ import {
   DEFAULT_REQUEST, MAGNITUDE_FLOORS, SEISMIC_NOTES, USGS_EVENT_BASE, loadEarthquakes,
 } from '@/environment/seismic';
 import {
-  barGeometry, depthText, headline, magnitudeText, spanText, stateNote, trendLabel, utcText,
+  barGeometry, depthText, headline, magnitudeText, spanText, stateNote, strongestScope, trendLabel, utcText,
 } from '@/environment/seismicView';
 import { Field, Input, Select, button } from './fields';
 
@@ -78,6 +78,7 @@ function Result({ result }) {
   }
   const { summary, counts, request } = result;
   const note = stateNote(result);
+  const scope = strongestScope(result);
   const readAt = Date.parse(result.retrievedAt);
   return (
     <div data-seismic-result data-seismic-state={result.state} className="space-y-3">
@@ -97,8 +98,9 @@ function Result({ result }) {
           ) : <p>None in this window.</p>}
         </div>
         <div data-seismic-strongest className="rounded-md border border-border p-2 text-sm">
-          <h4 className="font-semibold">Strongest</h4>
-          {summary.strongest ? <p>{magnitudeText(summary.strongest)}, {summary.strongest.place ?? 'place not given'}, {utcText(summary.strongest.time)}.</p> : <p>None in this window.</p>}
+          <h4 className="font-semibold">{scope.heading}</h4>
+          {summary.strongest ? <p>{magnitudeText(summary.strongest)}, {summary.strongest.place ?? 'place not given'}, {utcText(summary.strongest.time)}.</p> : <p>{scope.none}</p>}
+          {scope.note ? <p data-seismic-strongest-scope className="text-xs font-medium">{scope.note}</p> : null}
         </div>
       </div>
       <Trend summary={summary} />

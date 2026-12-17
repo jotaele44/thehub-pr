@@ -31,6 +31,11 @@ const finiteNumber = (value) => {
 };
 const refuse = (field, message) => ({ ok: false, field, message });
 
+// The places the address writes each number to. The request is held to them too, so the number a headline names is the number that was asked of the service:
+// a radius of 0.0001 km is not above 0 once it is written (it is asked as 0, and the service answers 0 with "0 earthquakes"), and a floor of 0.001 is asked as 0.
+const WIRE_DIGITS = Object.freeze({ latitude: 6, longitude: 6, radiusKm: 3, minMagnitude: 2 });
+const onWire = (value, digits) => Number(value.toFixed(digits)) + 0; // + 0: a place a hair below zero is 0, not -0
+
 // The form's values, checked. A floor of null, '' or undefined means every magnitude the catalogue holds.
 export function parseSeismicRequest(input = {}) {
   const latitude = finiteNumber(input.latitude);
@@ -41,6 +46,9 @@ export function parseSeismicRequest(input = {}) {
   if (!Number.isFinite(radiusKm) || radiusKm <= 0 || radiusKm > MAX_RADIUS_KM) {
     return refuse('radiusKm', `The radius must be more than 0 and at most ${MAX_RADIUS_KM} km (the service answers a radius of 0 with "0 earthquakes", which would be a false all-clear).`);
   }
+  if (onWire(radiusKm, WIRE_DIGITS.radiusKm) <= 0) {
+    return refuse('radiusKm', `The radius must be at least 0.001 km: the service is asked in thousandths of a kilometre, and a smaller radius is asked as 0, which it answers with "0 earthquakes", a false all-clear.`);
+  }
   const days = finiteNumber(input.days);
   if (!Number.isInteger(days) || days < 1 || days > MAX_DAYS) return refuse('days', `The window must be a whole number of days from 1 to ${MAX_DAYS}.`);
   let minMagnitude = null;
@@ -48,7 +56,16 @@ export function parseSeismicRequest(input = {}) {
     minMagnitude = finiteNumber(input.minMagnitude);
     if (!Number.isFinite(minMagnitude) || minMagnitude < -1 || minMagnitude > 10) return refuse('minMagnitude', 'The magnitude floor must be a number from -1 to 10, or empty for every magnitude.');
   }
-  return { ok: true, request: Object.freeze({ latitude, longitude, radiusKm, days, minMagnitude }) };
+  return {
+    ok: true,
+    request: Object.freeze({
+      latitude: onWire(latitude, WIRE_DIGITS.latitude),
+      longitude: onWire(longitude, WIRE_DIGITS.longitude),
+      radiusKm: onWire(radiusKm, WIRE_DIGITS.radiusKm),
+      days,
+      minMagnitude: minMagnitude === null ? null : onWire(minMagnitude, WIRE_DIGITS.minMagnitude),
+    }),
+  };
 }
 
 // The window ends at the whole second `now` falls in and starts `days` whole days before it.
@@ -64,10 +81,10 @@ const fixed = (value, digits) => String(Number(value.toFixed(digits)));
 export function eventsUrl(kind, request, now, { withFloor = true } = {}) {
   const w = windowOf(request, now);
   const params = [
-    ['format', 'geojson'], ['latitude', fixed(request.latitude, 6)], ['longitude', fixed(request.longitude, 6)], ['maxradiuskm', fixed(request.radiusKm, 3)],
+    ['format', 'geojson'], ['latitude', fixed(request.latitude, WIRE_DIGITS.latitude)], ['longitude', fixed(request.longitude, WIRE_DIGITS.longitude)], ['maxradiuskm', fixed(request.radiusKm, WIRE_DIGITS.radiusKm)],
     ['starttime', stamp(w.start)], ['endtime', stamp(w.end)], ['eventtype', 'earthquake'],
   ];
-  if (withFloor && request.minMagnitude !== null) params.push(['minmagnitude', fixed(request.minMagnitude, 2)]);
+  if (withFloor && request.minMagnitude !== null) params.push(['minmagnitude', fixed(request.minMagnitude, WIRE_DIGITS.minMagnitude)]);
   if (kind === 'query') params.push(['orderby', 'time'], ['limit', EVENT_LIMIT]);
   return `${USGS_EVENT_BASE}/${kind}?${params.map(([key, value]) => `${key}=${value}`).join('&')}`;
 }

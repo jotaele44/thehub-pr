@@ -173,6 +173,34 @@ describe('the answer', () => {
     expect(await screen.findByText(/The catalogue holds 3000 events for this question; the list and the chart cover only the newest 23/)).toBeInTheDocument();
   });
 
+  it('does not call the strongest of a list that is not the whole answer "Strongest": it says of those retrieved, and why', async () => {
+    const strongest = () => document.querySelector('[data-seismic-strongest]');
+    // a plain read says nothing more than "Strongest"
+    const plain = render(<SeismicPanel load={async () => realResult()} clock={clock} />);
+    await screen.findByText(/^23 earthquakes of/);
+    expect(strongest().querySelector('h4')).toHaveTextContent(/^Strongest$/);
+    expect(strongest()).not.toHaveTextContent('retrieved');
+    plain.unmount();
+    // the catalogue holds more than the list can: an older, stronger event may be missing
+    const truncated = render(<SeismicPanel load={async () => realResult({ [URL_COUNT_FLOOR]: { count: 3000 } })} clock={clock} />);
+    await screen.findByText(/The catalogue holds 3000 events/);
+    expect(strongest().querySelector('h4')).toHaveTextContent('Strongest of those retrieved');
+    expect(strongest()).toHaveTextContent('Only the newest 23 of the 3000 events were retrieved; an older, stronger event may not be among them.');
+    truncated.unmount();
+    // the service's list and its own count disagree
+    render(<SeismicPanel load={async () => realResult({ [URL_COUNT_FLOOR]: { count: 25 } })} clock={clock} />);
+    await screen.findByText(/The service's list holds 23 events/);
+    expect(strongest().querySelector('h4')).toHaveTextContent('Strongest of those retrieved');
+    expect(strongest()).toHaveTextContent('The list holds 23 events but the service counts 25, so a stronger event may be missing from it.');
+  });
+
+  it('does not say "None in this window" when the catalogue holds events and none were retrieved', async () => {
+    render(<SeismicPanel load={async () => realResult({ [URL_COUNT_FLOOR]: { count: 3000 }, [URL_LIST_FLOOR]: { features: [] } })} clock={clock} />);
+    await screen.findByText(/The catalogue holds 3000 events/);
+    expect(document.querySelector('[data-seismic-strongest]')).toHaveTextContent('None among those retrieved.');
+    expect(document.querySelector('[data-seismic-strongest]')).not.toHaveTextContent('None in this window.');
+  });
+
   it('mentions an event it could not read, and says it is in the service\'s number', async () => {
     const real = await realResult();
     render(<SeismicPanel load={async () => ({ ...real, rejectedEvents: 2 })} clock={clock} />);

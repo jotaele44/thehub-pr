@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  barGeometry, depthText, floorText, headline, magnitudeText, placeText, spanText, stateNote, trendLabel, utcText,
+  barGeometry, depthText, floorText, headline, magnitudeText, placeText, spanText, stateNote, strongestScope, trendLabel, utcText,
 } from './seismicView';
 
 // P7-A: what the earthquake panel says and draws, as pure functions.
@@ -63,6 +63,26 @@ describe('the question', () => {
     expect(stateNote({ state: 'OK', counts: { withFloor: 3, listed: 3 } })).toBeNull();
     expect(stateNote({ state: 'INCONSISTENT', counts: { withFloor: 25, listed: 23 } })).toMatch(/list holds 23 events but its own count is 25.*Read again/);
     expect(stateNote({ state: 'TRUNCATED', counts: { withFloor: 3000, listed: 2000 } })).toMatch(/3000 events.*newest 2000/);
+  });
+});
+
+describe('the strongest event', () => {
+  it('is the strongest of the answer only when the list is the whole answer, and is plain then', () => {
+    expect(strongestScope({ state: 'OK', counts: { withFloor: 23, listed: 23 } })).toEqual({ heading: 'Strongest', note: null, none: 'None in this window.' });
+  });
+
+  it('says it is the strongest of those retrieved when the catalogue holds more than the list, and that an older, stronger event may not be in it', () => {
+    const s = strongestScope({ state: 'TRUNCATED', counts: { withFloor: 3000, listed: 2000 } });
+    expect(s.heading).toBe('Strongest of those retrieved');
+    expect(s.note).toBe('Only the newest 2000 of the 3000 events were retrieved; an older, stronger event may not be among them.');
+    expect(s.none).toBe('None among those retrieved.');
+  });
+
+  it('says the same when the list and the service\'s own count disagree, with both numbers', () => {
+    const s = strongestScope({ state: 'INCONSISTENT', counts: { withFloor: 25, listed: 23 } });
+    expect(s.heading).toBe('Strongest of those retrieved');
+    expect(s.note).toBe('The list holds 23 events but the service counts 25, so a stronger event may be missing from it.');
+    expect(s.none).toBe('None among those retrieved.');
   });
 });
 
