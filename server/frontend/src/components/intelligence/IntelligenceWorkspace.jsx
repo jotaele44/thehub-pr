@@ -132,7 +132,7 @@ function Inspector({ adapter, row, relatedRows, queryUpdatedAt }) {
           <div className="mt-2 flex flex-wrap gap-2">
             <FederationProvenanceBadge state={provenance} />
             <FederationFreshnessBadge freshness={freshness} />
-            {sources.map((source) => <FederationSourceBadge key={source} source={source} />)}
+            {sources.map((source) => <FederationSourceBadge key={source} source={source} className="max-w-full break-all" />)}
           </div>
           {sources.length === 0 ? <p className="mt-2 text-xs text-muted-foreground">No explicit source manifestation is attached to this loaded row.</p> : null}
           <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">Hub query updated {queryUpdatedAt ? new Date(queryUpdatedAt).toLocaleString() : 'at an unknown time'}. Query recency is not source freshness.</p>
