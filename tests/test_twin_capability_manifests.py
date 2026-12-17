@@ -314,6 +314,41 @@ def test_run_2_states_are_valid_only_on_phase_4_5_and_6_rows(observed):
         assert any("claims run-2 work" in e for e in tm.validate_observed(bad))
 
 
+def test_run_3_states_are_valid_only_on_phase_7_rows(observed):
+    doc = copy.deepcopy(observed)
+    row = _phase_row(doc, 7)
+    row["delivery_state"], row["tests"] = "IMPLEMENTED_RUN_3", ["server/frontend/src/environment/seismic.test.js"]
+    assert tm.validate_observed(doc) == []
+    for phase in (3, 4, 5, 6, 9):
+        bad = copy.deepcopy(observed)
+        _phase_row(bad, phase)["delivery_state"] = "PARTIAL_RUN_3"
+        assert any("claims run-3 work" in e for e in tm.validate_observed(bad)), phase
+
+
+def test_run_2_states_cannot_be_claimed_by_a_phase_7_row(observed):
+    for state in ("SCHEDULED_RUN_2", "PARTIAL_RUN_2", "IMPLEMENTED_RUN_2"):
+        bad = copy.deepcopy(observed)
+        row = _phase_row(bad, 7)
+        row["delivery_state"], row["tests"] = state, ["server/frontend/src/environment/seismic.test.js"]
+        assert any("claims run-2 work" in e for e in tm.validate_observed(bad)), state
+
+
+def test_implemented_run_3_without_tests_fails(observed):
+    doc = copy.deepcopy(observed)
+    row = _phase_row(doc, 7)
+    row["delivery_state"], row["tests"] = "IMPLEMENTED_RUN_3", []
+    assert any("IMPLEMENTED_RUN_3 requires tests" in e for e in tm.validate_observed(doc))
+
+
+def test_the_derived_reconciliation_counts_run_3_states(derived):
+    doc = copy.deepcopy(derived)
+    row = next(r for r in doc["capabilities"] if r["phase"] == 7)
+    row["delivery_state"], row["tests"] = "IMPLEMENTED_RUN_3", ["server/frontend/src/environment/seismic.test.js"]
+    block = tm.reconcile_derived(doc)
+    assert block["DERIVED_IMPLEMENTED_RUN_3"] == 1
+    assert block["DERIVED_PARTIAL_RUN_3"] == 0 and block["DERIVED_SCHEDULED_RUN_3"] == 0
+
+
 def test_run_1_states_cannot_be_claimed_by_phase_4_rows(observed):
     doc = copy.deepcopy(observed)
     row = _phase_row(doc, 4)

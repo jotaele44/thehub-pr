@@ -446,6 +446,8 @@ export default {
   'workspace.aguayluz.tab.operational_alerts': 'Alertas operacionales',
   'workspace.aguayluz.tab.continuity_risks': 'Riesgos de continuidad',
   'workspace.aguayluz.tab.outdoor_conditions': 'Condiciones al aire libre',
+  'workspace.aguayluz.tab.environment': 'Entorno',
+  'workspace.aguayluz.environment.loading': 'Cargando los paneles del entorno…',
   'workspace.ovnis.label.pattern_id': 'ID del patrón',
   'workspace.ovnis.label.linked_case_id': 'ID del caso vinculado',
   'workspace.ovnis.label.pattern_type': 'Tipo de patrón',

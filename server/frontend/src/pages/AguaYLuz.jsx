@@ -1,4 +1,4 @@
-import React from "react";
+import React, { lazy, Suspense } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import ModulePageHeader from "@/components/shared/ModulePageHeader";
@@ -22,7 +22,9 @@ import { useT } from "@/i18n/useT";
 const MODULE = MODULES.find((m) => m.name === "AguaYLuz-PR");
 const ASSET_TYPES = ["Reservoir", "Dam", "PumpStation", "WaterPlant", "PowerPlant", "Substation", "Transmission", "Distribution", "Canal", "Other"];
 const RISK_TYPES = ["Dependency", "Outage", "Maintenance", "Capacity", "DocumentationGap", "SourceGap", "Other"];
-const AGUAYLUZ_TABS = ["workspace", "feed", "assets", "alerts", "risks", "outdoor", "sources"];
+const AGUAYLUZ_TABS = ["workspace", "feed", "assets", "alerts", "risks", "outdoor", "environment", "sources"];
+// Phase 7: public observation (earthquakes first) read in the browser from the agency that publishes it; loaded only when its tab opens.
+const EnvironmentWorkspace = lazy(() => import("@/components/environment/EnvironmentWorkspace"));
 
 // AguaYLuz's alert-system modules (its config/alert_modules.yaml). Continuity Risks
 // covers only the water/power continuity subset, and the Water + Power Feed only the
@@ -305,6 +307,7 @@ export default function AguaYLuz() {
           <TabsTrigger value="alerts">{t("workspace.aguayluz.tab.operational_alerts")}</TabsTrigger>
           <TabsTrigger value="risks">{t("workspace.aguayluz.tab.continuity_risks")}</TabsTrigger>
           <TabsTrigger value="outdoor">{t("workspace.aguayluz.tab.outdoor_conditions")}</TabsTrigger>
+          <TabsTrigger value="environment">{t("workspace.aguayluz.tab.environment")}</TabsTrigger>
           <TabsTrigger value="sources">{t("workspace.tab.monitor")}</TabsTrigger>
         </TabsList>
         <TabsContent value="workspace">
@@ -357,6 +360,11 @@ export default function AguaYLuz() {
             emptyTitle={t("workspace.aguayluz.empty.outdoor_conditions")}
             emptyDescription={t("workspace.aguayluz.empty.outdoor_conditions_description")}
             searchPlaceholder={t("workspace.aguayluz.search.municipios_drivers_alerts")} />
+        </TabsContent>
+        <TabsContent value="environment">
+          <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">{t("workspace.aguayluz.environment.loading")}</p>}>
+            <EnvironmentWorkspace />
+          </Suspense>
         </TabsContent>
         <TabsContent value="sources">
           <SourceMonitorLedger producer="aguayluz-pr" />

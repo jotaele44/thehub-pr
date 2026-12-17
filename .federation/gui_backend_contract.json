@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/thehub-pr",
-  "source_commit": "5a21f9dc41c3d844130045e377546c3041275692",
+  "source_commit": "4046dd9097948425436c6bcf0fec6d93d92c9665",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -2068,6 +2068,28 @@
         "server/frontend/src/components/sky/LineOfSightPanel.jsx:219",
         "server/frontend/src/components/sky/ExclusionPanel.test.jsx:36",
         "server/frontend/tests/visual/gui-parity.spec.js:1136"
+      ]
+    },
+    {
+      "pattern": "server/frontend/src/components/environment/fields\\.jsx:[0-9]+:\\)\\}$",
+      "classification": "CLIENT_STATE",
+      "rationale": "The Environment workspace's Select element (fields.jsx). Its onChange arrives through the spread props, so the scanner sees no handler. It is used once, for the magnitude floor of the earthquake panel; its onChange only updates a draft held in component state (the form), and the catalogue is asked again only when the person presses the read button. The panel's request goes to the U.S. Geological Survey from the browser, not to a Hub backend.",
+      "evidence": [
+        "server/frontend/src/components/environment/fields.jsx:28",
+        "server/frontend/src/components/environment/SeismicPanel.jsx:178",
+        "server/frontend/src/components/environment/SeismicPanel.test.jsx:260",
+        "server/frontend/src/components/environment/SeismicPanel.test.jsx:288"
+      ]
+    },
+    {
+      "pattern": "server/frontend/src/components/environment/SeismicPanel\\.jsx:[0-9]+:USGS page for ",
+      "classification": "EXTERNAL_NAVIGATION",
+      "rationale": "The anchor is emitted only for an event link that starts with https://earthquake.usgs.gov/ (anything else shows a dash) and opens that event's page at the U.S. Geological Survey in a new tab, with rel noreferrer noopener. No Hub backend request is made.",
+      "evidence": [
+        "server/frontend/src/components/environment/SeismicPanel.jsx:19",
+        "server/frontend/src/components/environment/SeismicPanel.jsx:57",
+        "server/frontend/src/components/environment/SeismicPanel.test.jsx:105",
+        "server/frontend/tests/visual/gui-parity.spec.js:1796"
       ]
     },
     {

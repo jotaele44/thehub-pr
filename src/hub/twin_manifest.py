@@ -36,19 +36,28 @@ RUN1_PHASES = frozenset({1, 2, 3})
 # rewrites what an earlier run delivered.
 RUN2_DELIVERY_STATES = frozenset({"SCHEDULED_RUN_2", "PARTIAL_RUN_2", "IMPLEMENTED_RUN_2"})
 RUN2_PHASES = frozenset({4, 5, 6})
+# Run 3 (Phase 7, AguaYLuz), under the same rule.
+RUN3_DELIVERY_STATES = frozenset({"SCHEDULED_RUN_3", "PARTIAL_RUN_3", "IMPLEMENTED_RUN_3"})
+RUN3_PHASES = frozenset({7})
 RUN_PHASES: Mapping[str, frozenset] = {
     **{state: RUN1_PHASES for state in RUN1_DELIVERY_STATES},
     **{state: RUN2_PHASES for state in RUN2_DELIVERY_STATES},
+    **{state: RUN3_PHASES for state in RUN3_DELIVERY_STATES},
 }
-IMPLEMENTED_STATES = frozenset({"IMPLEMENTED_THIS_RUN", "IMPLEMENTED_RUN_2"})
+RUN_LABELS: Mapping[str, str] = {
+    **{state: "run-1" for state in RUN1_DELIVERY_STATES},
+    **{state: "run-2" for state in RUN2_DELIVERY_STATES},
+    **{state: "run-3" for state in RUN3_DELIVERY_STATES},
+}
+IMPLEMENTED_STATES = frozenset({"IMPLEMENTED_THIS_RUN", "IMPLEMENTED_RUN_2", "IMPLEMENTED_RUN_3"})
 
 # implementation_status -> the delivery_state values it may carry.
 _ALLOWED_DELIVERY: Mapping[str, frozenset] = {
     "EXISTING": frozenset({"ALREADY_PRESENT"}),
     "NOT_APPLICABLE": frozenset({"NOT_APPLICABLE"}),
     "BLOCKED": frozenset({"BLOCKED"}),
-    "EXTEND": RUN1_DELIVERY_STATES | RUN2_DELIVERY_STATES | {"DEFERRED"},
-    "NEW": RUN1_DELIVERY_STATES | RUN2_DELIVERY_STATES | {"DEFERRED"},
+    "EXTEND": RUN1_DELIVERY_STATES | RUN2_DELIVERY_STATES | RUN3_DELIVERY_STATES | {"DEFERRED"},
+    "NEW": RUN1_DELIVERY_STATES | RUN2_DELIVERY_STATES | RUN3_DELIVERY_STATES | {"DEFERRED"},
 }
 
 OBSERVED_RELPATH = Path("federation/twin/TWIN_OBSERVED_CAPABILITY_MANIFEST_V1.json")
@@ -92,8 +101,7 @@ def _disposition_errors(row: Mapping[str, Any], label: str) -> List[str]:
         errors.append(f"{label}: {status} requires an existing_equivalent path")
     run_phases = RUN_PHASES.get(str(delivery))
     if run_phases is not None and row.get("phase") not in run_phases:
-        run = "run-1" if delivery in RUN1_DELIVERY_STATES else "run-2"
-        errors.append(f"{label}: delivery_state {delivery!r} claims {run} work but phase is {row.get('phase')!r}")
+        errors.append(f"{label}: delivery_state {delivery!r} claims {RUN_LABELS[str(delivery)]} work but phase is {row.get('phase')!r}")
     return errors
 
 
@@ -220,6 +228,9 @@ def reconcile_derived(doc: Mapping[str, Any]) -> Dict[str, Any]:
         "DERIVED_IMPLEMENTED_RUN_2": delivery["IMPLEMENTED_RUN_2"],
         "DERIVED_PARTIAL_RUN_2": delivery["PARTIAL_RUN_2"],
         "DERIVED_SCHEDULED_RUN_2": delivery["SCHEDULED_RUN_2"],
+        "DERIVED_IMPLEMENTED_RUN_3": delivery["IMPLEMENTED_RUN_3"],
+        "DERIVED_PARTIAL_RUN_3": delivery["PARTIAL_RUN_3"],
+        "DERIVED_SCHEDULED_RUN_3": delivery["SCHEDULED_RUN_3"],
         "by_implementation_status": _counts(rows, "implementation_status"),
         "by_canonical_repo": _counts(rows, "canonical_repo"),
         "by_phase": _counts(rows, "phase"),
