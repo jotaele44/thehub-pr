@@ -1218,7 +1218,7 @@
       "classification": "client_only",
       "status": "active",
       "requires_terminal": false,
-      "rationale": "Environment tab of the AguaYLuz page (/aguayluz?tab=environment; Phase 7, P7-A: TWIN-026, 027, 103, 104, 105, 110). Public observation of the world around the utilities AguaYLuz watches, read in the browser from the agency that publishes it, once when the tab opens and again only when the person asks, with no key, no cookie and nothing stored; nothing is requested until the tab is opened. The first panel reads the U.S. Geological Survey earthquake catalogue (FDSN event service, keyless, answers cross-origin reads): the radius, the window and the magnitude floor are query parameters the service applies, every count carries its floor and the count at every magnitude beside it, the headline count is the service's own and the list it is read against must agree (INCONSISTENT and TRUNCATED are said), and a read that fails shows no number, because a failed read is not zero. It is held to a real frozen answer of the catalogue (great-circle distance, the floor list filtered by hand, the service's two endpoints, the daily counts by a second method). No backend, no write, no producer call; AguaYLuz's federation export has no observations stream, so these rows have no other data path.",
+      "rationale": "Environment tab of the AguaYLuz page (/aguayluz?tab=environment; Phase 7, P7-A: TWIN-026, 027, 103, 104, 105, 110; P7-B: TWIN-034, 035, 036, 037, 038). Public observation of the world around the utilities AguaYLuz watches, read in the browser from the agency that publishes it, once when the tab opens and again only when the person asks, with no key, no cookie and nothing stored; nothing is requested until the tab is opened. The first panel reads the U.S. Geological Survey earthquake catalogue (FDSN event service, keyless, answers cross-origin reads): the radius, the window and the magnitude floor are query parameters the service applies, every count carries its floor and the count at every magnitude beside it, the headline count is the service's own and the list it is read against must agree (INCONSISTENT and TRUNCATED are said), and a read that fails shows no number, because a failed read is not zero. It is held to a real frozen answer of the catalogue (great-circle distance, the floor list filtered by hand, the service's two endpoints, the daily counts by a second method). The second panel reads the latest report of a National Weather Service station (api.weather.gov, keyless, answers cross-origin reads; the station list of Puerto Rico and one report, with only the state code and the station identifier in the addresses). The service's parsed fields are not taken at face value: its list of observations answers a different, emptier version of an observation than the single-observation address does (so only the latter is read), its parsed fields lose what the raw METAR says (a gust, a cloud layer, every value of a report), and its station list names a next page even after the last one (so a page is the last when it is shorter than the page size). Each quantity is shown beside what the raw report says, decoded in the browser: AGREE, DISAGREE (both shown), FIELD_ONLY, RAW_ONLY (decoded, and said to be) or NOT_REPORTED, never zero; cloud cover is layers, not a percentage; a station with no report is NO_REPORT and a read that fails shows no value. It is held to 164 real reports and to values read off the real raw reports by hand. No backend, no write, no producer call; AguaYLuz's federation export has no observations stream, so these rows have no other data path.",
       "frontend": {
         "routes": [
           "/aguayluz"
@@ -1232,6 +1232,10 @@
           "server/frontend/src/components/environment/fields.jsx",
           "server/frontend/src/environment/seismic.js",
           "server/frontend/src/environment/seismicView.js",
+          "server/frontend/src/environment/metar.js",
+          "server/frontend/src/environment/weather.js",
+          "server/frontend/src/environment/weatherView.js",
+          "server/frontend/src/components/environment/WeatherPanel.jsx",
           "server/frontend/src/pages/AguaYLuz.jsx"
         ],
         "discoverability": [
@@ -1243,6 +1247,10 @@
         "unit": [
           "server/frontend/src/environment/seismic.test.js",
           "server/frontend/src/environment/seismicView.test.js",
+          "server/frontend/src/environment/metar.test.js",
+          "server/frontend/src/environment/weather.test.js",
+          "server/frontend/src/environment/weatherView.test.js",
+          "server/frontend/src/components/environment/WeatherPanel.test.jsx",
           "server/frontend/src/environment/boundary.test.js",
           "server/frontend/src/components/environment/SeismicPanel.test.jsx",
           "server/frontend/src/pages/AguaYLuz.test.jsx"
