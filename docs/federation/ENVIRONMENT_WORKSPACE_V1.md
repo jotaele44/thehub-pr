@@ -49,8 +49,8 @@ the service lists outside the window is counted separately and is not drawn.
 | `REFUSED` | A value in the form is not usable, before anything is asked | The reason, at the field, with focus on it. No request is made |
 | `UNAVAILABLE` | A request failed, answered an HTTP error, was not JSON, had no count, or had no list | The reason. **No number at all.** "No count is shown: a read that failed is not '0 earthquakes'" |
 | `OK` | The three answers are usable and the list agrees with the count | The numbers, the latest, the strongest, the 24-hour trend and the newest 25 events |
-| `INCONSISTENT` | The list and the service's own count differ (the catalogue may change between the two requests) | The count as the service's, both numbers, and "read again to settle it" |
-| `TRUNCATED` | The catalogue holds more events than the list can (more than 2000) | The count as the service's, the number the list holds, and a note that the chart covers only those |
+| `INCONSISTENT` | The list and the service's own count differ (the catalogue may change between the two requests) | The count as the service's, both numbers, and "read again to settle it". The strongest card is headed "Strongest of those retrieved" and says the list holds fewer or more events than the service counts, so a stronger event may be missing |
+| `TRUNCATED` | The catalogue holds more events than the list can (more than 2000) | The count as the service's, the number the list holds, and a note that the chart covers only those. The strongest card is headed "Strongest of those retrieved" and says that only the newest N of the M events were retrieved and an older, stronger one may not be among them; with none retrieved it says "None among those retrieved", never "None in this window" |
 
 A request that fails is **never zero**. "0 earthquakes" appears only when the service understood the request and answered 0, and
 the page then says that this is an answer it gave. A missing magnitude or depth stays missing ("magnitude not given",
@@ -62,6 +62,11 @@ is not dropped quietly.
 The service answers a radius of 0 with HTTP 200 and a count of 0. A radius of 0 therefore reads as a clean "no earthquakes
 here", which would be a false all-clear. The form refuses it, in words, before asking. The radius must be more than 0 and at most
 20001.6 km, the largest the service takes (probed on 2026-12-15: it answers 20001.6 with a count and 20001.7 with HTTP 400, "Valid values are 0 <= maxradiuskm <= 20001.6"; it accepts 0, which is the trap).
+
+More than 0 is not enough, because the address writes the radius to three decimals: 0.0001 km is above 0 as typed and would be asked as `maxradiuskm=0`, the same false
+all-clear, under a headline that named a nonzero radius. The smallest radius taken is therefore 0.001 km, and a smaller one is refused in words. For the same reason the
+request the panel holds carries exactly the numbers the address writes (the place to six decimals, the radius to three, the magnitude floor to two, a place a hair below zero
+as 0 and not -0), so the headline never names a radius, place or floor that was not the one asked. This was found by the automated review of the pull request, not by the first tests.
 
 ## Privacy surface
 
@@ -96,6 +101,11 @@ the browser's own form submission, each field's refusal, and a place that is not
 span (which reads "less than a minute" either way) and a check in the failure branch (every newer read aborts the one before it) were removed as dead code,
 and a list key that changes nothing a person or a test can observe was left.
 
+The two corrections made after the automated review of the pull request (a radius that is written as 0, and the strongest card of a list that is not the whole answer) were
+written test first, and the tests failed on the earlier code before the fix. They were mutation-checked in the same way: 32 mutants of the new code (the written precision of
+each number, the refusal and its words, each state's heading, note and empty text, and the panel's use of them) are all caught. One survived, the longitude written to five
+places instead of six (the table of values held only the latitude to six places), and became a test case.
+
 ## Not built
 
 - **Radiation, and a radiation map, category or filter** (TWIN-079, TWIN-147, TWIN-188). The one EPA RadNet monitor in Puerto Rico publishes a CSV
@@ -114,6 +124,8 @@ and a list key that changes nothing a person or a test can observe was left.
 - The page was exercised in a real browser against a served copy of the frozen answers; the live service was reached from a sandbox only for the probes that preceded the build, not by the test suite.
 - The frozen answer holds 40 events, so it does not exercise the truncation limit; that case is tested with generated lists.
 - The count is of events with `eventtype=earthquake`. Other catalogue types (quarry blasts, explosions) are not counted, by design.
+- In a `TRUNCATED` read the latest event is still the latest (the list is newest first), but in an `INCONSISTENT` read the latest event is also read from a list that may
+  not be the whole answer, and its card does not say so (the note beside the headline does). The strongest card says it, since a missing older event can change it.
 
 ## Bundle
 
