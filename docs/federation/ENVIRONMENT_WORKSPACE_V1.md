@@ -140,7 +140,7 @@ The service cannot be taken at face value. Each of these was found by reading it
 | `textDescription` is often empty, and `cloudLayers` can be `null` for a station that is not a METAR station | Neither is read as a statement about the sky |
 | The service's `barometricPressure` equals the **altimeter setting** in pascals (`A3003` is 101690 Pa), not the pressure at the station; its `seaLevelPressure` is the report's SLP group | The field is shown under its own name with a note, beside the sea-level pressure |
 | It gives two elevations for one station (San Juan airport: 3.048 m in the station list, 19 m in its observation) | No elevation is shown; nothing here needs one |
-| A station that has published nothing answers 404 with a problem document (`application/problem+json`), readable cross-origin | `NO_REPORT`, in the service's own words: not a failure, and not zero |
+| A station that has published nothing answers 404 with a problem document (`application/problem+json`), readable cross-origin | `NO_REPORT`, in the service's own words, **only** when the body is the service's own `NotFound` problem document (status 404 and the `/problems/NotFound` type): not a failure, and not zero. A 404 without that document (no body, not JSON, another status or type) is `UNAVAILABLE`: it is not read as the service saying the station has no report |
 | A station's provider label changed between two reads of the list a few minutes apart (`NOS-NWLON` 6 then 5, `MARITIME` 1 then 2) | The provider is the service's label, shown as given, and explained only for the five identifiers this page is sure of |
 | The automated station at Ponce (TJPS) reported a dew point of minus 31 to minus 36 °C beside a temperature of 25 to 31 °C in 24 of the frozen reports: an evident sensor fault | The value is shown as the report states it, decoded and labelled, not corrected or dropped. Outlier flags are a later part of this phase |
 
@@ -153,9 +153,11 @@ beside what the raw report says, and has one of five statuses:
 |---|---|---|
 | `AGREE` | The service gave a value and the report gives one, within the tolerance | The service's value, with its quality flag |
 | `DISAGREE` | Both, and they differ by more than the tolerance | **Both**, side by side, with where the report's came from. Neither is chosen |
-| `FIELD_ONLY` | The service gave a value and there is no raw report (a buoy, a tide, fire-weather or amateur radio station) or the report does not carry that group | The service's value and its flag, and a line that there is nothing to check it against |
+| `FIELD_ONLY` | The service gave a value and there is no raw report (a buoy, a tide, fire-weather or amateur radio station), or the report does not carry that group, or the report's own time is not the observation's (the report is not used, see below) | The service's value and its flag, and a line that there is nothing to check it against |
 | `RAW_ONLY` | The service's field is empty and the report states it | The value **decoded from the report**, said to be, with the group it came from (for example "the remarks' T group (tenths of a degree)") |
 | `NOT_REPORTED` | Neither | "not reported". Never 0 |
+
+A raw report is used as the current reading only when its own day, hour and minute are the observation's. When they are not (an older report left in the message), the report is **not used**: none of its values and none of its cloud layers is compared or shown as current, what the service gave stays `FIELD_ONLY`, what it did not give is `NOT_REPORTED`, and the page says that the report's own time is not the observation's. An older report's values are never presented as the current ones.
 
 Cloud cover is a list of **layers** (an amount in eighths of the sky and a base), not a percentage: a percentage would be a convention and is not given.
 A gust the report does not state is not reported, not a gust of 0. A value the service gives in a unit this page does not read is withheld and the
@@ -177,8 +179,8 @@ metres per second to one decimal; the worst measured is 0.196 km/h; a knot is 1.
 - **Closed forms** for the conversions: water freezes at 32 °F and boils at 212 °F, minus 40 is minus 40, a knot is 1.852 km/h, a standard atmosphere is 101325 Pa, 1013.25 hPa and 29.9213 inHg, a foot is 0.3048 m,
   and the compass sector edges (11.25° is the edge of north).
 - **Every status, on observations built to reach it**, named SYNTHETIC in the tests, with each tolerance tested at its edge (just inside agrees, just outside disagrees), a calm wind, a variable wind, an altimeter in
-  hectopascals, a clear sky, three copies of a report, copies that differ, a wind in another unit, and a report whose own time is not the observation's.
-- **The failure states**: the network failing, an HTTP error, a body that is not JSON, an answer with no observation or no time, a 404 with and without a body, a cancelled read that ends by itself, and an identifier that is not
+  hectopascals, a clear sky, three copies of a report, copies that differ, a wind in another unit, and a report whose own time is not the observation's (its values and layers are withheld).
+- **The failure states**: the network failing, an HTTP error, a body that is not JSON, an answer with no observation or no time, a recognised 404 with and without a `detail` (`NO_REPORT`) and an unrecognised one (no body, not JSON, a missing type, another status or type: `UNAVAILABLE`), a cancelled read that ends by itself, and an identifier that is not
   a station (refused before anything is asked).
 
 Mutation checks: the decoder's 40 mutants (each conversion constant, each group's pattern and sign, the T group and SLP rules, the repeated and glued report, the refusals), the reader's 49 (page size and cap, the paging rule and the host check, the identifier rule, each tolerance, the unit and quantity tables, every status, the time check, the 404 and failure states), the view's 40 and the panel's 34 are all caught. Survivors were turned into tests: the tolerances written as numbers and tested at their edges (a test relative to the constant cannot notice the constant move), the rounding of a direction and of a cloud base, a visibility in metres that is not a wind, and a late answer from a cancelled list read. One mutant, cancelling an earlier list read inside the read, was removed as dead code: the list is read once and the cleanup already cancels it.
