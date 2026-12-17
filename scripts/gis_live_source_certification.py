@@ -130,7 +130,7 @@ def main() -> int:
 
     json_checks = {
         "noaa-pr-naip-stac": (
-            "https://coast.noaa.gov/htdata/raster7/imagery/PR_NAIP_2021_9825/stac/noaa_imagery_item_collection_m9825.json",
+            "https://coastalimagery.blob.core.windows.net/digitalcoast/PR_NAIP_2021_9825/stac/noaa_item_collection_m9825.json",
             lambda obj: (_ for _ in ()).throw(AssertionError("NOAA STAC item collection missing features")) if not isinstance(obj.get("features"), list) or not obj["features"] else None,
         ),
         "usgs-landsat-stac-root": (
