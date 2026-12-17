@@ -45,6 +45,7 @@ password-gated visitor analytics module, are listed under
 - `ALREADY_PRESENT`
 - `SCHEDULED_THIS_RUN`, `PARTIAL_THIS_RUN` and `IMPLEMENTED_THIS_RUN`. These three record run 1 and are only valid for Phases 1–3.
 - `SCHEDULED_RUN_2`, `PARTIAL_RUN_2` and `IMPLEMENTED_RUN_2`. These record run 2 and are only valid for Phases 4 (OVNIS), 5 (Spiderweb) and 6 (Skywatcher). A later run never rewrites what an earlier run recorded.
+- `SCHEDULED_RUN_3`, `PARTIAL_RUN_3` and `IMPLEMENTED_RUN_3`. These record run 3 and are only valid for Phase 7 (AguaYLuz).
 - `DEFERRED`
 - `BLOCKED`
 - `NOT_APPLICABLE`
@@ -100,3 +101,11 @@ Run 2 delivers Phase 4 (OVNIS), Phase 5 (Spiderweb) and Phase 6 (Skywatcher). It
 | Line of sight between two places, other sources on one timeline and a time scrubber in the Sky workspace: a point-to-point line of sight over NOAA CUDEM that downloads a `sky-line-of-sight-record-v1` record, the times a person types for a camera, a witness or a sensor aligned with the reported window and recorded in the receipt's `alignment` section (held to Skywatcher's own replay code on 259 scenarios), and a slider with step buttons, a way back and an optional Play over the Rule-out chart, which shows the sky at any instant of the window as a view that does not change the receipt (`scrub.js`, `ScrubPanel.jsx`) (Phase 6, P6-D; FDX-032, FDX-038 and FDX-040 implemented) | [`SKY_WORKSPACE_V1.md`](SKY_WORKSPACE_V1.md) |
 
 OVNIS owns the research record. Its ledgers, validator, duplicate candidates and case reports are documented in the [ovnis-pr research-ledger doc](https://github.com/jotaele44/ovnis-pr/blob/main/docs/RESEARCH_LEDGERS.md).
+
+## Run 3 (Phase 7)
+
+Run 3 delivers Phase 7 (AguaYLuz) in parts, one pull request at a time. Its records are marked `IMPLEMENTED_RUN_3`, `PARTIAL_RUN_3` or a reasoned `DEFERRED`. Under ADR 0006 the Hub owns external acquisition, so each part reads its public source directly from the browser, with no key and nothing stored, and the AguaYLuz page is its home (`/aguayluz`, tab `environment`).
+
+| Delivery | Document |
+|---|---|
+| Earthquakes around a place, in a window, at or above a magnitude, read once from the U.S. Geological Survey's FDSN event service, with each count carrying its radius, window and floor, a failed read never shown as zero, and a real frozen answer as its reference (Phase 7, P7-A: TWIN-026, 027, 103, 104, 105, 110) | [`ENVIRONMENT_WORKSPACE_V1.md`](ENVIRONMENT_WORKSPACE_V1.md) |

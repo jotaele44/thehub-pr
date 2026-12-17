@@ -99,7 +99,7 @@ describe('producer workspaces in Spanish', () => {
 
   it('AguaYLuz: assets', () => {
     show(<AguaYLuz />, 'es-PR', '/aguayluz?tab=assets');
-    expect(tabNames()).toEqual(['Área de trabajo', 'Flujo de agua y energía', 'Activos de infraestructura', 'Alertas operacionales', 'Riesgos de continuidad', 'Condiciones al aire libre', 'Monitor']);
+    expect(tabNames()).toEqual(['Área de trabajo', 'Flujo de agua y energía', 'Activos de infraestructura', 'Alertas operacionales', 'Riesgos de continuidad', 'Condiciones al aire libre', 'Entorno', 'Monitor']);
     expect(screen.getByText(/Los resúmenes de infraestructura están depurados/)).toBeInTheDocument();
     const row = screen.getByText('Estación La Plata').closest('tr');
     expect(within(row).getByText('Estación de bombeo')).toBeInTheDocument();
@@ -177,7 +177,8 @@ describe('producer workspaces in English are word for word what they were', () =
   it('the other five keep their tab names', () => {
     const cases = [
       [<Centinelas key="c" />, '/centinelas', ['Public Matters', 'Map View', 'Monitor']],
-      [<AguaYLuz key="a" />, '/aguayluz', ['Workspace', 'Water + Power Feed', 'Infrastructure Assets', 'Operational Alerts', 'Continuity Risks', 'Outdoor Conditions', 'Monitor']],
+      // AguaYLuz gained the Environment tab (Phase 7, P7-A); every name that was there before is unchanged and in the same order
+      [<AguaYLuz key="a" />, '/aguayluz', ['Workspace', 'Water + Power Feed', 'Infrastructure Assets', 'Operational Alerts', 'Continuity Risks', 'Outdoor Conditions', 'Environment', 'Monitor']],
       [<Ovnis key="o" />, '/ovnis', ['Pattern Observations', 'Witness Reports', 'Reports', 'Show Log', 'Monitor']],
       [<Skywatcher key="s" />, '/skywatcher', ['Workspace', 'Sky', 'Airspace Events', 'Map View', 'Correlation Reviews', 'Monitor']],
       [<Spiderweb key="w" />, '/spiderweb', ['Workspace', 'Graph Nodes', 'Map View', 'Graph Edges', 'Monitor']],

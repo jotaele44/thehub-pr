@@ -1885,3 +1885,99 @@ test.describe('source monitor', () => {
     await expect(page.getByText('Monitored source not found')).toBeVisible();
   });
 });
+
+// Phase 7, P7-A: the Environment tab's earthquake panel. The catalogue is served with the REAL answers frozen from the U.S. Geological Survey (and its CORS
+// header), and the page's clock is fixed to the moment they were read, so the window is the one they were asked for.
+const USGS_EARTHQUAKES = readJson('../../src/environment/fixtures/usgsEarthquakes.json');
+
+test.describe('aguayluz environment', () => {
+  const serveCatalogue = async (page, seen) => {
+    await page.route('https://earthquake.usgs.gov/**', (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      seen.push({ url: request.url(), method: request.method(), floor: url.searchParams.has('minmagnitude'), kind: url.pathname.split('/').pop() });
+      const floor = url.searchParams.has('minmagnitude');
+      const count = url.pathname.endsWith('/count');
+      const body = count ? (floor ? USGS_EARTHQUAKES.countWithFloor : USGS_EARTHQUAKES.countAllMagnitudes) : (floor ? USGS_EARTHQUAKES.listWithFloor : USGS_EARTHQUAKES.listAllMagnitudes);
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+    });
+  };
+
+  test('reads the earthquake catalogue only when the tab is opened, says what a count is, refuses a radius of 0, and shows no number when the read fails', async ({ page }, testInfo) => {
+    await page.clock.setFixedTime(new Date(USGS_EARTHQUAKES.retrievedAt));
+    await mockApi(page);
+    const seen = [];
+    await serveCatalogue(page, seen);
+
+    // Nothing is asked of the Survey while another tab is showing.
+    await page.goto('/aguayluz', { waitUntil: 'networkidle' });
+    expect(seen).toEqual([]);
+
+    await page.getByRole('tab', { name: 'Environment' }).click();
+    await expect(page).toHaveURL(/tab=environment/);
+    const panel = page.locator('[data-seismic]');
+    await expect(panel.locator('[data-seismic-source]')).toContainText('earthquake.usgs.gov');
+    await expect(panel.locator('[data-seismic-source]')).toContainText('and nothing else');
+
+    // The count carries its floor, radius, centre and window, and the count at every magnitude is beside it.
+    await expect(panel.locator('[data-seismic-count]')).toHaveText('23 earthquakes of magnitude 2.5 or more within 300 km of 18.2, -66.5 in the last 7 days');
+    await expect(panel.locator('[data-seismic-all]')).toContainText(`At every magnitude the catalogue holds ${USGS_EARTHQUAKES.countAllMagnitudes.count}`);
+    await expect(panel.locator('[data-seismic-read]')).toContainText('2026-12-08 17:30:33 UTC to 2026-12-15 17:30:33 UTC');
+    // asked exactly three questions, all plain GETs of the Survey's service and of nothing else
+    expect(seen.map((s) => s.kind).sort()).toEqual(['count', 'count', 'query']);
+    for (const s of seen) { expect(s.method).toBe('GET'); expect(s.url).toMatch(/^https:\/\/earthquake\.usgs\.gov\/fdsnws\/event\/1\/(count|query)\?format=geojson&latitude=18\.2&longitude=-66\.5&maxradiuskm=300&/); expect(s.url).toContain('eventtype=earthquake'); }
+
+    // The chart and the table say the same thing, and the table adds up to the count.
+    const rows = panel.locator('[data-seismic-trend-table] tbody tr');
+    await expect(rows).toHaveCount(7);
+    const counts = await rows.evaluateAll((trs) => trs.map((tr) => Number(tr.querySelectorAll('td')[1].textContent)));
+    expect(counts.reduce((a, b) => a + b, 0)).toBe(23);
+    await expect(panel.locator('[data-seismic-trend] svg')).toHaveAttribute('aria-label', `Earthquakes in each 24 hours of the last 7 days, oldest first: ${counts.join(', ')}.`);
+    const events = panel.locator('[data-seismic-events] tbody tr');
+    await expect(events).toHaveCount(23);
+    for (const href of await panel.locator('[data-seismic-events] a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))) expect(href).toMatch(/^https:\/\/earthquake\.usgs\.gov\//);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await panel.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await page.screenshot({ path: testInfo.outputPath('environment.png') });
+
+    // A radius of 0 is refused in words at its field, and nothing more is asked (the service itself would answer it with "0 earthquakes").
+    const asked = seen.length;
+    await panel.getByLabel('Radius (km)').fill('0');
+    await panel.getByRole('button', { name: 'Read the catalogue' }).click();
+    await expect(panel.getByRole('alert')).toContainText('false all-clear');
+    await expect(panel.getByLabel('Radius (km)')).toBeFocused();
+    expect(seen).toHaveLength(asked);
+    await expect(panel.locator('[data-seismic-count]')).toContainText('23 earthquakes');
+
+    // Every magnitude: asks two questions, not three, and the headline says so.
+    await panel.getByLabel('Radius (km)').fill('300');
+    await panel.getByLabel('Magnitude floor').selectOption('');
+    await panel.getByRole('button', { name: 'Read the catalogue' }).click();
+    await expect(panel.locator('[data-seismic-count]')).toContainText(`${USGS_EARTHQUAKES.countAllMagnitudes.count} earthquakes of every magnitude`);
+    expect(seen.length - asked).toBe(2);
+
+    // When the Survey cannot be reached no number is shown at all.
+    await page.unroute('https://earthquake.usgs.gov/**');
+    await page.route('https://earthquake.usgs.gov/**', (route) => route.abort('failed'));
+    await panel.getByRole('button', { name: 'Read the catalogue' }).click();
+    await expect(panel.locator('[data-seismic-unavailable]')).toContainText('The earthquake catalogue could not be read.');
+    await expect(panel.locator('[data-seismic-unavailable]')).toContainText('not "0 earthquakes"');
+    await expect(panel.locator('[data-seismic-count]')).toHaveCount(0);
+    await expect(panel.locator('[data-seismic-events]')).toHaveCount(0);
+
+    // Nothing but the Survey's catalogue left the browser, and nothing was posted.
+    const outside = seen.filter((s) => !s.url.startsWith('https://earthquake.usgs.gov/'));
+    expect(outside).toEqual([]);
+  });
+
+  test('opens from a deep link, and the tab is in the page\'s own tab list', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(USGS_EARTHQUAKES.retrievedAt));
+    await mockApi(page);
+    const seen = [];
+    await serveCatalogue(page, seen);
+    await page.goto('/aguayluz?tab=environment', { waitUntil: 'networkidle' });
+    await expect(page.getByRole('tab', { name: 'Environment' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('[data-seismic-count]')).toContainText('23 earthquakes');
+    await expect(page.getByRole('heading', { name: 'Earthquakes', exact: true })).toBeVisible();
+  });
+});
