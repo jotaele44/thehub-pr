@@ -88,6 +88,12 @@ Chromium, Firefox and WebKit, the self-check fails the old reader at 8.13:1, and
 `text-slate-400/40` at 2.10:1. Two minor gaps: readers that skip or flatten a translucent background survive the
 self-check (assert the layered value, about 7.56:1), and ancestor opacity is not covered. Re-check both mutants.
 
+**Item 3 sixth review (2026-12-16):** aguayluz-pr#527 merged. At `main` `e7bc0c5` (the spec is identical to `62b99c9`)
+the reviewer accepted item 3 (`independent_review_20261216_item3f.json`): the layered background is asserted at 7.56:1
+and an element under an `opacity:0.4` ancestor reads 2.16:1; skipping or flattening the background and dropping
+ancestor opacity each fail the self-check. Item 3 passes; nothing further is to be reviewed for it. Optional: cover
+the measured element's own opacity.
+
 Review each pull request at the head named below; if a
 head has moved, review the new head and say which one you reviewed.
 
