@@ -255,7 +255,7 @@ describe('the report', () => {
 describe('when there is no report, and when the read fails', () => {
   it('says that the service holds no report for a station, in its own words, and that this is not a failure and not zero', async () => {
     renderReal({ [observationUrl('TJSJ')]: () => ({ ok: false, status: 404, json: async () => nws.noObservation.answer }) });
-    const box = await screen.findByText('The service holds no report for this station.');
+    const box = await screen.findByText('The service returned Not Found for this station’s latest report.');
     expect(box.closest('[data-weather-no-report]')).toHaveTextContent('It answered "Not Found". That is its answer, not a failure of the read and not a reading of zero.');
     expect(document.querySelector('[data-weather-table]')).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
@@ -364,7 +364,7 @@ describe('accessibility', () => {
     expect(await axe(container)).toHaveNoViolations();
     unmount();
     const none = render(<WeatherPanel {...realLoaders({ [observationUrl('TJSJ')]: () => ({ ok: false, status: 404, json: async () => nws.noObservation.answer }) })} clock={clock} />);
-    await screen.findByText('The service holds no report for this station.');
+    await screen.findByText('The service returned Not Found for this station’s latest report.');
     expect(await axe(none.container)).toHaveNoViolations();
     none.unmount();
     const failed = render(<WeatherPanel loadReport={async () => { throw new Error('down'); }} loadList={async () => stationsResult()} clock={clock} />);

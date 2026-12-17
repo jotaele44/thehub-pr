@@ -70,7 +70,7 @@ function Report({ result, station }) {
   if (result.state === 'NO_REPORT') {
     return (
       <div data-weather-no-report role="status" className="space-y-1 rounded-md border border-border bg-muted/40 p-3 text-sm">
-        <p className="font-semibold">The service holds no report for this station.</p>
+        <p className="font-semibold">The service returned Not Found for this station’s latest report.</p>
         <p>It answered "{result.reason}". That is its answer, not a failure of the read and not a reading of zero.</p>
       </div>
     );

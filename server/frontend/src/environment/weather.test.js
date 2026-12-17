@@ -447,6 +447,12 @@ describe('each status, on observations built to reach it', () => {
     expect(assessOf(observe({}, undefined, [], '2026-12-16T12:00:00+00:00')).timeAgrees).toBe(false);
     expect(assessOf(observe({}, undefined, [], '2026-12-15T13:00:00+00:00')).timeAgrees).toBe(false);
     expect(assessOf(observe({}, undefined, [], '2026-12-15T12:00:00+00:00')).timeAgrees).toBe(true);
+    const mismatch = assessOf(observe(q('temperature', 25), undefined, [], '2026-12-15T12:05:00+00:00'));
+    expect(mismatch).toMatchObject({ rawState: 'DECODED', timeAgrees: false });
+    expect(mismatch.report).not.toBeNull();
+    expect(byKey(mismatch, 'temperature')).toMatchObject({ status: 'FIELD_ONLY', raw: null, shown: { value: 25, source: 'FIELD' } });
+    expect(byKey(mismatch, 'windSpeed')).toMatchObject({ status: 'NOT_REPORTED', raw: null, shown: null });
+    expect(mismatch.clouds).toMatchObject({ status: 'NOT_REPORTED', raw: null, shown: null });
     const garbled = assessOf(observe(q('temperature', 25), 'not a report'));
     expect(garbled).toMatchObject({ rawState: 'UNREADABLE', timeAgrees: null });
     expect(garbled.rawReason).toMatch(/no station and time group/);
@@ -476,9 +482,17 @@ describe('one read of a station', () => {
     expect(r).toMatchObject({ state: 'NO_REPORT', reason: 'Not Found', observation: null, assessment: null });
   });
 
-  it('SYNTHETIC: a 404 whose body is not JSON is still NO_REPORT, with the service\'s plain "Not Found"', async () => {
-    const r = await loadObservation('X9', { fetchImpl: plan([() => ({ ok: false, status: 404, json: async () => { throw new SyntaxError('x'); } })]), now: NOW });
-    expect(r).toMatchObject({ state: 'NO_REPORT', reason: 'Not Found' });
+  it('SYNTHETIC: an unrecognized 404 is UNAVAILABLE and does not show a reading', async () => {
+    const type = `${NWS_BASE}/problems/NotFound`;
+    for (const json of [
+      async () => { throw new SyntaxError('x'); },
+      async () => null,
+      async () => ({ status: 404 }),
+      async () => ({ status: 400, type }),
+    ]) {
+      const r = await loadObservation('X9', { fetchImpl: plan([() => ({ ok: false, status: 404, json })]), now: NOW });
+      expect(r).toMatchObject({ state: 'UNAVAILABLE', observation: null, assessment: null });
+    }
   });
 
   describe('is UNAVAILABLE, with no value at all, whenever the service does not give a usable answer', () => {
@@ -521,11 +535,10 @@ describe('one read of a station', () => {
     expect((await loadObservation('a-b_9', { fetchImpl, now: NOW })).state).toBe('OK');
   });
 
-  it('SYNTHETIC: gives the service\'s own words for a 404, whatever they are, and "Not Found" when it gives none', async () => {
-    const problem = (detail) => () => ({ ok: false, status: 404, json: async () => ({ title: 'Not Found', status: 404, detail }) });
+  it('SYNTHETIC: preserves detail for a recognized Not Found problem', async () => {
+    const problem = (detail) => () => ({ ok: false, status: 404, json: async () => ({ type: `${NWS_BASE}/problems/NotFound`, title: 'Not Found', status: 404, detail }) });
     expect((await loadObservation('X9', { fetchImpl: plan([problem('No such station')]), now: NOW })).reason).toBe('No such station');
     expect((await loadObservation('X9', { fetchImpl: plan([problem(undefined)]), now: NOW })).reason).toBe('Not Found');
-    expect((await loadObservation('X9', { fetchImpl: plan([() => ({ ok: false, status: 404, json: async () => null })]), now: NOW })).reason).toBe('Not Found');
   });
 
   it('lets a cancelled read end by itself, not as a failure of the service', async () => {

@@ -46,7 +46,7 @@ const isoOf = (ms) => new Date(ms).toISOString();
 export const stationsUrl = () => `${NWS_BASE}/stations?state=PR&limit=${STATION_PAGE_LIMIT}`;
 export const observationUrl = (stationId) => `${NWS_BASE}/stations/${encodeURIComponent(stationId)}/observations/latest`;
 
-// One GET. Returns { status, body } for an answer of 200 or 404 (the service says a station has no report with a 404 and a problem document); anything else, and a body
+// One GET. Returns { status, body } for an answer of 200 or 404 (404 is interpreted as Not Found only with a recognized NWS problem document); anything else, and a body
 // that is not JSON, is an Error with a plain reason. A cancelled read is rethrown as it is.
 async function readJson(fetchImpl, url, signal) {
   let response;
@@ -212,7 +212,10 @@ export function assess(observation, nowMs) {
   const decoded = observation.rawMessage === null ? null : decodeMetar(observation.rawMessage);
   const report = decoded?.ok ? decoded.report : null;
   const rawState = observation.rawMessage === null ? 'NO_RAW' : report ? 'DECODED' : 'UNREADABLE';
-  const raws = rawValues(report);
+  const ts = new Date(observation.timestamp);
+  const timeAgrees = report ? ts.getUTCDate() === report.day && ts.getUTCHours() === report.hour && ts.getUTCMinutes() === report.minute : null;
+  const currentReport = timeAgrees === true ? report : null;
+  const raws = rawValues(currentReport);
   const quantities = QUANTITIES.map((spec) => {
     const field = observation.fields[spec.key];
     const f = field.value;
@@ -224,17 +227,15 @@ export function assess(observation, nowMs) {
       raw: r ? { value: r.value, from: r.from } : null, status, shown: shownOf(status, f, r?.value ?? null),
     };
   });
-  const ts = new Date(observation.timestamp);
-  const timeAgrees = report ? ts.getUTCDate() === report.day && ts.getUTCHours() === report.hour && ts.getUTCMinutes() === report.minute : null;
   return Object.freeze({
     rawState, rawReason: decoded && !decoded.ok ? decoded.reason : null, report, timeAgrees,
-    quantities: Object.freeze(quantities), clouds: assessClouds(observation.cloudLayers, report),
+    quantities: Object.freeze(quantities), clouds: assessClouds(observation.cloudLayers, currentReport),
     ageMs: Number.isFinite(nowMs) ? nowMs - observation.timestamp : null,
   });
 }
 
 // One read of a station. REFUSED (not a station identifier; nothing was asked), UNAVAILABLE (the service gave no usable answer; no value is shown), NO_REPORT (the service
-// says it holds no observation for the station: not a failure, and not zero) or OK. `now` is when it is made; nothing is polled.
+// returned a recognized Not Found response for the latest report: not evidence of a zero) or OK. `now` is when it is made; nothing is polled.
 export async function loadObservation(stationId, { fetchImpl = fetchPlain, now = new Date(), signal } = {}) {
   const id = typeof stationId === 'string' ? stationId.trim() : '';
   if (!ID.test(id)) return Object.freeze({ contract: WEATHER_CONTRACT, state: 'REFUSED', field: 'station', message: 'Choose a station: its identifier is letters, digits, underscores or hyphens.' });
@@ -242,7 +243,12 @@ export async function loadObservation(stationId, { fetchImpl = fetchPlain, now =
   const base = { contract: WEATHER_CONTRACT, stationId: id, url, retrievedAt: now.toISOString() };
   try {
     const { status, body } = await readJson(fetchImpl, url, signal);
-    if (status === 404) return Object.freeze({ ...base, state: 'NO_REPORT', reason: typeof body?.detail === 'string' ? body.detail : 'Not Found', observation: null, assessment: null });
+    if (status === 404) {
+      if (body?.status !== 404 || body?.type !== `${NWS_BASE}/problems/NotFound`) {
+        throw new Error('HTTP 404 without a recognized NWS problem response.');
+      }
+      return Object.freeze({ ...base, state: 'NO_REPORT', reason: typeof body.detail === 'string' ? body.detail : 'Not Found', observation: null, assessment: null });
+    }
     const observation = parseObservation(body);
     return Object.freeze({ ...base, state: 'OK', observation: Object.freeze(observation), assessment: assess(observation, now.getTime()) });
   } catch (error) {

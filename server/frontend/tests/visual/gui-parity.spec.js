@@ -2055,10 +2055,10 @@ test.describe('aguayluz environment', () => {
     await expect(row('temperature')).toContainText('28.8 °C (83.8 °F)');
     await expect(row('temperature')).toContainText('V: verified, passed levels 1, 2 and 3');
 
-    // A station the service holds no report for is NO_REPORT, in the service's words: not a failure, and not zero.
+    // A recognized NWS Not Found response is NO_REPORT, with no reading shown.
     await panel.getByLabel('Station', { exact: true }).selectOption('APRS_KP4LA');
     await panel.getByRole('button', { name: 'Read the report' }).click();
-    await expect(panel.locator('[data-weather-no-report]')).toContainText('The service holds no report for this station.');
+    await expect(panel.locator('[data-weather-no-report]')).toContainText('The service returned Not Found for this station’s latest report.');
     await expect(panel.locator('[data-weather-no-report]')).toContainText('not a reading of zero');
     await expect(panel.locator('[data-weather-table]')).toHaveCount(0);
 
