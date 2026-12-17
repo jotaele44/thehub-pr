@@ -188,6 +188,11 @@ Mutation checks: the decoder's 40 mutants (each conversion constant, each group'
 The station-list sentence (the entries left out) was written test first, the five new tests failing on the earlier code, and mutation-checked on its own: 19 mutants (each state's
 sentence, the singular and plural of the entries and of their verbs, the order and joining of the sentences, the counts, and the panel's use of it) are all caught, with no survivor.
 
+The two changes made after the pull request was opened (a raw report is used only when its own time is the observation's; a 404 is `NO_REPORT` only with the service's own `NotFound`
+problem document) were mutation-checked in the same way: 15 mutants (the day, the hour and the minute of the time comparison, the use of the report's values and of its cloud layers,
+the status and the type of the problem document and the address it is compared with, the service's own detail, the unrecognised 404 reading as an answer, and the panel's heading) are
+all caught, with no survivor.
+
 ### Not built, in the weather panel
 
 - **A history or a trend.** The only address that lists past reports answers an emptier version of each, so none is drawn. Reading a station again is how a later report is read.
