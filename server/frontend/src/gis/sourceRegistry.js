@@ -34,7 +34,7 @@ const PR_SIGE_GEOLOGY = 'https://sige.pr.gov/server/rest/services/MIPR/Geologia_
 const PR_SIGE_AAA = 'https://sige.pr.gov/server/rest/services/MIPR/AAA_v10_N/MapServer';
 const TIGERWEB_STATE_COUNTY_2025 = 'https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer';
 const PR_GEODATA_OWS = 'http://geoserver2.pr.gov/geoserver/pr_geodata/ows';
-const NOAA_PR_NAIP_2021_2023_STAC = 'https://coast.noaa.gov/htdata/raster7/imagery/PR_NAIP_2021_9825/stac/noaa_imagery_item_collection_m9825.json';
+const NOAA_PR_NAIP_2021_2023_STAC = 'https://coastalimagery.blob.core.windows.net/digitalcoast/PR_NAIP_2021_9825/stac/noaa_item_collection_m9825.json';
 
 export const ONLINE_SOURCE_CATALOG = Object.freeze([
   Object.freeze({ sourceId: 'pr-sige-municipios', providerId: 'pr-sige', label: 'Municipios', category: 'boundaries', protocol: 'arcgis-feature-layer-geojson', endpoint: 'https://sige.pr.gov/server/rest/services/MIPR/LimitesAdministrativos_v10/FeatureServer/0', transport: 'direct-or-proxy', sourceNativeCrs: 'EPSG:32161', outputCrs: 'EPSG:4326', stableIdField: 'OBJECTID', expectedGeometryTypes: Object.freeze(['Polygon', 'MultiPolygon']), expectedFeatureCount: 78, pageSize: 1000, runtimeStatus: 'IMPLEMENTED', certification: 'LIVE_PASS_2026_08_29' }),
