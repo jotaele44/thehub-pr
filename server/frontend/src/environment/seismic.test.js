@@ -116,6 +116,7 @@ describe('the form\'s values', () => {
       [{ radiusKm: 299.9996 }, { radiusKm: 300 }],
       [{ radiusKm: '0.0015' }, { radiusKm: 0.002 }],
       [{ latitude: 18.123456789, longitude: -66.0000001 }, { latitude: 18.123457, longitude: -66 }],
+      [{ longitude: -66.1234567 }, { longitude: -66.123457 }], // the longitude is held to six places too, as the latitude is (five would make it -66.12346)
       [{ latitude: -0.0000001, longitude: 89.9999999 }, { latitude: 0, longitude: 90 }], // a place a hair below the equator is the equator, and 0, not -0
       [{ minMagnitude: 0.001 }, { minMagnitude: 0 }],
       [{ minMagnitude: 2.504 }, { minMagnitude: 2.5 }],
