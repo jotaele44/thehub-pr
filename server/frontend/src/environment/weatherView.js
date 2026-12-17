@@ -60,6 +60,22 @@ export function observedText(observation, ageMs) {
   return `Observed ${utcText(observation.timestamp)}${ageMs === null || ageMs === undefined ? '' : ` (${spanText(ageMs)} before it was read)`}`;
 }
 
+// The sentence under the station choice: how many stations the list holds, and what the reader counted and left out, so a count of stations is never quietly short.
+// An entry with no usable identifier is not a station here, and one that repeats an identifier is listed once; both are said, with their numbers.
+const entries = (n) => (n === 1 ? '1 entry' : `${n} entries`);
+const leftOut = (list) => [
+  list.rejected ? `${entries(list.rejected)} of the service's list had no usable identifier and ${list.rejected === 1 ? 'is' : 'are'} not listed.` : null,
+  list.duplicates ? `${entries(list.duplicates)} of the service's list repeated an identifier and ${list.duplicates === 1 ? 'is' : 'are'} listed once.` : null,
+].filter(Boolean);
+export function stationListText(list) {
+  if (list === null || list === undefined) return 'Reading the list of stations…';
+  if (list.state === 'UNAVAILABLE') return `The list of stations could not be read (${list.reason}); the default station is offered.`;
+  const first = list.state === 'TRUNCATED'
+    ? `The first ${list.stations.length} stations are listed; the service has more than this page limit reads.`
+    : `${list.stations.length} stations in Puerto Rico, of different kinds: the provider of each is shown beside its name.`;
+  return [first, ...leftOut(list)].join(' ');
+}
+
 // The way a station's report relates to its raw message, in one line the panel prints.
 export function rawStateText(assessment) {
   if (assessment.rawState === 'NO_RAW') return 'The service gave no raw report for this station, so its fields cannot be checked against one.';

@@ -93,6 +93,14 @@ describe('the stations', () => {
     expect(loadList).not.toHaveBeenCalled();
   });
 
+  it('SYNTHETIC: says when the service\'s list holds an entry that is not a station, or one it repeats, so the count of stations is never quietly short (through the reader)', async () => {
+    const features = [...nws.stations.features, { properties: { name: 'No identifier' } }, nws.stations.features[0]];
+    renderReal({ 'https://api.weather.gov/stations?state=PR&limit=500': { ...nws.stations, features } });
+    const sentence = await screen.findByText(/157 stations in Puerto Rico/);
+    expect(sentence).toHaveTextContent('1 entry of the service\'s list had no usable identifier and is not listed. 1 entry of the service\'s list repeated an identifier and is listed once.');
+    expect([...screen.getByLabelText('Station').querySelectorAll('option')]).toHaveLength(157);
+  });
+
   it('SYNTHETIC: says when there are more stations than the pages it reads', async () => {
     const stations = (await stationsResult());
     render(<WeatherPanel loadReport={() => new Promise(() => {})} loadList={async () => ({ ...stations, state: 'TRUNCATED' })} clock={clock} />);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   amountText, baseText, cToF, compassPoint, directionText, kmhToKt, layerText, mToFt, observedText, paToHpa, paToInHg, pressureText, providerText, qcText, rawStateText,
-  statusText, stationLabel, temperatureText, windSpeedText,
+  statusText, stationLabel, stationListText, temperatureText, windSpeedText,
 } from './weatherView';
 import { decodeMetar } from './metar';
 import { assess, parseObservation } from './weather';
@@ -146,5 +146,39 @@ describe('what is said of the raw report', () => {
   it('says when the report\'s own time is not the observation\'s, and when copies differ', () => {
     const d = decodeMetar('TJXX 151200Z 10010KT CLR 25/20 A3000 TJXX 151200Z 10011KT CLR 25/20 A3000');
     expect(rawStateText({ rawState: 'DECODED', report: d.report, timeAgrees: false })).toBe('Decoded from the raw report; the service\'s raw message holds the report 2 times, and the copies differ; the first is read; the report\'s own time is not the time of the observation.');
+  });
+});
+
+describe('the sentence about the list of stations', () => {
+  const stations = new Array(157).fill(null);
+  const CLEAN = '157 stations in Puerto Rico, of different kinds: the provider of each is shown beside its name.';
+
+  it('says how many stations there are, as before, when every entry of the service\'s list was a station', () => {
+    expect(stationListText({ state: 'OK', stations, rejected: 0, duplicates: 0 })).toBe(CLEAN);
+  });
+
+  it('says how many entries of the list were not listed, and why, so a count is never quietly short', () => {
+    expect(stationListText({ state: 'OK', stations, rejected: 1, duplicates: 0 })).toBe(`${CLEAN} 1 entry of the service's list had no usable identifier and is not listed.`);
+    expect(stationListText({ state: 'OK', stations, rejected: 2, duplicates: 0 })).toBe(`${CLEAN} 2 entries of the service's list had no usable identifier and are not listed.`);
+    expect(stationListText({ state: 'OK', stations, rejected: 0, duplicates: 1 })).toBe(`${CLEAN} 1 entry of the service's list repeated an identifier and is listed once.`);
+    expect(stationListText({ state: 'OK', stations, rejected: 0, duplicates: 3 })).toBe(`${CLEAN} 3 entries of the service's list repeated an identifier and are listed once.`);
+    expect(stationListText({ state: 'OK', stations, rejected: 2, duplicates: 3 })).toBe(
+      `${CLEAN} 2 entries of the service's list had no usable identifier and are not listed. 3 entries of the service's list repeated an identifier and are listed once.`,
+    );
+  });
+
+  it('says that the pages ran out before the list did, and what was not listed as well', () => {
+    const cut = 'The first 157 stations are listed; the service has more than this page limit reads.';
+    expect(stationListText({ state: 'TRUNCATED', stations, rejected: 0, duplicates: 0 })).toBe(cut);
+    expect(stationListText({ state: 'TRUNCATED', stations, rejected: 1, duplicates: 1 })).toBe(
+      `${cut} 1 entry of the service's list had no usable identifier and is not listed. 1 entry of the service's list repeated an identifier and is listed once.`,
+    );
+  });
+
+  it('says why there is no list, and that the default station is offered, and says nothing while it is being read', () => {
+    expect(stationListText({ state: 'UNAVAILABLE', reason: 'The service answered HTTP 503.', stations: null, rejected: 0, duplicates: 0 })).toBe(
+      'The list of stations could not be read (The service answered HTTP 503.); the default station is offered.',
+    );
+    expect(stationListText(null)).toBe('Reading the list of stations…');
   });
 });

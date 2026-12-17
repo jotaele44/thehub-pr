@@ -3,7 +3,7 @@ import {
   DEFAULT_STATION, NWS_BASE, WEATHER_NOTES, loadObservation, loadStations,
 } from '@/environment/weather';
 import {
-  directionText, layerText, observedText, pressureText, providerText, qcText, rawStateText, statusText, stationLabel, temperatureText, windSpeedText,
+  directionText, layerText, observedText, pressureText, providerText, qcText, rawStateText, statusText, stationLabel, stationListText, temperatureText, windSpeedText,
 } from '@/environment/weatherView';
 import { utcText } from '@/environment/seismicView';
 import { Field, Select, button } from './fields';
@@ -183,10 +183,7 @@ export default function WeatherPanel({ loadReport = loadObservation, loadList = 
         </div>
       </form>
       <div data-weather-list className="text-xs text-muted-foreground">
-        {list === null ? 'Reading the list of stations…' : null}
-        {list?.state === 'OK' ? `${list.stations.length} stations in Puerto Rico, of different kinds: the provider of each is shown beside its name.` : null}
-        {list?.state === 'TRUNCATED' ? `The first ${list.stations.length} stations are listed; the service has more than this page limit reads.` : null}
-        {list?.state === 'UNAVAILABLE' ? `The list of stations could not be read (${list.reason}); the default station is offered.` : null}
+        {stationListText(list)}
       </div>
       <div aria-live="polite" data-weather-live>
         {reading && !result ? <p className="text-sm">Reading the report…</p> : null}
