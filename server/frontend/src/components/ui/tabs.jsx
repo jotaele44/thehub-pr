@@ -38,7 +38,18 @@ export function edgeFadeMask({ start, end }) {
   return `linear-gradient(to right, ${from}, ${to})`
 }
 
-function useOverflowSides(ref) {
+// Whether layout changes should keep the focused tab in view. A tab taking
+// focus turns this on; the bar moving for any other reason (a person wheeling,
+// dragging, swiping or otherwise scrolling it) turns it off until the next focus,
+// so a person who scrolled the bar is not pulled back to the focused tab.
+// `left` is where the bar was last put on purpose, so the scroll event that
+// follows a reveal is not mistaken for a person's scroll.
+export function followFocusAfter(list, follow, tab) {
+  revealInList(list, tab)
+  follow.current = { on: true, left: list.scrollLeft }
+}
+
+function useOverflowSides(ref, follow) {
   const [sides, setSides] = React.useState({ start: false, end: false })
 
   React.useEffect(() => {
@@ -49,16 +60,31 @@ function useOverflowSides(ref) {
       setSides((prev) => (prev.start === next.start && prev.end === next.end ? prev : next))
     }
     // A tab's width can settle after it took focus (WebKit restyles the newly
-    // selected tab a frame later), so after a layout change keep the focused
-    // tab in view inside the bar. Not on scroll, so a person scrolling the bar
-    // is not pulled back to the focused tab, and never the page itself.
+    // selected tab a frame later; counts load late), so after a layout change
+    // keep the focused tab in view inside the bar, but only until the bar is
+    // scrolled some other way (see followFocusAfter), and never the page itself.
     const relayout = () => {
       measure()
+      const state = follow.current
+      if (!state.on) return
       const focused = document.activeElement
       if (focused && focused !== el && el.contains(focused)) revealInList(el, focused)
+      state.left = el.scrollLeft
     }
+    const stopFollowing = () => { follow.current.on = false }
+    const onScroll = () => {
+      measure()
+      // Two pixels of tolerance absorb a browser nudging a just-revealed tab by
+      // a rounding pixel.
+      if (Math.abs(el.scrollLeft - follow.current.left) > 2) stopFollowing()
+    }
+    // A press on the list itself, not on a tab, is a scrollbar drag.
+    const onPointerDown = (event) => { if (event.target === el) stopFollowing() }
     measure()
-    el.addEventListener("scroll", measure, { passive: true })
+    el.addEventListener("scroll", onScroll, { passive: true })
+    el.addEventListener("wheel", stopFollowing, { passive: true })
+    el.addEventListener("touchstart", stopFollowing, { passive: true })
+    el.addEventListener("pointerdown", onPointerDown)
     window.addEventListener("resize", relayout)
 
     // The list keeps its width while a tab label changes (counts load late),
@@ -77,12 +103,15 @@ function useOverflowSides(ref) {
     mutation?.observe(el, { childList: true, subtree: true, characterData: true })
 
     return () => {
-      el.removeEventListener("scroll", measure)
+      el.removeEventListener("scroll", onScroll)
+      el.removeEventListener("wheel", stopFollowing)
+      el.removeEventListener("touchstart", stopFollowing)
+      el.removeEventListener("pointerdown", onPointerDown)
       window.removeEventListener("resize", relayout)
       resize?.disconnect()
       mutation?.disconnect()
     }
-  }, [ref])
+  }, [ref, follow])
 
   return sides
 }
@@ -90,16 +119,20 @@ function useOverflowSides(ref) {
 // The tab bar never grows wider than its container: when its tabs do not fit
 // on one row it scrolls sideways instead of widening the page.
 // - Tabs start at the left edge, so when they do not fit no tab sits left of
-//   the scroll origin where it could not be reached. The list is inline-flex
-//   and shrink-wraps its tabs, so for the default list this looks the same as
-//   centring. A caller that makes the list full width (flex) and wraps it
-//   never overflows, and can pass justify-center to centre its tabs.
+//   the scroll origin where it could not be reached. A list that fits on one
+//   row shrink-wraps its tabs (inline-flex). A caller that passes flex-wrap
+//   never overflows; once its tabs wrap, the list fills its container and each
+//   row starts at the left edge (intended on ResearchHub and ResearchAssistant).
+//   A wrapping caller that wants its rows centred passes justify-center, as
+//   Spiderweb, Skywatcher, MoneySweep and AguaYLuz do.
 // - min-h-9 rather than h-9: where scrollbars are always shown, the scrollbar
 //   adds height instead of covering the tab text.
 // - An edge that hides tabs fades out (data-overflow-start/-end mark which),
 //   so the bar shows that more tabs exist.
 // - Every tab is a button. When one takes focus the bar scrolls sideways to
-//   show it clear of the fade; the page scrolls only as focus() itself does.
+//   show it clear of the fade, and keeps it in view through later layout
+//   changes until the bar is scrolled another way; the page scrolls only as
+//   focus() itself does.
 // Callers that pass flex-wrap still wrap, and then never overflow.
 const TabsList = React.forwardRef(({ className, style, onFocus, ...props }, forwardedRef) => {
   const localRef = React.useRef(null)
@@ -108,12 +141,13 @@ const TabsList = React.forwardRef(({ className, style, onFocus, ...props }, forw
     if (typeof forwardedRef === "function") forwardedRef(node)
     else if (forwardedRef) forwardedRef.current = node
   }, [forwardedRef])
-  const sides = useOverflowSides(localRef)
+  const follow = React.useRef({ on: false, left: 0 })
+  const sides = useOverflowSides(localRef, follow)
   const mask = edgeFadeMask(sides)
 
   const handleFocus = (event) => {
     onFocus?.(event)
-    if (event.target !== event.currentTarget) revealInList(event.currentTarget, event.target)
+    if (event.target !== event.currentTarget) followFocusAfter(event.currentTarget, follow, event.target)
   }
 
   return (

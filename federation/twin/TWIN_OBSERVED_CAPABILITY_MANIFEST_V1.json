@@ -1347,14 +1347,22 @@
       "implementation_status": "NEW",
       "canonical_gui_home": {
         "repo": "thehub-pr",
-        "route": "/live",
-        "status": "PLANNED"
+        "route": "/aguayluz",
+        "status": "PLANNED",
+        "view": "environment"
       },
       "producer_diagnostic_gui": "aguayluz-pr dashboard/ (diagnostic, ADR 0001)",
       "phase": 7,
-      "delivery_state": "DEFERRED",
-      "tests": [],
-      "notes": "aguayluz-pr ingests NWS alerts, NHC storms and NCEI precipitation, which are not station telemetry.",
+      "delivery_state": "IMPLEMENTED_RUN_3",
+      "tests": [
+        "server/frontend/src/environment/metar.test.js",
+        "server/frontend/src/environment/weather.test.js",
+        "server/frontend/src/environment/weatherView.test.js",
+        "server/frontend/src/components/environment/WeatherPanel.test.jsx",
+        "server/frontend/src/pages/AguaYLuz.test.jsx",
+        "server/frontend/tests/visual/gui-parity.spec.js"
+      ],
+      "notes": "aguayluz-pr ingests NWS alerts, NHC storms and NCEI precipitation, which are not station telemetry. Run 3 (Phase 7, P7-B): station telemetry read directly from the National Weather Service station API in the browser (keyless, CORS-open), the latest report of a station of Puerto Rico chosen from the service's list of 157, once when the Environment tab opens and again when the person asks. Only the single-observation address is read, because the list of observations answers an emptier version of each report. The service's parsed fields lose what the raw METAR says (113 of 139 frozen reports have no wind speed or temperature field), so each quantity is set beside the raw report decoded in the browser and given a status: AGREE, DISAGREE (both shown), FIELD_ONLY, RAW_ONLY (decoded, and said to be) or NOT_REPORTED, never zero. A station with no report is NO_REPORT and a failed read shows no value. Held to 164 real reports and to values read off real raw reports by hand.",
       "search_terms_without_equivalent": [
         "radiation",
         "radnet",
@@ -1384,14 +1392,22 @@
       "implementation_status": "NEW",
       "canonical_gui_home": {
         "repo": "thehub-pr",
-        "route": "/live",
-        "status": "PLANNED"
+        "route": "/aguayluz",
+        "status": "PLANNED",
+        "view": "environment"
       },
       "producer_diagnostic_gui": "aguayluz-pr dashboard/ (diagnostic, ADR 0001)",
       "phase": 7,
-      "delivery_state": "DEFERRED",
-      "tests": [],
-      "notes": null,
+      "delivery_state": "IMPLEMENTED_RUN_3",
+      "tests": [
+        "server/frontend/src/environment/metar.test.js",
+        "server/frontend/src/environment/weather.test.js",
+        "server/frontend/src/environment/weatherView.test.js",
+        "server/frontend/src/components/environment/WeatherPanel.test.jsx",
+        "server/frontend/src/pages/AguaYLuz.test.jsx",
+        "server/frontend/tests/visual/gui-parity.spec.js"
+      ],
+      "notes": "Run 3 (Phase 7, P7-B): The temperature in degrees Celsius with degrees Fahrenheit beside it, from the service's field with its quality flag, or decoded from the raw report (the remarks' T group to a tenth of a degree, else the body's whole degrees) and said to be. The conversion is held to the freezing and boiling points and to minus 40. The dew point is read the same way; an implausible one (Ponce reports minus 35 beside 26) is shown as reported.",
       "search_terms_without_equivalent": [
         "radiation",
         "radnet",
@@ -1421,14 +1437,22 @@
       "implementation_status": "NEW",
       "canonical_gui_home": {
         "repo": "thehub-pr",
-        "route": "/live",
-        "status": "PLANNED"
+        "route": "/aguayluz",
+        "status": "PLANNED",
+        "view": "environment"
       },
       "producer_diagnostic_gui": "aguayluz-pr dashboard/ (diagnostic, ADR 0001)",
       "phase": 7,
-      "delivery_state": "DEFERRED",
-      "tests": [],
-      "notes": null,
+      "delivery_state": "IMPLEMENTED_RUN_3",
+      "tests": [
+        "server/frontend/src/environment/metar.test.js",
+        "server/frontend/src/environment/weather.test.js",
+        "server/frontend/src/environment/weatherView.test.js",
+        "server/frontend/src/components/environment/WeatherPanel.test.jsx",
+        "server/frontend/src/pages/AguaYLuz.test.jsx",
+        "server/frontend/tests/visual/gui-parity.spec.js"
+      ],
+      "notes": "Run 3 (Phase 7, P7-B): Pressure in hectopascals with inches of mercury beside it, as two readings that are not the same thing: the service's barometricPressure field, which for airport reports equals the altimeter setting (A3003 is 101690 Pa) and not the pressure at the station, and the sea-level pressure (the report's SLP group). Each is checked against the raw report within the service's own rounding (10 Pa and 6 Pa). The conversion is held to a standard atmosphere (101325 Pa, 1013.25 hPa, 29.9213 inHg).",
       "search_terms_without_equivalent": [
         "radiation",
         "radnet",
@@ -1458,14 +1482,22 @@
       "implementation_status": "NEW",
       "canonical_gui_home": {
         "repo": "thehub-pr",
-        "route": "/live",
-        "status": "PLANNED"
+        "route": "/aguayluz",
+        "status": "PLANNED",
+        "view": "environment"
       },
       "producer_diagnostic_gui": "aguayluz-pr dashboard/ (diagnostic, ADR 0001)",
       "phase": 7,
-      "delivery_state": "DEFERRED",
-      "tests": [],
-      "notes": null,
+      "delivery_state": "IMPLEMENTED_RUN_3",
+      "tests": [
+        "server/frontend/src/environment/metar.test.js",
+        "server/frontend/src/environment/weather.test.js",
+        "server/frontend/src/environment/weatherView.test.js",
+        "server/frontend/src/components/environment/WeatherPanel.test.jsx",
+        "server/frontend/src/pages/AguaYLuz.test.jsx",
+        "server/frontend/tests/visual/gui-parity.spec.js"
+      ],
+      "notes": "Run 3 (Phase 7, P7-B): Cloud cover as LAYERS (an amount in eighths of the sky and a base in metres and feet), never a percentage, which would be a convention. The service's cloud list is empty in 65 of 119 frozen reports whose raw message has cloud groups, so the layers are decoded from the raw report where the field is empty and said to be; where both exist they agree on all 59 frozen reports (base to within 5 m). A station with no cloud information shows not reported, not clear sky; CLR is shown as an automated station's none seen.",
       "search_terms_without_equivalent": [
         "radiation",
         "radnet",
@@ -1495,14 +1527,22 @@
       "implementation_status": "NEW",
       "canonical_gui_home": {
         "repo": "thehub-pr",
-        "route": "/live",
-        "status": "PLANNED"
+        "route": "/aguayluz",
+        "status": "PLANNED",
+        "view": "environment"
       },
       "producer_diagnostic_gui": "aguayluz-pr dashboard/ (diagnostic, ADR 0001)",
       "phase": 7,
-      "delivery_state": "DEFERRED",
-      "tests": [],
-      "notes": null,
+      "delivery_state": "IMPLEMENTED_RUN_3",
+      "tests": [
+        "server/frontend/src/environment/metar.test.js",
+        "server/frontend/src/environment/weather.test.js",
+        "server/frontend/src/environment/weatherView.test.js",
+        "server/frontend/src/components/environment/WeatherPanel.test.jsx",
+        "server/frontend/src/pages/AguaYLuz.test.jsx",
+        "server/frontend/tests/visual/gui-parity.spec.js"
+      ],
+      "notes": "Run 3 (Phase 7, P7-B): Wind direction (degrees and compass point), speed in km/h with knots beside it, and gust. The service's gust is empty in 36 of 65 frozen reports whose raw message states one, so a gust is decoded from the report where the field is empty and said to be; a gust the report does not state is not reported, not 0. Variable wind has no direction to compare and calm wind is a speed of 0. The service's own conversion (knots through metres per second to one decimal) agrees with knots times 1.852 to within 0.196 km/h over 29 gusts and 26 speeds.",
       "search_terms_without_equivalent": [
         "radiation",
         "radnet",
@@ -8686,9 +8726,9 @@
     "by_delivery_state": {
       "ALREADY_PRESENT": 14,
       "BLOCKED": 4,
-      "DEFERRED": 60,
+      "DEFERRED": 55,
       "IMPLEMENTED_RUN_2": 96,
-      "IMPLEMENTED_RUN_3": 6,
+      "IMPLEMENTED_RUN_3": 11,
       "IMPLEMENTED_THIS_RUN": 16,
       "NOT_APPLICABLE": 5,
       "PARTIAL_RUN_2": 17,

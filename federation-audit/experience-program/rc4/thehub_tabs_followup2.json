@@ -1,0 +1,485 @@
+{
+ "schema": "federation.experience-program.thehub-tabs-followup/1",
+ "observed_at": "2026-12-17",
+ "purpose": "Author's check of the two changes required by the 2026-12-15 re-review of item 6 (qa/independent_review_20261215_item6b.json). It is the author's own check, not a review.",
+ "commits": {
+  "claim_class": "FACT",
+  "before": "thehub-pr main db2c1d5 (tabs.jsx unchanged since 41300b3)",
+  "after": "the pull request that adds this file (branch claude/item6-tabs-pullback-179747562028675)"
+ },
+ "browsers": {
+  "claim_class": "FACT",
+  "versions": {
+   "chromium": "157.0.8103.78",
+   "webkit": "26.6",
+   "firefox": "155.0"
+  },
+  "playwright": "the session's pre-installed Playwright (Chromium 1243, Firefox 1543, WebKit 2359 builds)"
+ },
+ "changes": {
+  "claim_class": "FACT",
+  "items": [
+   "required 1: tabs.jsx keeps the focused tab in view on layout changes (resize, ResizeObserver, MutationObserver) only until the bar is scrolled some other way. A focus turns following on (followFocusAfter); a wheel, touchstart or pointerdown on the list itself, or any scroll event that moves the bar more than 2 px from where a reveal left it, turns it off until the next focus.",
+   "required 1 (tests): tabs.test.jsx adds five tests: no pull-back on resize and on another tab's label change after a scroll event; no pull-back after a wheel, touchstart or scrollbar press with no scroll event; the focused tab is still followed on resize when nothing else moved the bar; following resumes on the next focus. The first three fail on main's tabs.jsx (3 failed, 13 passed) and pass with the change (16 of 16).",
+   "required 2: the owner decided on 2026-12-16 that the wrapping bars on ResearchHub (ResearchHub.jsx:164) and ResearchAssistant (ResearchAssistant.jsx:168) stay left-aligned. They are unchanged; the tabs.jsx comment no longer says left alignment looks the same as centring, and says a wrapping list fills its container with each row starting at the left, and that callers wanting centred rows pass justify-center."
+  ]
+ },
+ "owner_decision": {
+  "claim_class": "FACT",
+  "date": "2026-12-16",
+  "decision": "Keep left alignment for the wrapping tab bars on ResearchHub and ResearchAssistant (answer 'Keep left' to the session's question).",
+  "measured_rows": {
+   "claim_class": "COMPUTED",
+   "method": "/research at 320 and 768 px, after build: left and right gap of each tab row inside the list, px",
+   "result": [
+    {
+     "engine": "chromium",
+     "width": 320,
+     "rows": [
+      {
+       "left_gap": 4,
+       "right_gap": 111
+      },
+      {
+       "left_gap": 4,
+       "right_gap": 162
+      },
+      {
+       "left_gap": 4,
+       "right_gap": 51
+      },
+      {
+       "left_gap": 4,
+       "right_gap": 198
+      }
+     ]
+    },
+    {
+     "engine": "chromium",
+     "width": 768,
+     "rows": [
+      {
+       "left_gap": 4,
+       "right_gap": 121
+      },
+      {
+       "left_gap": 4,
+       "right_gap": 97
+      }
+     ]
+    },
+    {
+     "engine": "webkit",
+     "width": 320,
+     "rows": [
+      {
+       "left_gap": 4,
+       "right_gap": 101
+      },
+      {
+       "left_gap": 4,
+       "right_gap": 152
+      },
+      {
+       "left_gap": 4,
+       "right_gap": 41
+      },
+      {
+       "left_gap": 4,
+       "right_gap": 188
+      }
+     ]
+    },
+    {
+     "engine": "webkit",
+     "width": 768,
+     "rows": [
+      {
+       "left_gap": 4,
+       "right_gap": 55
+      },
+      {
+       "left_gap": 4,
+       "right_gap": 497
+      }
+     ]
+    },
+    {
+     "engine": "firefox",
+     "width": 320,
+     "rows": [
+      {
+       "left_gap": 4,
+       "right_gap": 111
+      },
+      {
+       "left_gap": 4,
+       "right_gap": 162
+      },
+      {
+       "left_gap": 4,
+       "right_gap": 51
+      },
+      {
+       "left_gap": 4,
+       "right_gap": 198
+      }
+     ]
+    },
+    {
+     "engine": "firefox",
+     "width": 768,
+     "rows": [
+      {
+       "left_gap": 4,
+       "right_gap": 121
+      },
+      {
+       "left_gap": 4,
+       "right_gap": 97
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "pull_back": {
+  "claim_class": "COMPUTED",
+  "method": "/crossover at 375x700, before and after builds served by scripts/runtime/serve_snapshot.py: click the first tab, scroll the bar to its end (mouse wheel; and separately by setting scrollLeft with no gesture event, as a scrollbar drag does), then resize the viewport height to 640 px, or append ' (3)' to the last tab's label, or do nothing (control); read scrollLeft after 500 ms.",
+  "wheel": [
+   {
+    "engine": "chromium",
+    "version": "157.0.8103.78",
+    "build": "before",
+    "op": "resize",
+    "scrolled_by": "wheel",
+    "scrollLeft_before": 338,
+    "scrollLeft_after": 0
+   },
+   {
+    "engine": "chromium",
+    "version": "157.0.8103.78",
+    "build": "before",
+    "op": "label_other_tab",
+    "scrolled_by": "wheel",
+    "scrollLeft_before": 338,
+    "scrollLeft_after": 0
+   },
+   {
+    "engine": "chromium",
+    "version": "157.0.8103.78",
+    "build": "before",
+    "op": "none",
+    "scrolled_by": "wheel",
+    "scrollLeft_before": 338,
+    "scrollLeft_after": 338
+   },
+   {
+    "engine": "chromium",
+    "version": "157.0.8103.78",
+    "build": "after",
+    "op": "resize",
+    "scrolled_by": "wheel",
+    "scrollLeft_before": 338,
+    "scrollLeft_after": 338
+   },
+   {
+    "engine": "chromium",
+    "version": "157.0.8103.78",
+    "build": "after",
+    "op": "label_other_tab",
+    "scrolled_by": "wheel",
+    "scrollLeft_before": 338,
+    "scrollLeft_after": 338
+   },
+   {
+    "engine": "chromium",
+    "version": "157.0.8103.78",
+    "build": "after",
+    "op": "none",
+    "scrolled_by": "wheel",
+    "scrollLeft_before": 338,
+    "scrollLeft_after": 338
+   },
+   {
+    "engine": "webkit",
+    "version": "26.6",
+    "build": "before",
+    "op": "resize",
+    "scrolled_by": "wheel",
+    "scrollLeft_before": 348,
+    "scrollLeft_after": 0
+   },
+   {
+    "engine": "webkit",
+    "version": "26.6",
+    "build": "before",
+    "op": "label_other_tab",
+    "scrolled_by": "wheel",
+    "scrollLeft_before": 348,
+    "scrollLeft_after": 0
+   },
+   {
+    "engine": "webkit",
+    "version": "26.6",
+    "build": "before",
+    "op": "none",
+    "scrolled_by": "wheel",
+    "scrollLeft_before": 348,
+    "scrollLeft_after": 348
+   },
+   {
+    "engine": "webkit",
+    "version": "26.6",
+    "build": "after",
+    "op": "resize",
+    "scrolled_by": "wheel",
+    "scrollLeft_before": 348,
+    "scrollLeft_after": 348
+   },
+   {
+    "engine": "webkit",
+    "version": "26.6",
+    "build": "after",
+    "op": "label_other_tab",
+    "scrolled_by": "wheel",
+    "scrollLeft_before": 348,
+    "scrollLeft_after": 348
+   },
+   {
+    "engine": "webkit",
+    "version": "26.6",
+    "build": "after",
+    "op": "none",
+    "scrolled_by": "wheel",
+    "scrollLeft_before": 348,
+    "scrollLeft_after": 348
+   },
+   {
+    "engine": "firefox",
+    "version": "155.0",
+    "build": "before",
+    "op": "resize",
+    "scrolled_by": "wheel",
+    "scrollLeft_before": 275,
+    "scrollLeft_after": 0
+   },
+   {
+    "engine": "firefox",
+    "version": "155.0",
+    "build": "before",
+    "op": "label_other_tab",
+    "scrolled_by": "wheel",
+    "scrollLeft_before": 275,
+    "scrollLeft_after": 0
+   },
+   {
+    "engine": "firefox",
+    "version": "155.0",
+    "build": "before",
+    "op": "none",
+    "scrolled_by": "wheel",
+    "scrollLeft_before": 275,
+    "scrollLeft_after": 275
+   },
+   {
+    "engine": "firefox",
+    "version": "155.0",
+    "build": "after",
+    "op": "resize",
+    "scrolled_by": "wheel",
+    "scrollLeft_before": 275,
+    "scrollLeft_after": 275
+   },
+   {
+    "engine": "firefox",
+    "version": "155.0",
+    "build": "after",
+    "op": "label_other_tab",
+    "scrolled_by": "wheel",
+    "scrollLeft_before": 275,
+    "scrollLeft_after": 275
+   },
+   {
+    "engine": "firefox",
+    "version": "155.0",
+    "build": "after",
+    "op": "none",
+    "scrolled_by": "wheel",
+    "scrollLeft_before": 275,
+    "scrollLeft_after": 275
+   }
+  ],
+  "scrollLeft_without_gesture": [
+   {
+    "engine": "chromium",
+    "version": "157.0.8103.78",
+    "build": "before",
+    "op": "resize",
+    "scrolled_by": "scrollLeft (no gesture event)",
+    "scrollLeft_before": 338,
+    "scrollLeft_after": 0
+   },
+   {
+    "engine": "chromium",
+    "version": "157.0.8103.78",
+    "build": "before",
+    "op": "label_other_tab",
+    "scrolled_by": "scrollLeft (no gesture event)",
+    "scrollLeft_before": 338,
+    "scrollLeft_after": 0
+   },
+   {
+    "engine": "chromium",
+    "version": "157.0.8103.78",
+    "build": "after",
+    "op": "resize",
+    "scrolled_by": "scrollLeft (no gesture event)",
+    "scrollLeft_before": 338,
+    "scrollLeft_after": 338
+   },
+   {
+    "engine": "chromium",
+    "version": "157.0.8103.78",
+    "build": "after",
+    "op": "label_other_tab",
+    "scrolled_by": "scrollLeft (no gesture event)",
+    "scrollLeft_before": 338,
+    "scrollLeft_after": 338
+   },
+   {
+    "engine": "webkit",
+    "version": "26.6",
+    "build": "before",
+    "op": "resize",
+    "scrolled_by": "scrollLeft (no gesture event)",
+    "scrollLeft_before": 348,
+    "scrollLeft_after": 0
+   },
+   {
+    "engine": "webkit",
+    "version": "26.6",
+    "build": "before",
+    "op": "label_other_tab",
+    "scrolled_by": "scrollLeft (no gesture event)",
+    "scrollLeft_before": 348,
+    "scrollLeft_after": 0
+   },
+   {
+    "engine": "webkit",
+    "version": "26.6",
+    "build": "after",
+    "op": "resize",
+    "scrolled_by": "scrollLeft (no gesture event)",
+    "scrollLeft_before": 348,
+    "scrollLeft_after": 348
+   },
+   {
+    "engine": "webkit",
+    "version": "26.6",
+    "build": "after",
+    "op": "label_other_tab",
+    "scrolled_by": "scrollLeft (no gesture event)",
+    "scrollLeft_before": 348,
+    "scrollLeft_after": 348
+   },
+   {
+    "engine": "firefox",
+    "version": "155.0",
+    "build": "before",
+    "op": "resize",
+    "scrolled_by": "scrollLeft (no gesture event)",
+    "scrollLeft_before": 338,
+    "scrollLeft_after": 0
+   },
+   {
+    "engine": "firefox",
+    "version": "155.0",
+    "build": "before",
+    "op": "label_other_tab",
+    "scrolled_by": "scrollLeft (no gesture event)",
+    "scrollLeft_before": 338,
+    "scrollLeft_after": 0
+   },
+   {
+    "engine": "firefox",
+    "version": "155.0",
+    "build": "after",
+    "op": "resize",
+    "scrolled_by": "scrollLeft (no gesture event)",
+    "scrollLeft_before": 338,
+    "scrollLeft_after": 338
+   },
+   {
+    "engine": "firefox",
+    "version": "155.0",
+    "build": "after",
+    "op": "label_other_tab",
+    "scrolled_by": "scrollLeft (no gesture event)",
+    "scrollLeft_before": 338,
+    "scrollLeft_after": 338
+   }
+  ],
+  "result": "Before: resize and another tab's label change pull the bar back to 0 in all three engines (Chromium 338->0, WebKit 348->0, Firefox 275->0 after a wheel; 338->0 in Firefox after a direct scroll); the control keeps its position. After: every case keeps its position."
+ },
+ "follow_focused_tab": {
+  "claim_class": "COMPUTED",
+  "method": "/crossover at 375 px with nobody scrolling the bar: click the last tab, lengthen its label, resize the viewport height; check the focused tab is inside the list.",
+  "result": [
+   {
+    "engine": "chromium",
+    "version": "157.0.8103.78",
+    "build": "before",
+    "inside": true,
+    "right_gap": 3.72,
+    "focused": "All Crossovers ( (12345)0)"
+   },
+   {
+    "engine": "chromium",
+    "version": "157.0.8103.78",
+    "build": "after",
+    "inside": true,
+    "right_gap": 3.72,
+    "focused": "All Crossovers ( (12345)0)"
+   },
+   {
+    "engine": "webkit",
+    "version": "26.6",
+    "build": "before",
+    "inside": true,
+    "right_gap": 3.77,
+    "focused": "All Crossovers ( (12345)0)"
+   },
+   {
+    "engine": "webkit",
+    "version": "26.6",
+    "build": "after",
+    "inside": true,
+    "right_gap": 3.77,
+    "focused": "All Crossovers ( (12345)0)"
+   },
+   {
+    "engine": "firefox",
+    "version": "155.0",
+    "build": "before",
+    "inside": true,
+    "right_gap": 3.82,
+    "focused": "All Crossovers ( (12345)0)"
+   },
+   {
+    "engine": "firefox",
+    "version": "155.0",
+    "build": "after",
+    "inside": true,
+    "right_gap": 3.82,
+    "focused": "All Crossovers ( (12345)0)"
+   }
+  ]
+ },
+ "not_checked": [
+  "real phones (address-bar resize)",
+  "keyboard scrolling of the list itself (the list is not a tab stop)",
+  "the reviewer's 23.x px rounding nit (revealInList), unchanged",
+  "screen-reader output"
+ ]
+}
