@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { maplibregl } from '@/gis/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { circlePolygon, featureCollection } from '@/gis/propertyMap';
+import { exposeMap } from '@/gis/testHandle';
 import { useT } from '@/i18n/useT';
 
 // MapLibre surface for the Property Map. It only draws what it is given: Hub
@@ -130,7 +131,9 @@ export default function PropertyMapCanvas({
     map.on('mouseenter', FEATURES, () => { map.getCanvas().style.cursor = 'pointer'; });
     map.on('mouseleave', FEATURES, () => { map.getCanvas().style.cursor = ''; });
     mapRef.current = map;
+    const unexpose = exposeMap(testId, map, { source: FEATURES, layer: FEATURES });
     return () => {
+      unexpose();
       map.remove();
       mapRef.current = null;
     };

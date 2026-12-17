@@ -271,3 +271,10 @@ dist-desktop/
 build/
 desktop/.running
 dist-smoke/
+
+# GUI runtime receipt: the fresh run's receipt that gui-runtime-receipt.yml
+# writes (RUNTIME_RECEIPT_OUT) to compare with the committed
+# .federation/runtime-receipt.json. Only that file: artifacts/ also holds
+# tracked completion ledgers. Playwright's own output is ignored in
+# server/frontend/.gitignore.
+/artifacts/runtime-receipt.json

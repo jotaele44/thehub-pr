@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { FederationScrollRegion } from "@pr-federation/react";
 import { useT } from "@/i18n/useT";
 import { formatCurrency } from "@/lib/format";
+import { appParams } from "@/lib/app-params";
 
 function State({ value }) {
   return <span className="rounded border px-2 py-0.5 text-xs font-medium">{value || "UNKNOWN"}</span>;
@@ -10,8 +11,8 @@ function State({ value }) {
 const PLANES = {
   debt: {
     labelKey: "feed.lb.debt.label",
-    statusUrl: "/api/moneysweep/leaderboards/status",
-    topUrl: "/api/moneysweep/leaderboards/top?category=debt_issuance&limit=25",
+    statusPath: "/moneysweep/leaderboards/status",
+    topPath: "/moneysweep/leaderboards/top?category=debt_issuance&limit=25",
     titleKey: "feed.lb.debt.title",
     measure: "DEBT_ISSUED_PAR",
     amountKey: "feed.lb.debt.amount",
@@ -19,14 +20,19 @@ const PLANES = {
   },
   asg: {
     labelKey: "feed.lb.asg.label",
-    statusUrl: "/api/moneysweep/asg-leaderboards/status",
-    topUrl: "/api/moneysweep/asg-leaderboards/top?limit=25",
+    statusPath: "/moneysweep/asg-leaderboards/status",
+    topPath: "/moneysweep/asg-leaderboards/top?limit=25",
     titleKey: "feed.lb.asg.title",
     measure: "ASG_EMERGENCY_PURCHASE_COST",
     amountKey: "feed.lb.asg.amount",
     boundaryKey: "feed.lb.asg.boundary",
   },
 };
+
+// The same API base every other request uses (VITE_HUB_API_BASE_URL or
+// VITE_FEDERATION_API_BASE_URL, else /api), so the leaderboards reach the
+// backend when it is served from a different origin than the app.
+const apiUrl = (path) => `${(appParams.apiBaseUrl || "/api").replace(/\/+$/, "")}${path}`;
 
 export default function MoneySweepLeaderboardsTab() {
   const { t, locale } = useT();
@@ -38,13 +44,13 @@ export default function MoneySweepLeaderboardsTab() {
   useEffect(() => {
     let alive = true;
     for (const [key, spec] of Object.entries(PLANES)) {
-      fetch(spec.statusUrl)
+      fetch(apiUrl(spec.statusPath))
         .then((response) => response.json())
         .then((body) => {
           if (!alive) return;
           setStates((prev) => ({ ...prev, [key]: body }));
           if (body.state !== "PASS") return null;
-          return fetch(spec.topUrl)
+          return fetch(apiUrl(spec.topPath))
             .then(async (response) => {
               const payload = await response.json();
               if (!response.ok) throw new Error(payload?.detail?.reason || `HTTP ${response.status}`);
