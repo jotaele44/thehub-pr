@@ -121,6 +121,12 @@ with two plain GETs when the tab opens: the stations of Puerto Rico (`/stations?
 (`/stations/{id}/observations/latest`, San Juan airport, TJSJ, by default). The addresses carry the state code and a station identifier and nothing
 else, and the panel says so above the form. A station is read again only when the person presses the button.
 
+The sentence under the station choice says how many stations the list holds and, when there are any, how many entries of the service's list were left out: entries with no usable
+identifier (not listed) and entries that repeat an identifier (listed once). A count of stations is therefore never quietly short. When the pages the panel reads run out before the
+list does, the sentence says that instead ("The first N stations are listed; the service has more than this page limit reads"), with the same numbers. This was added after the
+automated review of the earthquake panel, whose two findings (a request that is not the one that was validated, and a figure drawn from a partial list) were put to this panel too:
+the first holds already, because the trimmed identifier is the one that is tested, sent and shown; the second did not hold for the station count.
+
 ### What the service does (probed on 2026-12-15; frozen in the fixture)
 
 The service cannot be taken at face value. Each of these was found by reading its answers before any code was written, and each changed the reader.
@@ -176,6 +182,9 @@ metres per second to one decimal; the worst measured is 0.196 km/h; a knot is 1.
   a station (refused before anything is asked).
 
 Mutation checks: the decoder's 40 mutants (each conversion constant, each group's pattern and sign, the T group and SLP rules, the repeated and glued report, the refusals), the reader's 49 (page size and cap, the paging rule and the host check, the identifier rule, each tolerance, the unit and quantity tables, every status, the time check, the 404 and failure states), the view's 40 and the panel's 34 are all caught. Survivors were turned into tests: the tolerances written as numbers and tested at their edges (a test relative to the constant cannot notice the constant move), the rounding of a direction and of a cloud base, a visibility in metres that is not a wind, and a late answer from a cancelled list read. One mutant, cancelling an earlier list read inside the read, was removed as dead code: the list is read once and the cleanup already cancels it.
+
+The station-list sentence (the entries left out) was written test first, the five new tests failing on the earlier code, and mutation-checked on its own: 19 mutants (each state's
+sentence, the singular and plural of the entries and of their verbs, the order and joining of the sentences, the counts, and the panel's use of it) are all caught, with no survivor.
 
 ### Not built, in the weather panel
 
