@@ -41,9 +41,12 @@ describe('the registry before anything is checked', () => {
     const { loadReport } = await setup({ closed: true });
     expect(toggle()).toHaveTextContent('Station registry (157 listed)');
     expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+    expect(document.getElementById(toggle().getAttribute('aria-controls')).hidden).toBe(true);
     expect(rows()).toHaveLength(0);
     expect(document.querySelector('[data-registry-about]')).toBeNull();
     expect(loadReport).not.toHaveBeenCalled();
+    await openRegistry();
+    expect(document.getElementById(toggle().getAttribute('aria-controls')).hidden).toBe(false);
   });
 
   it('opens and closes with its button, which says which it is and what it controls, and keeps what was checked when it is closed and opened again', async () => {
@@ -240,6 +243,8 @@ describe('a check of one station', () => {
     await setup({ loadReport });
     await press('TJSJ');
     expect(row('TJSJ').querySelector('[data-registry-availability]')).toHaveTextContent('reading…');
+    expect(check('TJSJ')).toHaveTextContent('Reading the latest report…');
+    expect(check('TJSJ').querySelector('[data-registry-flag]')).toBeNull();
     expect(screen.getByRole('button', { name: 'Check TJSJ' })).toBeEnabled();
     await act(async () => { d.resolve(await realLoadReport()('TJSJ')); });
     expect(row('TJSJ').querySelector('[data-registry-availability]')).toHaveTextContent('report found');
@@ -268,11 +273,12 @@ describe('a check of one station', () => {
     expect(signals[0].aborted).toBe(true);
     expect(signals[1].aborted).toBe(false);
     const real = await realLoadReport()('TJSJ');
-    const older = { ...real, stationId: 'FIRST' };
+    const older = { state: 'NO_REPORT', observation: null, assessment: null }; // looks different on the page if it is ever shown
     await act(async () => { second.resolve(real); });
     await act(async () => { first.resolve(older); });
     expect(check('TJSJ')).toHaveTextContent('Observed');
-    expect(check('TJSJ').textContent).not.toContain('FIRST');
+    expect(check('TJSJ').textContent).not.toContain('there is no report to check');
+    expect(row('TJSJ').querySelector('[data-registry-availability]')).toHaveTextContent('report found');
     expect(document.querySelectorAll('[data-registry-check="TJSJ"]')).toHaveLength(1);
   });
 

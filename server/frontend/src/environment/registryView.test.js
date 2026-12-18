@@ -79,6 +79,8 @@ describe('what a check says of the read', () => {
     expect(availabilityText(qualityOf(noReason), noReason)).toBe('The read failed (no reason given): nothing is shown as a value.');
     const refused = { state: 'REFUSED', message: 'Choose a station.' };
     expect(availabilityText(qualityOf(refused), refused)).toBe('Choose a station.');
+    const refusedNoWords = { state: 'REFUSED' };
+    expect(availabilityText(qualityOf(refusedNoWords), refusedNoWords)).toBe('The station was refused: nothing was asked.');
   });
 });
 
@@ -90,6 +92,20 @@ describe('what each flag says', () => {
     expect(f.state).toBe('given by the service');
     expect(f.text).toBe('S: screened, passed levels 1 and 2 for Wind speed; V: verified, passed levels 1, 2 and 3 for Temperature, Dew point; no code for Sea-level pressure.');
     expect(f.method).toMatch(/Meteorological Assimilation Data Ingest System/);
+  });
+
+  it('does not write a tail about values with no code when every value had one', () => {
+    const f = textOf(read(props({ temperature: F(25, 'V') }), T0), 'SOURCE_QC');
+    expect(f.text).toBe('V: verified, passed levels 1, 2 and 3 for Temperature.');
+    expect(f.text).not.toMatch(/no code/);
+  });
+
+  it('says a pair was partly decoded from the raw report when only one of its two values was', () => {
+    const raw = 'TJXX 151200Z 10010KT 10SM FEW020 28/M35 A3000 RMK AO2';
+    const r = read(props({ temperature: F(28) }, raw), T0);
+    const flag = qualityOf(r).flags.find((x) => x.key === 'DEW_POINT_DEPRESSION');
+    expect(flag.values).toEqual({ temperature: { value: 28, source: 'FIELD' }, dewpoint: { value: -35, source: 'RAW' } });
+    expect(flagText(flag).text).toMatch(/Decoded from the raw report\.$/);
   });
 
   it('lists what neither source gives, and says when there is nothing to list', () => {

@@ -69,6 +69,13 @@ describe('the filters', () => {
     expect(ids(filterStations(LIST, { text: 'san', provider: 'HADS' }))).toEqual([]);
   });
 
+  it('reads a provider that is missing altogether (not null) as none, in the filter and in the counts', () => {
+    const odd = [{ id: 'U1', name: 'Odd', latitude: null, longitude: null, elevationM: null, timeZone: null }, S('K1', 'Known', 'HADS')];
+    expect(filterStations(odd, { provider: NO_PROVIDER }).map((s) => s.id)).toEqual(['U1']);
+    expect(providerOptions(odd).map((o) => o.value)).toEqual(['', 'HADS', NO_PROVIDER]);
+    expect(providerOptions(odd).find((o) => o.value === NO_PROVIDER).count).toBe(1);
+  });
+
   it('has nothing to filter when there is no list', () => {
     expect(filterStations(null, { text: 'x' })).toEqual([]);
     expect(filterStations(undefined)).toEqual([]);
