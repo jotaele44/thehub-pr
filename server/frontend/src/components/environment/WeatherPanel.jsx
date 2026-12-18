@@ -7,6 +7,7 @@ import {
 } from '@/environment/weatherView';
 import { utcText } from '@/environment/seismicView';
 import { Field, Select, button } from './fields';
+import StationRegistry from './StationRegistry';
 
 // P7-B (TWIN-034, 035, 036, 037, 038): the latest report of a weather station, read once from the National Weather Service when the tab opens and again only when the
 // person asks (never polled). A value the service leaves empty is "not reported", never 0; one it leaves empty but the raw report states is decoded from the report and
@@ -185,6 +186,8 @@ export default function WeatherPanel({ loadReport = loadObservation, loadList = 
       <div data-weather-list className="text-xs text-muted-foreground">
         {stationListText(list)}
       </div>
+      {/* the registry is a view of the list read above (it asks for nothing), and its checks are its own: they do not touch the report shown below */}
+      <StationRegistry list={list} loadReport={loadReport} clock={clock} />
       <div aria-live="polite" data-weather-live>
         {reading && !result ? <p className="text-sm">Reading the report…</p> : null}
         {result ? <Report result={result} station={station} /> : null}
