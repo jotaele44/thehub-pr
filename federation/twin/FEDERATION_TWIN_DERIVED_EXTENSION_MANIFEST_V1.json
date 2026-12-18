@@ -638,9 +638,9 @@
       "existing_equivalent": "aguayluz-pr utility_assets station rows; config/monitoring_capabilities.json",
       "implementation_status": "EXTEND",
       "phase": 7,
-      "delivery_state": "DEFERRED",
+      "delivery_state": "PARTIAL_RUN_3",
       "aliases": [],
-      "notes": null
+      "notes": "Run 3 (Phase 7, P7-C): a registry of the stations the National Weather Service lists for Puerto Rico (157), inside the weather panel of the AguaYLuz page (/aguayluz?tab=environment). It is a closed disclosure that renders nothing until opened and asks for nothing: the list is the one the weather panel has already read. Each station is shown as the service lists it (identifier, name, the service's provider label, position, elevation as the list gives it, time zone), with two filters applied in the browser that send nothing (plain text on the identifier or name, and the exact provider label with how many stations hold it); a list the pages did not finish says it is the first of what the service has, and each count then says of those retrieved. Availability is not in the list: it is read on request, one request per press of a station's Check button, and shown as report found, no report (the service's own Not Found), read failed or refused. Not delivered, so the row is PARTIAL_RUN_3: no source this page reads gives a station's instrument or operator (the instrument column says not covered by any source read, and the provider label is the service's label for a data network, not read as the operator), and the USGS stream gauges arrive with the hydrological part of this phase (P7-F) by the person's choice of scope for this part. Held to the raw frozen list (the provider counts, the three names that contain the word airport, the coordinates), mutation-checked (99 of 108 caught the first time; the nine survivors became seven tests, one removed redundant guard and one equivalent mutant; 17 of 17 re-run caught) and exercised in a real browser on a desktop and a tablet viewport. Tests: stations.test.js, registryView.test.js, StationRegistry.test.jsx, WeatherPanel.test.jsx, and the registry E2E test in gui-parity.spec.js."
     },
     {
       "capability_id": "FDX-043",
@@ -668,9 +668,9 @@
       "existing_equivalent": "aguayluz-pr server/backend/monitoring_quality.py series_quality()",
       "implementation_status": "EXTEND",
       "phase": 7,
-      "delivery_state": "DEFERRED",
+      "delivery_state": "PARTIAL_RUN_3",
       "aliases": [],
-      "notes": null
+      "notes": "Run 3 (Phase 7, P7-C): the quality flags of one station's latest weather report, shown by the registry's on-demand check. Six flags, each with its state, the values its rule used as the report gave them and a how-this-is-decided text: the service's own quality codes as given (never judged); the quantities neither the service nor the raw report give (listed, not judged); the age of the report (more than 3 hours older than the read, this page's own limit); a dew point more than 1 degree Celsius above the temperature; a dew point more than 25 degrees Celsius below the temperature; and calibration, which is always not covered by any source read. Every flag is a screening rule of this page and not a finding about an instrument, one that is not raised is not a verification, and a flag that cannot be checked (a value missing, the service and the raw report disagreeing, an age that is not known) is never read as clear. Over the 164 frozen reports the depression rule flags 25, all at Ponce (TJPS, a dew point of minus 31 to minus 36 degrees beside 25 to 32), clears 121 and cannot check 18; every other pair is within 9.7 degrees, so any limit between 10 and 55 flags the same reports, and the 25 is a convention placed in that gap. Not delivered, so the row is PARTIAL_RUN_3: calibration is not covered by any source read, and the provisional-data flag of the USGS gauges arrives with the hydrological part of this phase (P7-F). Held to an independent count of the raw reports' own temperature and dew point groups (146 carry both), to a relative humidity by the Magnus closed form, and to built series at each limit's edge; mutation-checked 34 of 34. Tests: quality.test.js, registryView.test.js, StationRegistry.test.jsx, and the registry E2E test in gui-parity.spec.js."
     },
     {
       "capability_id": "FDX-045",
@@ -1136,12 +1136,12 @@
     "DERIVED_SCHEDULED": 0,
     "DERIVED_ALREADY_PRESENT": 1,
     "DERIVED_BLOCKED": 3,
-    "DERIVED_DEFERRED": 31,
+    "DERIVED_DEFERRED": 29,
     "DERIVED_IMPLEMENTED_RUN_2": 21,
     "DERIVED_PARTIAL_RUN_2": 4,
     "DERIVED_SCHEDULED_RUN_2": 0,
     "DERIVED_IMPLEMENTED_RUN_3": 0,
-    "DERIVED_PARTIAL_RUN_3": 0,
+    "DERIVED_PARTIAL_RUN_3": 2,
     "DERIVED_SCHEDULED_RUN_3": 0,
     "by_implementation_status": {
       "BLOCKED": 3,

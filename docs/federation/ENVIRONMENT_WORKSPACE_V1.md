@@ -3,18 +3,19 @@
 TheHub's Environment workspace is the `environment` tab of the AguaYLuz page, opened at `/aguayluz?tab=environment`. It is
 the Hub's home, under ADR 0001, for environmental context that the reference application shows on its live-operations
 and data screens. It holds two panels: the latest report of a weather station of Puerto Rico, from the National Weather Service
-(Phase 7, P7-B, TWIN-034 to 038), and the earthquakes the U.S. Geological Survey's catalogue lists around a place, in a window, at
-or above a magnitude (Phase 7, P7-A).
+(Phase 7, P7-B, TWIN-034 to 038), with a registry of the stations the service lists and an on-demand check of one station's latest report
+inside it (Phase 7, P7-C, FDX-042 and FDX-044), and the earthquakes the U.S. Geological Survey's catalogue lists around a place, in a
+window, at or above a magnitude (Phase 7, P7-A).
 
 Under ADR 0006 the Hub, not a producer repository, owns external acquisition. Both services are keyless and answer cross-origin
 reads, so the page reads them directly from the browser, once when the tab opens and again only when the person presses the
-button. Nothing is polled, stored, or sent to a producer, so the capability `aguayluz-environment` is classified `client_only` in
+button (the registry's check reads one station when its own button is pressed). Nothing is polled, stored, or sent to a producer, so the capability `aguayluz-environment` is classified `client_only` in
 `.federation/gui-capabilities.json`.
 
 The panels report what a station or a catalogue says. They are not a hazard assessment, a forecast, or a statement about any
 cause: a count is of catalogued events inside a circle, a window and a floor, and a reading is a station's report, and neither says
 anything else. The sections below on counts, states, privacy and references are about the earthquakes; the weather panel has its
-own section, "Weather at a station".
+own section, "Weather at a station", and the registry and its flags have theirs, "Station registry and quality flags".
 
 ## What is computed, and where
 
@@ -28,6 +29,10 @@ own section, "Weather at a station".
 | Weather reader (P7-B) | `server/frontend/src/environment/weather.js` | `loadStations`, `loadObservation` (contract `environment-weather-v1`), `parseStations`, `parseObservation`, `assess` (each quantity beside the raw report), `TOLERANCE` |
 | Weather words (P7-B) | `server/frontend/src/environment/weatherView.js` | The conversions (held to closed forms), the compass point, cloud amounts, quality flags, statuses and providers, as pure functions |
 | Weather panel (P7-B) | `server/frontend/src/components/environment/WeatherPanel.jsx` | The station choice, the report, the raw report, the table of readings; mounted above the earthquakes by `EnvironmentWorkspace.jsx` |
+| Quality flags (P7-C) | `server/frontend/src/environment/quality.js` | `qualityOf`: the six flags of one station's latest report, each with its state, the values its rule used as the report gave them, and its method, as a pure function of a read |
+| Registry filters (P7-C) | `server/frontend/src/environment/stations.js` | `filterStations` (plain text and the provider's exact label), `providerOptions` (each provider with how many stations hold it), and the text for an instrument no source covers |
+| Registry words (P7-C) | `server/frontend/src/environment/registryView.js` | A station as the list gives it (position, elevation as listed, time zone), the count shown, the availability word and each flag's words, as pure functions |
+| Registry panel (P7-C) | `server/frontend/src/components/environment/StationRegistry.jsx` | The disclosure, the two filters, the table of stations and the checks; mounted inside `WeatherPanel.jsx` after the station-list sentence |
 | Frozen answers (P7-B) | `server/frontend/src/environment/fixtures/nwsObservations.json` | Real answers of the National Weather Service on 2026-12-15 (public domain): the station list, the latest report of one station of each provider kind, a 404, and 30 reports of each of the five airports |
 | Frozen answer | `server/frontend/src/environment/fixtures/usgsEarthquakes.json` | The four answers the service gave on 2026-12-15 (public domain), with the four addresses that produced them |
 
@@ -142,7 +147,7 @@ The service cannot be taken at face value. Each of these was found by reading it
 | It gives two elevations for one station (San Juan airport: 3.048 m in the station list, 19 m in its observation) | No elevation is shown; nothing here needs one |
 | A station that has published nothing answers 404 with a problem document (`application/problem+json`), readable cross-origin | `NO_REPORT`, in the service's own words, **only** when the body is the service's own `NotFound` problem document (status 404 and the `/problems/NotFound` type): not a failure, and not zero. A 404 without that document (no body, not JSON, another status or type) is `UNAVAILABLE`: it is not read as the service saying the station has no report |
 | A station's provider label changed between two reads of the list a few minutes apart (`NOS-NWLON` 6 then 5, `MARITIME` 1 then 2) | The provider is the service's label, shown as given, and explained only for the five identifiers this page is sure of |
-| The automated station at Ponce (TJPS) reported a dew point of minus 31 to minus 36 °C beside a temperature of 25 to 31 °C in 24 of the frozen reports: an evident sensor fault | The value is shown as the report states it, decoded and labelled, not corrected or dropped. Outlier flags are a later part of this phase |
+| The automated station at Ponce (TJPS) reported a dew point of minus 31 to minus 36 °C beside a temperature of 25 to 32 °C. Of its 31 frozen reports 25 carry both values and all 25 show it (the other 6 carry neither). Every other pair (121 of the 146 reports that carry both values) is within 9.7 °C | The value is shown as the report states it, decoded and labelled, not corrected or dropped. The registry's check flags it by a stated rule (see "Station registry and quality flags"), as a rule's result and not as a finding about the instrument |
 
 ### What a reading is
 
@@ -199,22 +204,107 @@ all caught, with no survivor.
 - **Humidity, visibility and present weather.** The service computes humidity from other fields; visibility and present weather are listed as groups not read. None of the five rows asks for them.
 - **A choice of station by place.** The station is chosen from the list; the address never carries a latitude and longitude, so the Service cannot learn where the person is.
 - **A model forecast or reanalysis (TWIN-039, Open-Meteo).** It stays deferred: it would be a modelled value and would have to be labelled as computed and kept apart from a station's reading.
-- **Outlier, stale and calibration flags.** The age of the report is shown and no threshold is applied; flags with a stated method are a later part of this phase.
+- **Outlier, stale and calibration flags in the panel's own table.** The table shows the age of the report and applies no threshold. The flags are in the registry's check ("Station registry and quality flags"), where calibration is stated as not covered.
 
 ### Blind spots, in the weather panel
 
 - The probes and the frozen answers are one day's, from one network path. The service's behaviour with another station, another day or a heavy load is its own, and the paging, 404 and CORS behaviour is what was observed, not a published guarantee.
 - The decoder reads the groups of the US METAR coding that the frozen reports contain, and the synthetic tests cover the rest named above. A group it does not know is listed as not read, and a report in another dialect (a wind in metres per second, a visibility in metres) has those groups left out, not converted by guess.
-- Agreement of the decoder with the service's fields shows two implementations read the same string the same way where both read it. It does not show that the station's instruments are right: TJPS reports a dew point of minus 35 °C, and the decoder, the service and the page agree about it.
+- Agreement of the decoder with the service's fields shows two implementations read the same string the same way where both read it. It does not show that the station's instruments are right: TJPS reports a dew point of minus 35 °C beside 31 °C, and the decoder, the service and the page agree about it (the registry's check flags it by a rule, which is still not a finding about the instrument).
 - Why the service's parsed fields are often empty for a fresh report is not established here. The empty fields carry the flag Z (no quality control applied) and the older reports in the corpus have flags S and V, which suggests the parsed values arrive after quality control; that is a reading, not a fact.
 - The first read when the tab opens asks for 157 stations (about 170 kB) to fill the station choice. A shorter list, or the default station alone, would ask less; it was not chosen so that every station can be read.
 - English only: the weather panel's text, like the earthquake panel's, is not in the language catalogue.
+
+
+## Station registry and quality flags
+
+Inside the weather panel, after the sentence that says how many stations the service lists, is a disclosure called "Station registry (157 listed)" (when the pages the panel reads ran out
+before the list did: "the first N listed"). It is **closed**: while it is closed nothing of it is on the page (the 157 rows are not rendered), it asks for nothing, and its count is in its button.
+Opening it shows the stations the service lists for Puerto Rico, **as it lists them**, from the one list the weather panel has already read, so the registry asks for no more than the panel did.
+
+| Column | What it shows |
+|---|---|
+| Station | The service's name and identifier |
+| Provider | The service's own label for the station (`HADS`, `APRSWXNET`, `OTHER-MTR`, ...), or "no provider given". It is the label of the data network the service names, **not read as the operator** |
+| Position, Elevation, Time zone | As the list gives them. An elevation is "as the list gives it" (the service gives another elevation in a station's report) and 0 is a value; a value the list does not give is said to be not given |
+| Instrument | "not covered by any source read" for every station. No source this page reads says what a station measures with |
+| Availability | "not read" until the station is checked; then "reading...", "report found", "no report" (the service's own Not Found), "read failed" or "refused". Whether a station is reporting is not in the list |
+| Quality | The button of the check |
+
+Two filters narrow the table, in the browser, and send nothing: **Find a station** (the identifier or the name, as plain text and not as a pattern, in any case) and **Provider** (the service's exact label, each with how many stations hold it, and "No provider
+given" for those that have none). The count says "Showing X of N stations", and, when the list is the first of what the service has, "of the first N stations the service listed (it has more than this page limit reads)", and
+each provider count then says "of those retrieved". These two sentences are the second lesson of the automated review of the earthquake panel (a figure drawn from a partial list says so) put to this panel before it was built.
+
+### A check
+
+Pressing **Check** on a station makes **one request**: the latest report of that station at `/stations/{id}/observations/latest`, through the same reader as the panel above (so the same refusal of a bad identifier, the same recognised
+404 and the same failure states). The identifier is the list's own (the person types no address and no identifier; the first lesson of that review, that a value the request validates is the value it sends, holds because there is nothing to
+validate). Nothing is polled and nothing is stored. A newer check of the same station cancels the older read and drops its late answer; **Clear the checks** and the registry going away (another tab is chosen, or the page is left) cancel every read still out, while closing and opening the registry again keeps the checks and cancels nothing; the button is never disabled while a read is
+out, so a stalled request cannot leave a station with no way to ask again. A check is its own read: the report the weather panel shows and a check made later can differ if the service published in between.
+
+The result is six **flags**, each with its state, what it found and a "How this is decided" text. A flag is a **screening rule of this page, not a finding about an instrument**, and one that is not raised is **not a verification**: the page says both under every check.
+
+| Flag | What it says | States |
+|---|---|---|
+| The service's quality codes | The code the service itself gave to each value (Z, C, S, V, X, Q, G, B, T, as the Meteorological Assimilation Data Ingest System defines them), as given, with the quantities each covers. A value decoded from the raw report has no code of its own and is not counted | `given by the service`; `not checked` when the service gave no value with a code |
+| Not reported | The quantities that neither the service's fields nor the raw report give (including the cloud layers). A listing, not a judgement: the page does not know what a station is meant to report (a gust is reported only when there is one) | `listed`, `none` |
+| Age of the report | More than **3 hours** older than the moment it was read. The limit is this page's own: no source read gives a station's reporting schedule | `flagged`, `not flagged`; `not checked` when the age is unknown or the report is dated after the time of the read |
+| Dew point above the temperature | The dew point more than **1 °C** above the temperature (in air a dew point is at most the temperature; two whole-degree values can differ by 1 °C by rounding alone) | `flagged`, `not flagged`, `not checked` |
+| Dew point far below the temperature | The temperature minus the dew point more than **25 °C** | `flagged`, `not flagged`, `not checked` |
+| Calibration | Whether a station's instruments are calibrated | `not covered by any source read`, always |
+
+The two dew-point rules use the temperature and the dew point as the page shows them (the service's field, or decoded from the raw report and said to be), with the values they used and the difference
+in the flag. They are `not checked` when either value is missing, or when the service and the raw report disagree about one of them, and the reason is given: **a flag that cannot be checked is never read as clear.**
+Nothing is corrected, dropped or scored. A **not flagged** is "this rule did not raise it", which is all it ever says.
+
+### What the rules do over the real reports
+
+Over the 164 frozen reports (the 150 reports of the five airports and the latest report of each of 14 stations), with the page's clock at the moment the answers were read:
+
+- **Dew point far below the temperature:** 25 flagged, 121 not flagged, 18 not checked (14 report neither value, 4 report no dew point). **All 25 flagged are Ponce (TJPS)**: a dew point of minus 31 to minus 36 °C beside 25 to 32 °C. Of TJPS's 31 reports, 25 carry both values and all 25 are flagged; 6 carry neither
+  and are not checked. Every other pair (the 121 of the 146 reports that carry both values) is within 9.7 °C (a relative humidity above 50 % by the Magnus formula), and the flagged ones are more than 55 °C apart (under 2 %), so any limit
+  between 10 and 55 °C flags the same reports: the 25 °C is a convention placed in a wide gap, not a threshold measured for the instrument.
+- **Dew point above the temperature:** no real report is flagged. The rule is exercised by built series only.
+- **Age of the report:** 135 reports are more than 3 hours older than the moment of the read and 29 are not. The corpus spans about 30 hours and was read at one moment, so this says nothing about how often any station reports.
+- **The service's quality codes:** given for 64 reports; for the other 100 the service gave no value with a code.
+
+The earlier statement in this document that TJPS reported a dew point of minus 31 to minus 36 °C beside 25 to 31 °C in 24 reports did not hold when the reports were counted again: it is 25 reports (24 of the corpus and the station's latest) and the temperatures run to 32 °C. It is corrected above, counted over all 164 reports against the raw report's own text.
+
+### How the registry and the flags are held to references
+
+- **The raw frozen answers, counted again by another method.** The number of reports that carry both a temperature and a dew point (146) is counted from the raw METAR text with its own pattern, independent of the page's decoder, and equals the flag's. The provider counts of the filter are the counts of the raw list
+  (58, 53, 21, 10, 5, 4, 3, 1 and 2, the later of the two reads of the list), the airport filter finds the three names that contain the word, and the table's positions are the list's coordinates.
+- **A closed form** for the humidity at the gap (Magnus), which is how the gap in the corpus was characterised.
+- **Built series for every state and edge**, named SYNTHETIC: each limit exactly (not flagged) and just past it (flagged), a report dated after the read, a moment of the read that is not a number, a temperature or a dew point missing, the service and the raw report disagreeing about a value, a value taken from the raw report (it has no code of its own), the cloud layers listed with the other quantities, every quantity listed when there is nothing at all, and a result that is not a well-formed read (no assessment, a state this page does not know, or none at all), which is `UNAVAILABLE` with every flag `not checked`.
+- **The browser.** The E2E test opens the registry, filters by the list's own names and providers without a request, presses Check on Ponce (31 over M31 in its METAR text: 62.0 °C apart, flagged, said to be decoded from the raw report), on San Juan (not flagged, not called verified), on a station the service has no report for
+  (its own Not Found: no flag has a value) and with the service unreachable (read failed), and asserts every request made was a plain GET of one of the service's own addresses. Its screenshots were read on a desktop and a tablet viewport.
+
+Mutation checks: the quality module's 34 mutants (each limit, each boundary, each state, the order of the flags, the freezing of the result, the malformed-read handling) are all caught. For the registry's logic, words and panel, 108 mutants were run: 99 were caught the first time and nine survived. Seven survivors became tests
+(a provider matched by a part of another provider's label, an empty time zone, an availability the page does not know, a flag it has no words for, the order of the checks, a check of a station the list no longer holds, and the sentence that nothing is sent when filtering). One was removed as dead code: a cancelled read that fails was dropped by two guards that said the same thing (the check's run number and
+the request's abort flag), and the run number is raised before every abort, so the second guard could never be the only one to act. One is equivalent: the state stored with a failed read, which the quality module ignores because a result with no assessment is `UNAVAILABLE` whatever its state. The mutants of the seven tests, of the cancellation code and of the read's call were run again on the final code: 17 of 17 caught.
+
+### Not built, in the registry
+
+- **USGS stream gauges, and the provisional-data flag.** They arrive with the hydrological part of this phase (P7-F); the registry lists the National Weather Service's stations only. This was the person's choice when the scope of this part was put to them.
+- **An instrument, an operator or a calibration.** No source read gives them. The instrument column and the calibration flag say so, and the provider label is not read as an operator. **FDX-042 and FDX-044 are therefore recorded `PARTIAL_RUN_3`, not `IMPLEMENTED_RUN_3`**: what is delivered is the identity, the position, the availability on request and the quality distinctions the sources support, and what is not is named in each row.
+- **A baseline or a deviation** (FDX-043), **a synchronisation of sources** (FDX-045) **and a context bundle** (FDX-041), which are later parts of this phase.
+- **A map of the stations, a history of a station's availability, a station's reporting schedule, an export of the checks, and Spanish text.**
+
+### Blind spots, in the registry
+
+- The flags are screening rules. A station can pass every one and be wrong, and a flagged report can be a fault of the sensor, of the report or of its transmission: the page cannot tell, and says so.
+- The three limits are this page's conventions. The 25 °C sits in a gap measured over one day's reports of one island's stations, and is not a validated threshold; the 3 hours is not a station's schedule (a station that reports every six hours is flagged by it, one that reports every ten minutes and then stops is not for three hours).
+- A check is one report at one moment. It says nothing about how a station behaves over time.
+- The frozen answers are one day's, served to the browser by the tests; the live service was reached from this sandbox only for the probes that preceded the build.
+- All the stations of the list are rendered at once when the registry is opened (157 rows). A list at the page limit of four pages would render about as many as 2,000; that was not measured.
+- Whether the service's parsed fields are empty for a fresh report because quality control has not yet run is a reading, not an established fact (see the weather blind spots).
+- English only, like the rest of the panels.
 
 ## Not built
 
 - **Radiation, and a radiation map, category or filter** (TWIN-079, TWIN-147, TWIN-188). The one EPA RadNet monitor in Puerto Rico publishes a CSV
   that is not readable cross-origin, and no Federation repository ingests radiation. They stay deferred.
-- **A comparison with a baseline, or a deviation score.** A count is not compared with anything here (the panel's fourth note says so). That is a later part of this phase.
+- **A comparison with a baseline, or a deviation score.** A count is not compared with anything here (the panel's fourth note says so), and neither is a reading. That is a later part of this phase (FDX-043).
 - **Aggregating the Federation's own earthquake rows.** The AguaYLuz producer keeps earthquakes of magnitude 2.5 or more inside a bounding box as
   free text in service-event rows, and its federation export has no observations stream; the Hub reads the catalogue itself.
 - **Spanish text.** The tab's label and loading line are in both languages (`en` and `es-PR`). The panel's text is English only, as the Sky workspace's is.
@@ -243,6 +333,10 @@ Adding the weather panel (P7-B, measured with `vite build` of `main` at `db2c1d5
 alone because the corrections that followed that panel's review, which came after that measurement, added 1,078 B. The main chunk, the `AguaYLuz` chunk and every Sky chunk are the same size as before, and no
 chunk is added: the other 139 chunks are byte-for-byte equal, and the 350 kB fixture of real answers is read by the tests and is not in the bundle.
 
+Adding the station registry and the quality flags (P7-C, measured with `vite build` of `main` at `ad2a3c10` and of the same tree with this change, `bf472f3e`, before the commits that only edit documents and the contract pin) changes one chunk, again:
+`EnvironmentWorkspace` grows from 41,999 B to 56,233 B (+14,234 B: the quality module, the registry's filters and words, and the panel). The other 158 chunks have the same size as on `main`, the main chunk and the `AguaYLuz` chunk among them, and
+no chunk is added. The 41,999 B is what `main` measures now; it is 178 B more than the 41,821 B recorded above for the weather panel, which came with changes merged to that panel after it was measured, not with this change.
+
 The first build of the tab did not look like that: the panel took its field, input, select and button from the Sky workspace, whose `format` module imports the
 astronomy engine, and the build put a 63,106 B shared chunk (and a 4,584 B one beside it) behind the Environment tab. The panel now has its own form pieces
 (`fields.jsx`), and `server/frontend/src/environment/boundary.test.js` reads the Environment sources and fails on an import of the Sky workspace, the astronomy engine,
@@ -253,7 +347,7 @@ neutral module is a lead, not done here: it would move Sky chunks that other cha
 
 | Kind | Files |
 |---|---|
-| Unit | `server/frontend/src/environment/seismic.test.js`, `server/frontend/src/environment/seismicView.test.js`, `server/frontend/src/components/environment/SeismicPanel.test.jsx`, `server/frontend/src/environment/metar.test.js`, `server/frontend/src/environment/weather.test.js`, `server/frontend/src/environment/weatherView.test.js`, `server/frontend/src/components/environment/WeatherPanel.test.jsx`, `server/frontend/src/environment/boundary.test.js` (what the workspace may import), `server/frontend/src/pages/AguaYLuz.test.jsx` (the tab and the two hosts it may ask), `server/frontend/src/i18n/messages.test.js` |
+| Unit | `server/frontend/src/environment/seismic.test.js`, `server/frontend/src/environment/seismicView.test.js`, `server/frontend/src/components/environment/SeismicPanel.test.jsx`, `server/frontend/src/environment/metar.test.js`, `server/frontend/src/environment/weather.test.js`, `server/frontend/src/environment/weatherView.test.js`, `server/frontend/src/components/environment/WeatherPanel.test.jsx`, `server/frontend/src/environment/quality.test.js`, `server/frontend/src/environment/stations.test.js`, `server/frontend/src/environment/registryView.test.js`, `server/frontend/src/components/environment/StationRegistry.test.jsx`, `server/frontend/src/environment/boundary.test.js` (what the workspace may import), `server/frontend/src/pages/AguaYLuz.test.jsx` (the tab and the two hosts it may ask), `server/frontend/src/i18n/messages.test.js` |
 | Frozen references | `server/frontend/src/environment/fixtures/usgsEarthquakes.json`, `server/frontend/src/environment/fixtures/nwsObservations.json` |
 | E2E | `server/frontend/tests/visual/gui-parity.spec.js` ("aguayluz environment") |
 
