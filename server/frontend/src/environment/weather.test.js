@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import nws from './fixtures/nwsObservations.json';
 import {
-  DEFAULT_STATION, MAX_STATION_PAGES, NWS_BASE, QUANTITY_KEYS, STATION_PAGE_LIMIT, TOLERANCE, WEATHER_CONTRACT, WEATHER_NOTES,
+  DEFAULT_STATION, MAX_STATION_PAGES, NWS_BASE, QUANTITY_KEYS, QUANTITY_LABELS, STATION_PAGE_LIMIT, TOLERANCE, WEATHER_CONTRACT, WEATHER_NOTES,
   assess, loadObservation, loadStations, observationUrl, parseObservation, parseStations, stationsUrl,
 } from './weather';
 
@@ -556,5 +556,18 @@ describe('what the page may say', () => {
     expect(WEATHER_NOTES.join(' ')).toMatch(/never zero/);
     expect(WEATHER_NOTES.join(' ')).toMatch(/not a percentage/);
     expect(WEATHER_NOTES.join(' ')).toMatch(/not forecasts/);
+  });
+});
+
+describe('the names of the quantities', () => {
+  it('has a label for each quantity the reader reads, the same one its assessment carries, and none for anything else', () => {
+    expect(Object.keys(QUANTITY_LABELS)).toEqual(QUANTITY_KEYS);
+    expect(QUANTITY_LABELS).toEqual({
+      temperature: 'Temperature', dewpoint: 'Dew point', windDirection: 'Wind direction', windSpeed: 'Wind speed', windGust: 'Wind gust',
+      barometricPressure: 'Barometric pressure (the service\'s field)', seaLevelPressure: 'Sea-level pressure',
+    });
+    const observation = parseObservation({ properties: { timestamp: '2026-12-15T12:00:00+00:00', rawMessage: null, cloudLayers: [] } });
+    for (const q of assess(observation, 0).quantities) expect(q.label, q.key).toBe(QUANTITY_LABELS[q.key]);
+    expect(Object.isFrozen(QUANTITY_LABELS)).toBe(true);
   });
 });

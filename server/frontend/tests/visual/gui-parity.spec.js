@@ -2075,4 +2075,98 @@ test.describe('aguayluz environment', () => {
     // Nothing but plain GETs of the Weather Service's own addresses left the browser.
     for (const w of weather) { expect(w.method).toBe('GET'); expect(w.url).toMatch(/^https:\/\/api\.weather\.gov\/stations(\?state=PR&limit=500|\/[A-Za-z0-9_]+\/observations\/latest)$/); }
   });
+
+  // Phase 7, P7-C: the station registry and the on-demand check of one station's latest report, over the same frozen answers. The expectations come from the raw frozen files
+  // (the list's own names and providers, the METAR text of the report), not from the page's code.
+  test('lists the stations only when opened, filters them in the browser without a request, checks one station per press with flags that say how they were decided, and shows no flag value when there is no report or the read fails', async ({ page }, testInfo) => {
+    await page.clock.setFixedTime(new Date(NWS_OBSERVATIONS.retrievedAt));
+    await mockApi(page);
+    const weather = [];
+    await serveCatalogue(page, []);
+    await serveWeather(page, weather);
+    await page.goto('/aguayluz?tab=environment', { waitUntil: 'networkidle' });
+    const features = NWS_OBSERVATIONS.stations.features.map((f) => f.properties);
+    const registry = page.locator('[data-station-registry]');
+    const toggle = registry.locator('[data-registry-toggle]');
+    const rows = registry.locator('[data-registry-row]');
+
+    // Closed: the count is in the button, no station is on the page, and nothing beyond the weather panel's own two reads was asked.
+    await expect(toggle).toHaveText('Station registry (157 listed)');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(rows).toHaveCount(0);
+    expect(weather.map((w) => w.path)).toEqual(['/stations', '/stations/TJSJ/observations/latest']);
+
+    // Open: every station of the list, each with its instrument not covered; opening asks for nothing.
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(rows).toHaveCount(157);
+    await expect(registry.locator('[data-registry-instrument]').first()).toHaveText('not covered by any source read');
+    expect(weather).toHaveLength(2);
+
+    // Filters work in the browser: by the list's own names and providers, and send nothing.
+    const airports = features.filter((f) => /airport/i.test(f.name ?? '')).length;
+    await registry.getByLabel('Find a station').fill('airport');
+    await expect(rows).toHaveCount(airports);
+    await expect(registry.locator('[data-registry-count]')).toHaveText(`Showing ${airports} of 157 stations.`);
+    await registry.getByLabel('Find a station').fill('');
+    const hads = features.filter((f) => f.provider === 'HADS').length;
+    await registry.getByLabel('Provider').selectOption('HADS');
+    await expect(rows).toHaveCount(hads);
+    await expect(registry.locator('[data-registry-count]')).toHaveText(`Showing ${hads} of 157 stations.`);
+    await registry.getByLabel('Find a station').fill('zzzz-no-such-station');
+    await expect(registry.locator('[data-registry-none]')).toHaveText('No station matches.');
+    await registry.getByLabel('Find a station').fill('');
+    await registry.getByLabel('Provider').selectOption('');
+    await expect(rows).toHaveCount(157);
+    expect(weather).toHaveLength(2);
+
+    // One press, one request. Ponce's report is 31 over M31 in its METAR text: a dew point 62 degrees below the temperature, flagged by this page's rule and said to be decoded from the raw text.
+    const row = (id) => registry.locator(`[data-registry-row="${id}"]`);
+    const check = (id) => registry.locator(`[data-registry-check="${id}"]`);
+    await row('TJPS').scrollIntoViewIfNeeded();
+    await row('TJPS').getByRole('button', { name: 'Check TJPS' }).click();
+    await expect(check('TJPS')).toBeVisible();
+    expect(weather.slice(2).map((w) => [w.method, w.path])).toEqual([['GET', '/stations/TJPS/observations/latest']]);
+    await expect(row('TJPS').locator('[data-registry-availability]')).toHaveText('report found');
+    const depression = check('TJPS').locator('[data-registry-flag="DEW_POINT_DEPRESSION"]');
+    await expect(depression).toHaveAttribute('data-flag-status', 'FLAGGED');
+    await expect(depression).toContainText('62.0 °C below the temperature');
+    await expect(depression).toContainText('more than 25 °C');
+    await expect(depression).toContainText('Decoded from the raw report.');
+    await expect(depression).toContainText('screening rule of this page, not a finding about the instrument');
+    await expect(check('TJPS').locator('[data-registry-flag="CALIBRATION"]')).toHaveAttribute('data-flag-status', 'NOT_COVERED');
+    await expect(check('TJPS')).toContainText('a flag that is not raised is not a verification');
+
+    // A report in order is not flagged, and is not called verified.
+    await row('TJSJ').getByRole('button', { name: 'Check TJSJ' }).click();
+    await expect(check('TJSJ').locator('[data-registry-flag="DEW_POINT_DEPRESSION"]')).toHaveAttribute('data-flag-status', 'CLEAR');
+    await expect(check('TJSJ').locator('[data-registry-flag="STALE"]')).toHaveAttribute('data-flag-status', 'CLEAR');
+    await expect(check('TJSJ')).not.toContainText('verified.');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await registry.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await page.screenshot({ path: testInfo.outputPath('registry.png') });
+
+    // A station the service holds no report for: its own Not Found, no flag value, and the table says no report.
+    await row('APRS_KP4LA').getByRole('button', { name: 'Check APRS_KP4LA' }).click();
+    await expect(row('APRS_KP4LA').locator('[data-registry-availability]')).toHaveText('no report');
+    await expect(check('APRS_KP4LA')).toContainText('there is no report to check');
+    await expect(check('APRS_KP4LA').locator('[data-registry-flag="DEW_POINT_DEPRESSION"]')).toHaveAttribute('data-flag-status', 'NOT_CHECKED');
+
+    // The checks stand in the order they were pressed, and clearing them leaves the list as it was.
+    expect(await registry.locator('[data-registry-check]').evaluateAll((els) => els.map((el) => el.getAttribute('data-registry-check')))).toEqual(['TJPS', 'TJSJ', 'APRS_KP4LA']);
+    await registry.getByRole('button', { name: 'Clear the checks' }).click();
+    await expect(registry.locator('[data-registry-check]')).toHaveCount(0);
+    await expect(row('TJPS').locator('[data-registry-availability]')).toHaveText('not read');
+
+    // When the service cannot be reached no flag is a value: the table says the read failed.
+    await page.unroute('https://api.weather.gov/**');
+    await page.route('https://api.weather.gov/**', (route) => route.abort('failed'));
+    await row('TJSJ').getByRole('button', { name: 'Check TJSJ' }).click();
+    await expect(row('TJSJ').locator('[data-registry-availability]')).toHaveText('read failed');
+    await expect(check('TJSJ')).toContainText('The read failed');
+    await expect(check('TJSJ').locator('[data-registry-flag="STALE"]')).toHaveAttribute('data-flag-status', 'NOT_CHECKED');
+
+    // Nothing but plain GETs of the Weather Service's own addresses left the browser.
+    for (const w of weather) { expect(w.method).toBe('GET'); expect(w.url).toMatch(/^https:\/\/api\.weather\.gov\/stations(\?state=PR&limit=500|\/[A-Za-z0-9_]+\/observations\/latest)$/); }
+  });
 });
