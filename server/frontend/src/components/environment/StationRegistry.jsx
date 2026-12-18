@@ -61,7 +61,7 @@ export default function StationRegistry({ list, loadReport, clock = () => new Da
   const controllers = useRef({});
 
   // Each check of a station takes a number; an answer that arrives after a newer check of that station, after the checks were cleared or after the registry went away is
-  // dropped, and the older request is cancelled.
+  // dropped (a read that was cancelled fails, and that failure is dropped the same way), and the older request is cancelled.
   const cancelAll = useCallback(() => {
     for (const key of Object.keys(runs.current)) runs.current[key] += 1;
     for (const controller of Object.values(controllers.current)) controller.abort();
@@ -81,7 +81,6 @@ export default function StationRegistry({ list, loadReport, clock = () => new Da
     try {
       result = await loadReport(stationId, { signal: controller.signal, now: clock() });
     } catch (error) {
-      if (controller.signal.aborted) return;
       result = { state: 'UNAVAILABLE', reason: error?.message ?? 'The report could not be read.', observation: null, assessment: null };
     }
     if (mine !== runs.current[stationId]) return;

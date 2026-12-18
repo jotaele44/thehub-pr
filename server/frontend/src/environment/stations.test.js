@@ -69,6 +69,13 @@ describe('the filters', () => {
     expect(ids(filterStations(LIST, { text: 'san', provider: 'HADS' }))).toEqual([]);
   });
 
+  it('matches a provider by its whole label, not by a part of one that another provider has', () => {
+    const near = [S('N1', 'North', 'NOS'), S('N2', 'South', 'NOS-NWLON'), S('N3', 'East', 'OTHER-NOS')];
+    expect(filterStations(near, { provider: 'NOS' }).map((s) => s.id)).toEqual(['N1']);
+    expect(filterStations(near, { provider: 'NOS-NWLON' }).map((s) => s.id)).toEqual(['N2']);
+    expect(filterStations(near, { provider: 'nos' })).toEqual([]);
+  });
+
   it('reads a provider that is missing altogether (not null) as none, in the filter and in the counts', () => {
     const odd = [{ id: 'U1', name: 'Odd', latitude: null, longitude: null, elevationM: null, timeZone: null }, S('K1', 'Known', 'HADS')];
     expect(filterStations(odd, { provider: NO_PROVIDER }).map((s) => s.id)).toEqual(['U1']);

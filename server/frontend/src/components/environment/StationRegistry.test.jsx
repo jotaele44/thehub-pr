@@ -128,6 +128,13 @@ describe('the filters', () => {
     expect(loadReport).not.toHaveBeenCalled();
   });
 
+  it('tells the person, at the field, that the filter is applied in this browser and sends nothing', async () => {
+    await setup();
+    const input = screen.getByLabelText('Find a station');
+    const hint = document.getElementById(input.getAttribute('aria-describedby'));
+    expect(hint).toHaveTextContent('By identifier or name. Nothing is sent: the list is filtered in this browser.');
+  });
+
   it('offers each provider with how many stations it holds, and filters by it', async () => {
     await setup();
     const select = screen.getByLabelText('Provider');
@@ -258,6 +265,28 @@ describe('a check of one station', () => {
     expect(loadReport.mock.calls.map((c) => c[0])).toEqual(['TJSJ', 'TJPS']);
     expect(check('TJSJ')).not.toBeNull();
     expect(check('TJPS')).not.toBeNull();
+    // the checks stand in the order they were pressed, whatever the order of the list; a second check of one of them moves nothing
+    const order = () => [...document.querySelectorAll('[data-registry-check]')].map((el) => el.getAttribute('data-registry-check'));
+    expect(order()).toEqual(['TJSJ', 'TJPS']);
+    await press('TJSJ');
+    expect(order()).toEqual(['TJSJ', 'TJPS']);
+    await press('TJBQ');
+    expect(order()).toEqual(['TJSJ', 'TJPS', 'TJBQ']);
+  });
+
+  it('shows no check of a station that the list no longer holds, and does not fail', async () => {
+    const list = await realList();
+    const loadReport = realLoadReport();
+    const view = render(<StationRegistry list={list} loadReport={loadReport} clock={clock} />);
+    await openRegistry();
+    await press('TJSJ');
+    await press('TJPS');
+    expect(check('TJSJ')).not.toBeNull();
+    const fewer = { ...list, stations: list.stations.filter((s) => s.id !== 'TJSJ') };
+    view.rerender(<StationRegistry list={fewer} loadReport={loadReport} clock={clock} />);
+    expect(check('TJSJ')).toBeNull();
+    expect(check('TJPS')).not.toBeNull();
+    expect(rows()).toHaveLength(156);
   });
 
   it('answers a second check of the same station with the second read only: the first is cancelled and its late answer is dropped', async () => {

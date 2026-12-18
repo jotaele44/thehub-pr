@@ -31,6 +31,7 @@ describe('a station as the list gives it', () => {
     expect(positionText({ ...STATION, longitude: null })).toBe('position not given');
     expect(elevationText({ ...STATION, elevationM: null })).toBe('elevation not given');
     expect(timeZoneText({ ...STATION, timeZone: null })).toBe('time zone not given');
+    expect(timeZoneText({ ...STATION, timeZone: '' })).toBe('time zone not given');
   });
 
   it('writes an elevation of 0 as 0, not as not given', () => {
@@ -61,6 +62,8 @@ describe('what the table says of a station that has not been checked, and of one
     expect(availabilityWord(check({ state: 'NO_REPORT', observation: null, assessment: null }))).toBe('no report');
     expect(availabilityWord(check({ state: 'UNAVAILABLE', reason: 'x', observation: null, assessment: null }))).toBe('read failed');
     expect(availabilityWord(check({ state: 'REFUSED', message: 'x' }))).toBe('refused');
+    // a state this page does not know is never read as a report found
+    expect(availabilityWord({ status: 'done', quality: { availability: 'SOMETHING_ELSE' } })).toBe('read failed');
   });
 });
 
@@ -92,6 +95,11 @@ describe('what each flag says', () => {
     expect(f.state).toBe('given by the service');
     expect(f.text).toBe('S: screened, passed levels 1 and 2 for Wind speed; V: verified, passed levels 1, 2 and 3 for Temperature, Dew point; no code for Sea-level pressure.');
     expect(f.method).toMatch(/Meteorological Assimilation Data Ingest System/);
+  });
+
+  it('gives a flag it has no words for under its own key and status, never blank', () => {
+    const w = flagText({ key: 'SOMETHING_NEW', status: 'ODD', reason: 'a reason', method: 'a method' });
+    expect(w).toEqual({ title: 'SOMETHING_NEW', state: 'ODD', text: 'a reason', method: 'a method' });
   });
 
   it('does not write a tail about values with no code when every value had one', () => {
