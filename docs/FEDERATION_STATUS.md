@@ -194,6 +194,10 @@ identify the entities, assess the impact.
   which `spiderweb-pr`'s `centinelas-handoff.yml` already sent and which was dropped. It
   also runs on a daily schedule, so a producer whose dispatch never arrives still reaches
   the Hub.
+  - Correction, 2026-12-20: neither is in the workflow now. Both arrived in a066f2e and
+    left in fb2395c. `.github/workflows/federation-ingest.yml` accepts
+    `moneysweep-export`, `aguayluz-export` and `centinelas-export`, plus a manual
+    `workflow_dispatch`; there is no `spiderweb-export` trigger and no schedule.
 - **`centinelas-pr` ledger.** `centinelas-pr/scripts/build_signal_ledger.py` used to call only RSS and
   keep the first 100 items. That dropped every DRNA feed, and it never called the
   OGPe/JP/ASG/EPA NPDES scrapers or the Federal Register. It now polls all three layers
@@ -210,6 +214,9 @@ identify the entities, assess the impact.
     `FEDERATION_DISPATCH_TOKEN` included (aguayluz-pr b60c489). That commit also stopped
     `refresh.yml` from sending `aguayluz-export`, so the daily ingest schedule above is
     now how aguayluz data reaches the Hub.
+    - Correction, 2026-12-20: that schedule no longer exists (see the correction under
+      "Hub ingest triggers"), so aguayluz data reaches the Hub only when another
+      producer's dispatch or a manual run starts the ingest.
 - **`moneysweep-pr` / `spiderweb-pr` handoff receipts.** Both `main` branches require
   checks (moneysweep also requires an approved review), so their bot pushes to `main` were
   always rejected. Receipts, and spiderweb's project assertion stream, now go to an
