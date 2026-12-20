@@ -112,8 +112,38 @@ jobs:
           output = root / 'artifacts/gui-backend-contract-audit.json'
           output.write_text(json.dumps(receipt, indent=2, sort_keys=True) + '\n')
           print(json.dumps(receipt, sort_keys=True))
-          if report['state'] != 'PASS' or report['material_residue'] != 0:
+          # The runtime receipt (.federation/runtime-receipt.json) goes stale
+          # whenever a watched or bound path changes, and only a browser run
+          # refreshes it. gui-runtime-receipt.yml does that run on every change
+          # and fails unless it matches the committed receipt, so staleness alone
+          # does not fail this step: RUNTIME_RECEIPT_STALE is the only material
+          # finding tolerated. A stale finding hides the receipt's own outcomes
+          # (runtime_receipt._PRIORITY), so every receipt it cites is read here
+          # and any dimension or check that did not pass still fails the step.
+          tolerated = {'RUNTIME_RECEIPT_STALE'}
+          material = [f for f in report['findings'] if f['severity'] in {'P0', 'P1', 'P2'}]
+          blocking = [f for f in material if f['code'] not in tolerated]
+          if blocking:
               raise SystemExit(5)
+          failed = []
+          for rel in sorted({path for f in material for path in f['evidence']}):
+              stale_receipt = json.loads((root / rel).read_text())
+              for name, dimension in sorted(stale_receipt['dimensions'].items()):
+                  if dimension['result'] != 'PASS':
+                      failed.append(rel + ':' + name)
+                  failed.extend(
+                      rel + ':' + check['id']
+                      for check in dimension['checks']
+                      if check['outcome'] != 'pass'
+                  )
+          if failed:
+              print('stale runtime receipt records failures: ' + ', '.join(failed))
+              raise SystemExit(5)
+          if material:
+              print(
+                  'runtime receipt is stale (' + str(len(material)) + ' findings, all '
+                  'RUNTIME_RECEIPT_STALE); regenerate it as server/frontend/README.md says'
+              )
           PY
       - name: Run repository GUI capability parity when available
         shell: bash

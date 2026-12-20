@@ -309,6 +309,15 @@ The receipt is bound to the commit it was generated at. A change under the
 contract's discovery roots or under the receipt's `bound_paths` makes it stale.
 Regenerate it and commit it with the change, or right after it.
 
+A stale receipt does not fail the `contract` job in
+`.github/workflows/gui-backend-parity-local.yml`: `RUNTIME_RECEIPT_STALE` is
+the one finding it lets through, as long as every check in the stale receipt
+passed. The federation audit still reports the four runtime dimensions as
+`RUNTIME_RECEIPT_STALE` until the receipt is regenerated. The `GUI Runtime
+Receipt` job re-runs the spec on every change and fails unless the fresh run
+matches the committed receipt, so a change that breaks a check or adds a route
+fails there whether or not you regenerate.
+
 1. Commit your change first. The recorder writes nothing when the tree differs
    from `HEAD` in a watched or bound path.
 2. Ports 8000 and 5173 must be free.
