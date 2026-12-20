@@ -1,5 +1,6 @@
 import React from 'react';
 import SeismicPanel from './SeismicPanel';
+import WeatherPanel from './WeatherPanel';
 
 // Phase 7 (AguaYLuz): public observation of the world around the utilities AguaYLuz watches, each kind read in this browser from the agency that
 // publishes it. Every number says what it is, how it was asked and when; a read that fails shows no number, because a failed read is not zero.
@@ -13,6 +14,7 @@ export default function EnvironmentWorkspace() {
           here says what caused anything.
         </p>
       </div>
+      <WeatherPanel />
       <SeismicPanel />
     </section>
   );

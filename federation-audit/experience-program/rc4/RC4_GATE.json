@@ -101,7 +101,7 @@
   "cross-engine/engine_matrix.json": "e143f994b264e9067b19a71a1f841a6e9a9989d1039fa5642c4d7bf568b39ec6",
   "cross-engine/commits.json": "5641ee58a720b7eacc3024b9eae0adc6e5135a4f240269589d23631b59f5b0f2",
   "cross-engine/routes.json": "0ebb124808e053c987aa990c5f88038d17f74d1cb46d7f82da3e87de8a166d32",
-  "qa/INDEPENDENT_REVIEW_PACKET.md": "146b1f73fe8de17649a0d9fef9bc772bab5d2caf7902a3941aed1de5f643d00f",
+  "qa/INDEPENDENT_REVIEW_PACKET.md": "8d6daf632771b773dd0552736710d248def737595feed8c2951b2aa60ba001ac",
   "qa/macos_observations.json": "e5c05bb3abdab31641f9dea9eca17fccae0ad478697806e91c79120a0aea009b",
   "qa/MACOS_CHECKLIST.md": "752b218c589e18a870c5f6c8b78ca9132d7faf9086d0fd34993bcba262a2a9fb",
   "qa/manual/README.md": "6480eddd38e3dd0d63bfa2363c89bc6088638c20bd35086969d697edd34c223f",
@@ -128,7 +128,8 @@
   "qa/independent_review_20261216_item3c.json": "0e2fe1abc88f1ed0af546e57950b190a1e62d69d7250525ecc468245b6cc1cbb",
   "qa/independent_review_20261216_item3d.json": "20ba1a34c7a2c24394ce1ef0cc91276a21bd396d3832021bb0139d333a2dbdda",
   "qa/independent_review_20261216_item3e.json": "0629b02397290509d4c4075703942ae76d0d4911e4565ed8a8cbc414f3df2c0b",
-  "qa/independent_review_20261216_item3f.json": "aa170ccab1caee6a89861319fdde7adba97528b686c45210dff2c65819fc9929"
+  "qa/independent_review_20261216_item3f.json": "aa170ccab1caee6a89861319fdde7adba97528b686c45210dff2c65819fc9929",
+  "rc4/thehub_tabs_followup2.json": "6c58fc3e5f901ad319fd6300d12277f89729377cea7c15b3f005a8b6bf9ed7b5"
  },
  "certification": "WITHHELD",
  "why_not_pass": "All eight applications are scanned in Chromium by the author and seven of them fixed. Pages and views were loaded or opened, not operated; no keyboard walk-through, screen reader or touch device was used; Firefox and WebKit were run against all eight applications; the engine-specific failures found in two were fixed and re-checked (cross_engine); surfaces that depend on live external data were seen only when that data happened to load; skywatcher-pr#375, aguayluz-pr#420, moneysweep-pr#719, ovnis-pr#204 and spiderweb-pr#473 are merged; centinelas-pr#198 and this pull request are not; the designated review (qa/independent_review_20261201.json) accepted two applications, accepted two with changes and rejected the Hub frontend over a tab bar defect; the fix (thehub-pr#495) and its follow-up (thehub-pr#503) were re-reviewed on 2026-12-15 and accepted with changes: the earlier findings are fixed, and two new minor ones remain; items 2 and 3 were changed (skywatcher-pr#441, aguayluz-pr#520, both merged), and item 2 was re-reviewed twice on 2026-12-15 and accepted with changes both times, then accepted on 2026-12-16 after the window-switch fix (skywatcher-pr#446) merged; item 3 was re-reviewed on 2026-12-15 and accepted with changes (chart tick text below 4.5:1 outside the guard, a faded sector card, an untested breadcrumb; the changes merged in aguayluz-pr#523 and were re-reviewed on 2026-12-16: accepted with changes, with one required change, chart text styles held in variables, made in aguayluz-pr#524, which merged and was re-reviewed on 2026-12-16: accepted with changes, with one required change, the e2e colour reader's alpha handling and a self-check, made in aguayluz-pr#525, which merged and was re-reviewed on 2026-12-16: accepted with changes, nothing required before pass, two minor self-check gaps, closed in aguayluz-pr#527, which merged and was accepted on 2026-12-16).",
@@ -752,16 +753,27 @@
       "by": "the author, not the reviewer",
       "result": "Page no longer moves to the bar on a resize or label change in 3 engines at 375 and 1280 px; the four wrapping bars are centred at their pre-#495 offsets; the reviewer's own harness, rerun unchanged, finds 0 problems in 30 runs."
      },
-     "next_step": "Make the two changes in qa/independent_review_20261215_item6b.json required_before_pass (no pull-back after the person scrolls the bar, with a test; decide the alignment of ResearchHub and ResearchAssistant bars and correct the tabs.jsx comment), then have the reviewer re-check. Item 6 stays OPEN until then.",
+     "next_step": "Both changes in qa/independent_review_20261215_item6b.json required_before_pass are made in the follow-up pull request (rc4/thehub_tabs_followup2.json; alignment kept left by the owner's decision). Once it is merged, have the reviewer re-check. Item 6 stays OPEN until the reviewer accepts.",
      "rereview_2": {
       "claim_class": "FACT",
       "evidence": "qa/independent_review_20261215_item6b.json",
       "reviewer": "Claude review agent (one fresh agent with no prior session context); designated by the repository owner on 2026-12-01; not a human review",
       "result": "Both findings of 2026-12-09 fixed: no page scroll toward the bar in 216 runs (3 engines, unclamped page, no-focus control), the four full-width wrapping bars centred. Both original required_before_pass entries still met. Two new minor findings: after the person scrolls the bar, a resize or any label change pulls it back to the focused tab (scrollLeft 338->0); inline-flex wrapping bars on ResearchHub and ResearchAssistant are left-aligned per row."
+     },
+     "followup_2": {
+      "claim_class": "FACT",
+      "commit": "this pull request (branch claude/item6-tabs-pullback-179747562028675; not merged)",
+      "what": "After a person scrolls the tab bar, a resize or label change no longer pulls it back to the focused tab; the focused tab is still followed until the bar is scrolled another way; five unit tests. The ResearchHub and ResearchAssistant bars stay left-aligned by the owner's decision of 2026-12-16; the tabs.jsx comment is corrected."
+     },
+     "followup_2_verification": {
+      "claim_class": "COMPUTED",
+      "evidence": "rc4/thehub_tabs_followup2.json",
+      "by": "the author, not the reviewer",
+      "result": "Before: scrollLeft 338->0 (Chromium), 348->0 (WebKit), 275->0 (Firefox) on resize or another tab's label change after a wheel scroll; after: unchanged in every case, also after a scroll with no gesture event; the focused tab is still kept in view when nobody scrolled. vitest 1492 passed; the three new pull-back tests fail on main's tabs.jsx."
      }
     }
    },
-   "next_step": "Item 1 (RC3): accepted on 2026-12-15 at main f490fae (qa/independent_review_20261215_item1c.json). Item 2: accepted on 2026-12-16 at main abc84c8 after skywatcher-pr#446 (qa/independent_review_20261216_item2d.json); PASS. Item 3: accepted on 2026-12-16 at main e7bc0c5 after aguayluz-pr#527 (qa/independent_review_20261216_item3f.json); PASS. Item 6: re-reviewed on 2026-12-15 at main 3222359 and accepted with changes (qa/independent_review_20261215_item6b.json); two minor changes remain before the reviewer re-checks. A human review is still recommended.",
+   "next_step": "Item 1 (RC3): accepted on 2026-12-15 at main f490fae (qa/independent_review_20261215_item1c.json). Item 2: accepted on 2026-12-16 at main abc84c8 after skywatcher-pr#446 (qa/independent_review_20261216_item2d.json); PASS. Item 3: accepted on 2026-12-16 at main e7bc0c5 after aguayluz-pr#527 (qa/independent_review_20261216_item3f.json); PASS. Item 6: re-reviewed on 2026-12-15 at main 3222359 and accepted with changes (qa/independent_review_20261215_item6b.json); both required changes are made in a follow-up pull request (rc4/thehub_tabs_followup2.json; the alignment stays left by the owner's decision) awaiting merge and re-review. A human review is still recommended.",
    "evidence_rereview": "qa/independent_review_20261209_item6.json"
   },
   "screen_reader": {

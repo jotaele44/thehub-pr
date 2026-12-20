@@ -54,6 +54,7 @@ someone other than the author of the work.
 | `rc4/aguayluz_pilot.json` | aguayluz-pr before and after its fixes, in the same form. |
 | `rc4/moneysweep_pilot.json`, `rc4/centinelas_pilot.json`, `rc4/thehub_pilot.json` | The same before/after comparison for those three applications. |
 | `rc4/thehub_overflow.json` | thehub-pr horizontal overflow per width, before and after the tab bar fix and the phone-width fix. |
+| `rc4/thehub_tabs_followup2.json` | The author's check of the changes asked for by the 2026-12-15 re-review of item 6: no pull-back to the focused tab after the person scrolls the bar (before and after, three engines), the focused tab still followed otherwise, and the owner's decision to keep the ResearchHub and ResearchAssistant bars left-aligned. |
 | `rc4/thehub_tabs_followup.json` | The author's check of the changes asked for by the 2026-12-09 re-review of item 6: no page scroll back to the tab bar, wrapping bars centred again, and the reviewer's harness rerun. |
 | `rc4/thehub_tabs_fix.json` | thehub-pr tab bars before and after the fix for review item 6 (thehub-pr#495): first-tab position, keyboard reach, edge fade and scrollbar clipping per engine, width and page. |
 | `scripts/runtime/views_pass.js` | The runtime pass for an application with one address: opens each in-memory view and records it as the route `/#view:<label>`. |
@@ -404,7 +405,9 @@ written down here rather than claimed.
   accepted with changes, so item 6 is OPEN. The changes (thehub-pr#503, author's check in
   `rc4/thehub_tabs_followup.json`) merged and were re-reviewed on 2026-12-15
   (`independent_review_20261215_item6b.json`): the earlier findings are fixed, two new minor
-  ones remain, and item 6 stays OPEN.
+  ones remain, and item 6 stays OPEN. Both are changed in a follow-up pull request (author's
+  check in `rc4/thehub_tabs_followup2.json`; the ResearchHub and ResearchAssistant bars stay
+  left-aligned by the owner's decision of 2026-12-16), awaiting merge and re-review.
   The changes required for items 1-3 merged (item 1 thehub-pr#538, author's check
   `rc3/design_controls_followup.json`; item 2 skywatcher-pr#441; item 3 aguayluz-pr#520).
   Items 1 and 2 were re-reviewed on 2026-12-15 and accepted with changes again
