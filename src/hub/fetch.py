@@ -9,7 +9,7 @@ straight from GitHub instead of assuming pre-existing local checkouts.
   * ``export_command`` — read a producer's ``federation.json``
     ``hub_callable_commands.export_canonical`` so the Hub can materialise the
     canonical streams.
-  * ``live_gate_open`` / ``is_production_export`` — the live-execution gate:
+  * ``_live_gate_open`` / ``_is_production_export`` — the live-execution gate:
     ``fetch_all`` refuses a ``--mode production`` export unless the producer's
     ``federation.json`` sets ``ready_for_hub_live_execution`` to ``true``.
   * ``fetch_all`` — orchestrate the above across every registered producer.
@@ -165,7 +165,7 @@ def export_command(base) -> Optional[List[str]]:
     return _validate_command(cmd) if cmd else None
 
 
-def live_gate_open(base) -> bool:
+def _live_gate_open(base) -> bool:
     """Whether ``<base>/federation.json`` sets
     ``federation_readiness_gate.ready_for_hub_live_execution`` to ``true``.
 
@@ -182,7 +182,7 @@ def live_gate_open(base) -> bool:
     return isinstance(gate, dict) and gate.get("ready_for_hub_live_execution") is True
 
 
-def is_production_export(cmd: Sequence[str]) -> bool:
+def _is_production_export(cmd: Sequence[str]) -> bool:
     """Whether an export command asks for ``--mode production``."""
     tokens = list(cmd)
     for i, tok in enumerate(tokens):
@@ -224,7 +224,7 @@ def fetch_all(
             # The producer's own gate is authoritative for live execution: a
             # production-mode export is refused while the gate is closed.
             # Test-mode exports are not live execution and run either way.
-            if is_production_export(cmd) and not live_gate_open(base):
+            if _is_production_export(cmd) and not _live_gate_open(base):
                 raise FetchError(
                     f"{p.program_id}: export_canonical requests --mode production but "
                     f"federation_readiness_gate.ready_for_hub_live_execution is not true "

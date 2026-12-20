@@ -8,8 +8,8 @@ from hub.fetch import (
     clone_or_pull,
     export_command,
     fetch_all,
-    is_production_export,
-    live_gate_open,
+    _is_production_export,
+    _live_gate_open,
 )
 from hub.cli import main as cli_main
 from hub.registry import Producer, Registry
@@ -317,16 +317,16 @@ def test_fetch_without_run_never_reads_the_gate(tmp_path):
 
 
 def test_live_gate_open_is_closed_on_unreadable_manifest(tmp_path):
-    assert live_gate_open(tmp_path) is False  # no federation.json
+    assert _live_gate_open(tmp_path) is False  # no federation.json
     (tmp_path / "federation.json").write_text("{not json")
-    assert live_gate_open(tmp_path) is False
+    assert _live_gate_open(tmp_path) is False
     (tmp_path / "federation.json").write_text("[]")
-    assert live_gate_open(tmp_path) is False
+    assert _live_gate_open(tmp_path) is False
 
 
 def test_is_production_export():
-    assert is_production_export(["python3", "x.py", "--mode", "production"])
-    assert is_production_export(["python3", "x.py", "--mode=production"])
-    assert not is_production_export(["python3", "x.py", "--mode", "test"])
-    assert not is_production_export(["python3", "x.py"])
-    assert not is_production_export(["python3", "x.py", "--mode"])
+    assert _is_production_export(["python3", "x.py", "--mode", "production"])
+    assert _is_production_export(["python3", "x.py", "--mode=production"])
+    assert not _is_production_export(["python3", "x.py", "--mode", "test"])
+    assert not _is_production_export(["python3", "x.py"])
+    assert not _is_production_export(["python3", "x.py", "--mode"])
