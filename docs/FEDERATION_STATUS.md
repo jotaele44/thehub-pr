@@ -364,3 +364,10 @@ PYTHONPATH=src python3 -m hub fetch --root ws
 PYTHONPATH=src python3 -m hub fetch --run --root ws && \
 PYTHONPATH=src python3 -m hub aggregate --root ws --out /tmp/prii_agg
 ```
+
+```bash
+# Readiness rollup. Under each producer it prints a "mode disagreement" line where the
+# live gate, the mode named in export_canonical and the mode stamped in a committed
+# package do not agree. Reported, not enforced.
+PYTHONPATH=src python3 -m hub validate-federation --root <parent>
+```

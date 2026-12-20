@@ -89,6 +89,9 @@ already-published exports. `ready_for_hub_live_execution` (running the producer'
 sources are materialized and runtime keys are supplied. `hub fetch --run` enforces it for the
 one command it runs: a producer's `export_canonical` in `--mode production` is refused unless the
 gate is `true`, while a `--mode test` export runs with the gate closed.
+`hub validate-federation` also reports, per producer, where the gate, the mode named in
+`export_canonical` and the `mode` stamped in a committed package disagree (`mode_disagreements`).
+That is a report: it changes no blocker class or exit code.
 
 ## Evidence Object and epistemic state (candidate)
 
