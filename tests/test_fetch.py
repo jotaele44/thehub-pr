@@ -2,7 +2,15 @@ import json
 
 import pytest
 
-from hub.fetch import FetchError, _validate_command, clone_or_pull, export_command, fetch_all
+from hub.fetch import (
+    FetchError,
+    _validate_command,
+    clone_or_pull,
+    export_command,
+    fetch_all,
+    is_production_export,
+    live_gate_open,
+)
 from hub.cli import main as cli_main
 from hub.registry import Producer, Registry
 
@@ -64,7 +72,8 @@ def test_fetch_all_clones_and_runs_export(tmp_path):
     base.mkdir(parents=True)
     (base / ".git").mkdir()  # already present -> pull path
     (base / "federation.json").write_text(json.dumps({
-        "hub_callable_commands": {"export_canonical": "python3 scripts/federation_export.py --mode production"}
+        "hub_callable_commands": {"export_canonical": "python3 scripts/federation_export.py --mode production"},
+        "federation_readiness_gate": {"ready_for_hub_live_execution": True},
     }))
     runner = FakeRunner()
     reg = _registry(Producer(program_id="aguayluz-pr", repo="jotaele44/aguayluz-pr", role="x"))
@@ -241,3 +250,83 @@ def test_fetch_all_skips_clone_for_local_path(tmp_path):
     assert results[0]["action"] == "local"
     assert results[0]["base"] == str(local)
     assert runner.calls == []  # no git invoked for a local_path producer
+
+
+def _gated_producer(tmp_path, command, gate):
+    base = tmp_path / "producer"
+    base.mkdir()
+    manifest = {"hub_callable_commands": {"export_canonical": command}}
+    if gate is not None:
+        manifest["federation_readiness_gate"] = gate
+    (base / "federation.json").write_text(json.dumps(manifest))
+    return _registry(Producer(program_id="p", repo="o/p", role="x", local_path=str(base)))
+
+
+@pytest.mark.parametrize(
+    "gate",
+    [
+        None,  # no gate block at all
+        {},
+        {"ready_for_hub_live_execution": False},
+        {"ready_for_hub_live_execution": "true"},  # only a real boolean opens it
+    ],
+)
+@pytest.mark.parametrize(
+    "command",
+    [
+        "python3 scripts/federation_export.py --mode production",
+        "python3 scripts/federation_export.py --mode=production",
+    ],
+)
+def test_fetch_run_refuses_production_export_behind_closed_gate(tmp_path, command, gate):
+    reg = _gated_producer(tmp_path, command, gate)
+    runner = FakeRunner()
+
+    with pytest.raises(FetchError, match="ready_for_hub_live_execution is not true"):
+        fetch_all(reg, tmp_path / "ws", run_export=True, runner=runner)
+    assert runner.calls == []  # the export never ran
+
+
+def test_fetch_run_allows_production_export_behind_open_gate(tmp_path):
+    reg = _gated_producer(
+        tmp_path,
+        "python3 scripts/federation_export.py --mode production",
+        {"ready_for_hub_live_execution": True},
+    )
+    runner = FakeRunner()
+
+    results = fetch_all(reg, tmp_path / "ws", run_export=True, runner=runner)
+    assert results[0]["exported"] is True
+    assert len(runner.calls) == 1
+
+
+@pytest.mark.parametrize("gate", [None, {"ready_for_hub_live_execution": False}])
+def test_fetch_run_allows_test_mode_export_behind_closed_gate(tmp_path, gate):
+    reg = _gated_producer(tmp_path, "python3 scripts/federation_export.py --mode test", gate)
+    runner = FakeRunner()
+
+    results = fetch_all(reg, tmp_path / "ws", run_export=True, runner=runner)
+    assert results[0]["exported"] is True
+
+
+def test_fetch_without_run_never_reads_the_gate(tmp_path):
+    reg = _gated_producer(tmp_path, "python3 scripts/federation_export.py --mode production", None)
+
+    results = fetch_all(reg, tmp_path / "ws", run_export=False, runner=FakeRunner())
+    assert results[0]["exported"] is False
+
+
+def test_live_gate_open_is_closed_on_unreadable_manifest(tmp_path):
+    assert live_gate_open(tmp_path) is False  # no federation.json
+    (tmp_path / "federation.json").write_text("{not json")
+    assert live_gate_open(tmp_path) is False
+    (tmp_path / "federation.json").write_text("[]")
+    assert live_gate_open(tmp_path) is False
+
+
+def test_is_production_export():
+    assert is_production_export(["python3", "x.py", "--mode", "production"])
+    assert is_production_export(["python3", "x.py", "--mode=production"])
+    assert not is_production_export(["python3", "x.py", "--mode", "test"])
+    assert not is_production_export(["python3", "x.py"])
+    assert not is_production_export(["python3", "x.py", "--mode"])
