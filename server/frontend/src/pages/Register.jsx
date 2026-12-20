@@ -9,21 +9,23 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp
 import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
 import { toast } from "@/components/ui/use-toast";
+import { useT } from "@/i18n/useT";
 
 export default function Register() {
+  const { t } = useT();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [showOtp, setShowOtp] = useState(false);
   const [otpCode, setOtpCode] = useState("");
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
+    setError(null);
     if (password !== confirmPassword) {
-      setError("Passwords do not match");
+      setError({ key: "auth.passwords_mismatch" });
       return;
     }
     setLoading(true);
@@ -31,14 +33,14 @@ export default function Register() {
       await federation.auth.register({ email, password });
       setShowOtp(true);
     } catch (err) {
-      setError(err.message || "Registration failed");
+      setError(err.message ? { text: err.message } : { key: "auth.register.failed" });
     } finally {
       setLoading(false);
     }
   };
 
   const handleVerify = async () => {
-    setError("");
+    setError(null);
     setLoading(true);
     try {
       const result = await federation.auth.verifyOtp({ email, otpCode });
@@ -47,22 +49,22 @@ export default function Register() {
       }
       window.location.href = "/";
     } catch (err) {
-      setError(err.message || "Invalid verification code");
+      setError(err.message ? { text: err.message } : { key: "auth.verify.failed" });
     } finally {
       setLoading(false);
     }
   };
 
   const handleResend = async () => {
-    setError("");
+    setError(null);
     try {
       await federation.auth.resendOtp(email);
       toast({
-        title: "Code sent",
-        description: "Check your email for the new code.",
+        title: t("auth.verify.sent_title"),
+        description: t("auth.verify.sent_body"),
       });
     } catch (err) {
-      setError(err.message || "Failed to resend code");
+      setError(err.message ? { text: err.message } : { key: "auth.verify.resend_failed" });
     }
   };
 
@@ -74,12 +76,12 @@ export default function Register() {
     return (
       <AuthLayout
         icon={Mail}
-        title="Verify your email"
-        subtitle={`We sent a code to ${email}`}
+        title={t("auth.verify.title")}
+        subtitle={t("auth.verify.subtitle", { email })}
       >
         {error && (
-          <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
-            {error}
+          <div role="alert" className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
+            {error.text || t(error.key)}
           </div>
         )}
         <div className="flex justify-center mb-6">
@@ -89,6 +91,7 @@ export default function Register() {
             onChange={setOtpCode}
             autoFocus
             autoComplete="one-time-code"
+            aria-label={t("auth.verify.code")}
           >
             <InputOTPGroup>
               <InputOTPSlot index={0} />
@@ -107,17 +110,17 @@ export default function Register() {
         >
           {loading ? (
             <>
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              Verifying...
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" aria-hidden="true" />
+              {t("auth.verify.submitting")}
             </>
           ) : (
-            "Verify"
+            t("auth.verify.submit")
           )}
         </Button>
         <p className="text-center text-sm text-muted-foreground mt-4">
-          Didn't receive the code?{" "}
-          <button onClick={handleResend} className="text-primary font-medium hover:underline">
-            Resend
+          {t("auth.verify.not_received")}{" "}
+          <button type="button" onClick={handleResend} className="text-primary font-medium hover:underline">
+            {t("auth.verify.resend")}
           </button>
         </p>
       </AuthLayout>
@@ -127,13 +130,13 @@ export default function Register() {
   return (
     <AuthLayout
       icon={UserPlus}
-      title="Create your account"
-      subtitle="Sign up to get started"
+      title={t("auth.register.title")}
+      subtitle={t("auth.register.subtitle")}
       footer={
         <>
-          Already have an account?{" "}
+          {t("auth.register.have_account")}{" "}
           <Link to="/login" className="text-primary font-medium hover:underline">
-            Log in
+            {t("auth.login.submit")}
           </Link>
         </>
       }
@@ -144,7 +147,7 @@ export default function Register() {
         onClick={handleGoogle}
       >
         <GoogleIcon className="w-5 h-5 mr-2" />
-        Continue with Google
+        {t("auth.google")}
       </Button>
 
       <div className="relative mb-6">
@@ -152,19 +155,19 @@ export default function Register() {
           <div className="w-full border-t border-border" />
         </div>
         <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-card px-3 text-muted-foreground">or</span>
+          <span className="bg-card px-3 text-muted-foreground">{t("auth.or")}</span>
         </div>
       </div>
 
       {error && (
-        <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
-          {error}
+        <div role="alert" className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
+          {error.text || t(error.key)}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">{t("auth.email")}</Label>
           <div className="relative">
             <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
@@ -181,7 +184,7 @@ export default function Register() {
           </div>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor="password">{t("auth.password")}</Label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
@@ -197,7 +200,7 @@ export default function Register() {
           </div>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="confirm">Confirm Password</Label>
+          <Label htmlFor="confirm">{t("auth.confirm_password")}</Label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
@@ -215,11 +218,11 @@ export default function Register() {
         <Button type="submit" className="w-full h-12 font-medium" disabled={loading}>
           {loading ? (
             <>
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              Creating account...
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" aria-hidden="true" />
+              {t("auth.register.submitting")}
             </>
           ) : (
-            "Create account"
+            t("auth.register.submit")
           )}
         </Button>
       </form>
