@@ -86,7 +86,9 @@ collapses to one aggregated row whose `_producers` list records every contributo
 `federation_readiness_gate.ready_for_hub_discovery` lets the Hub list/aggregate a producer's
 already-published exports. `ready_for_hub_live_execution` (running the producer's
 `hub_callable_commands` against live sources) is a stricter gate, typically blocked until manual
-sources are materialized and runtime keys are supplied.
+sources are materialized and runtime keys are supplied. `hub fetch --run` enforces it for the
+one command it runs: a producer's `export_canonical` in `--mode production` is refused unless the
+gate is `true`, while a `--mode test` export runs with the gate closed.
 
 ## Evidence Object and epistemic state (candidate)
 
