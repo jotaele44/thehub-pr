@@ -267,6 +267,89 @@ npm run lint
 npm run build
 ```
 
+## Runtime receipt
+
+`.federation/runtime-receipt.json` is the hub's GUI runtime receipt: what a real
+browser observed on every GUI route, against the hub's own backend serving the
+committed fixture. The federation auditor clears the contract's `data`,
+`identity`, `geometry` and `device` dimensions
+(`.federation/gui_backend_contract.json`) only on this receipt
+(`federation-audit/README.md`, "Runtime receipts").
+`.github/workflows/gui-runtime-receipt.yml` re-runs the spec on every change, and
+`scripts/check_runtime_receipt.py` fails it unless the fresh run matches the
+committed receipt check for check.
+
+| File | Role |
+|---|---|
+| `runtime-receipt.playwright.config.mjs` | Desktop Chromium (1280×900) and Pixel 7 (390×844), no retries, one worker. Starts the backend on a store seeded from `data/aggregate` in the system temp directory, and the Vite dev server pointed at it. |
+| `tests/runtime-receipt.spec.mjs` | The observations. Routes come from `.federation/gui-capabilities.json`. |
+| `tests/support/runtime-receipt.mjs` | The reporter that writes the receipt. Rendered from `federation-templates/gui/runtime-receipt.mjs`; do not edit it here. |
+| `src/gis/testHandle.js` | A development-only registry of the MapLibre maps (`globalThis.__thehubMaps`), read by the geometry checks. The production build drops it. |
+
+What it observes:
+
+- **data**: every backend-backed route. The page requests its endpoints, they
+  answer 2xx, no backend request fails, the page raises no error, and the page
+  shows what the payload holds: ids, rows in payload order, counts, map
+  feature counts and Location Intel results.
+- **identity**: search result to evidence page, search result to entity page,
+  and source-monitor ledger row to detail page, five records each. The id in
+  the API response, on the page and in the URL must agree.
+- **geometry**: the five MapLibre maps of `/gis` (Property Map, AOI comparison,
+  both Digital Twin map panels, interpretive layers) and the marker map of
+  `/aguayluz`. Each must hold exactly the backend's features at their exact
+  coordinates, and render them where the payload puts them. The Digital Twin's
+  Cesium 3D panel is not read.
+- **device**: every route on both viewports, with no error and no horizontal
+  overflow.
+
+Data, identity and geometry are observed on desktop. Parameterised routes get
+ids the backend returns at run time.
+
+The run uses no outside network. The spec aborts every browser request to
+another host (map tiles, terrain, imagery). The backend's proxy variables point
+at a closed local port. Its one outside path, the GIS proxy, runs only when a
+user starts an online acquisition, which the spec never does.
+
+### Regenerating the receipt
+
+The receipt is bound to the commit it was generated at. A change under the
+contract's discovery roots or under the receipt's `bound_paths` makes it stale.
+Regenerate it and commit it with the change, or right after it.
+
+A stale receipt does not fail the `contract` job in
+`.github/workflows/gui-backend-parity-local.yml`: `RUNTIME_RECEIPT_STALE` is
+the one finding it lets through, as long as every check in the stale receipt
+passed. The federation audit still reports the four runtime dimensions as
+`RUNTIME_RECEIPT_STALE` until the receipt is regenerated. The `GUI Runtime
+Receipt` job re-runs the spec on every change and fails unless the fresh run
+matches the committed receipt, so a change that breaks a check or adds a route
+fails there whether or not you regenerate.
+
+1. Commit your change first. The recorder writes nothing when the tree differs
+   from `HEAD` in a watched or bound path.
+2. Ports 8000 and 5173 must be free.
+3. Install the requirements. At the repository root, run
+   `python3 -m pip install -e ".[server]"`. In `server/frontend`, run `npm ci`,
+   then `npx playwright install chromium`.
+4. Run the spec from `server/frontend`:
+
+```bash
+npx playwright test -c runtime-receipt.playwright.config.mjs
+```
+
+This writes `.federation/runtime-receipt.json`. Commit it.
+
+To compare a fresh run with the committed receipt without replacing it, do what CI
+does:
+
+```bash
+RUNTIME_RECEIPT_OUT="$(git rev-parse --show-toplevel)/artifacts/runtime-receipt.json" \
+  npx playwright test -c runtime-receipt.playwright.config.mjs
+cd "$(git rev-parse --show-toplevel)" && python3 scripts/check_runtime_receipt.py \
+  --committed .federation/runtime-receipt.json --fresh artifacts/runtime-receipt.json
+```
+
 ## Migration status
 
 Removed proprietary runtime packages, generated config folders, app-builder branding, function shims, and direct SDK imports. This app now relies on the backend repository and the Hub federation contract for data, authentication, functions, and review operations.

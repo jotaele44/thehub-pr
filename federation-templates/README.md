@@ -387,11 +387,14 @@ reporter that writes the receipt, `runtime-receipt.json` in the producer's
 The workflow re-runs the spec against the seeded backend and runs the comparator,
 which fails unless the fresh run matches the committed receipt check for check.
 
-`_runtime_receipt` is an adoption list too, JSX producers only. The repository's
+`_runtime_receipt` is an adoption list too. A listed repository needs
+`gui_node_version` and `gui_backend_requirements` in `producers.vars.yaml`, because
+the workflow installs Node and the backend from them. The repository's
 own adoption change adds what is not templated: the spec, the
 `runtime-receipt.playwright.config.mjs` that names this reporter with its
 `boundPaths` (relative to the repository root) and sets `retries: 0`, the committed receipt, and the contract's
-`runtime_evidence` pointing at it. Listed today: `centinelas-pr` and `skywatcher-pr`.
+`runtime_evidence` pointing at it. Listed today: `centinelas-pr`, `skywatcher-pr`
+and `thehub-pr` (whose frontend is `server/frontend`).
 
 Before changing `gui/check_gui_parity.py`, run it read-only against every producer
 checkout and compare with that producer's own result:
