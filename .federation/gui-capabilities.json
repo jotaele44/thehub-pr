@@ -906,12 +906,9 @@
     {
       "id": "build-observatory-v01",
       "classification": "client_only",
-      "status": "staged",
+      "status": "active",
       "requires_terminal": false,
-      "feature_flag": "observatory_local_snapshot_v01",
-      "tracking": "https://github.com/jotaele44/thehub-pr/pull/379",
-      "expires_on": "2026-12-31",
-      "rationale": "Audit-only local JSON graph visualization. Snapshot attestations remain PROVISIONAL; authoritative CI provenance and full topology are not implemented. Route is deliberately discoverable and staged, not certified.",
+      "rationale": "Audit-only local JSON graph visualization, reachable from the Federation navigation (Build Observatory). The page reads a snapshot the person picks from their own disk, in the browser, and sends nothing to the Hub: a file over 2 MB is refused, and a snapshot that is absent, malformed, names a component twice or has an edge to nothing is UNKNOWN, never empty or clear. A gate a local snapshot claims passed is shown as PROVISIONAL, never as verified, because a local file cannot establish that its evidence is authentic; stale or missing evidence is UNKNOWN. Active here means shipped, reachable and tested end to end on a desktop and a tablet viewport; it is not a certification: attestations stay PROVISIONAL, and authoritative CI provenance, trusted ingestion and a verified topology are not implemented (docs/observatory/README.md).",
       "frontend": {
         "routes": [
           "/build-observatory"
@@ -921,11 +918,17 @@
         ],
         "discoverability": [
           "server/frontend/src/lib/nav.js"
+        ],
+        "e2e_routes": [
+          "/build-observatory"
         ]
       },
       "tests": {
         "unit": [
           "server/frontend/src/features/observatory/status.test.js"
+        ],
+        "e2e": [
+          "server/frontend/tests/visual/gui-parity.spec.js"
         ]
       }
     },
