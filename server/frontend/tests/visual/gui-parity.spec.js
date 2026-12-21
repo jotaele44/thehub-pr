@@ -1886,6 +1886,105 @@ test.describe('source monitor', () => {
   });
 });
 
+// Build Observatory (build-observatory-v01). The page reads a JSON snapshot the person picks from their own disk, in the browser, and sends nothing. It is audit-only: a snapshot's
+// own claim that a gate passed is shown as PROVISIONAL, never as verified, and anything that is missing, stale or malformed is UNKNOWN, never empty or clear.
+const OBS_SHA = 'a'.repeat(40);
+const OBS_OTHER_SHA = 'b'.repeat(40);
+const obsGate = (state, evidenceSha = OBS_SHA) => ({ id: 'unit', required: true, state, evidence_id: 'run-1', evidence_sha: evidenceSha });
+const obsNode = (id, name, gates) => ({ id, name, source_sha: OBS_SHA, requirement_ids: [`REQ-${id}`], gates });
+const OBS_SNAPSHOT = {
+  sha: OBS_SHA,
+  components: [
+    obsNode('api', 'Hub API', [obsGate('PASS')]),
+    obsNode('ui', 'Hub UI', [obsGate('PASS', OBS_OTHER_SHA)]),
+    obsNode('etl', 'Hub ETL', [obsGate('FAIL')]),
+  ],
+  edges: [{ id: 'e1', source: 'ui', target: 'api', relationship_type: 'DECLARED_DEPENDENCY' }],
+};
+const obsFile = (body, name = 'snapshot.json') => ({ name, mimeType: 'application/json', buffer: Buffer.from(typeof body === 'string' ? body : JSON.stringify(body)) });
+
+test.describe('build observatory', () => {
+  const observatory = (page) => page.getByTestId('build-observatory');
+  test('is reachable from the navigation and, with no snapshot, says the state is unknown and that an empty view is not proof of completion', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/sources', { waitUntil: 'networkidle' });
+    await (await openPrimaryNav(page)).getByRole('link', { name: 'Build Observatory', exact: true }).click();
+    await expect(page).toHaveURL(/\/build-observatory$/);
+    await expect(page.getByRole('heading', { name: 'Federation Build Observatory', level: 1 })).toBeVisible();
+    await expect(page.getByTestId('build-observatory')).toBeVisible();
+    await expect((await openPrimaryNav(page)).locator('[aria-current="page"]')).toHaveAccessibleName('Build Observatory');
+    await expect(observatory(page).getByRole('status')).toHaveText('UNKNOWN — Snapshot absent or invalid');
+    await expect(page.getByText('No components available in this filter. This is not proof that work is complete.')).toBeVisible();
+    await expect(page.getByText('No dependency edges in this snapshot; absence is not proof of independence.')).toBeVisible();
+    await expect(page.getByText('files remain in this browser', { exact: false })).toBeVisible();
+  });
+
+  test('reads a snapshot from the person\'s own disk, shows a gate it claims passed only as PROVISIONAL, and sends nothing', async ({ page }, testInfo) => {
+    await mockApi(page);
+    await page.goto('/build-observatory', { waitUntil: 'networkidle' });
+    const requests = [];
+    page.on('request', (request) => requests.push({ url: request.url(), method: request.method(), body: request.postData() ?? '' }));
+
+    await page.getByLabel('Load a local, reviewed JSON graph snapshot').setInputFiles(obsFile(OBS_SNAPSHOT));
+    await expect(observatory(page).getByRole('status')).toHaveText(`Snapshot SHA: ${OBS_SHA} — 3 nodes, 1 edges`);
+    // what the snapshot claims is not what is shown: a claimed pass is untrusted, stale evidence is unknown, a failed gate is blocked
+    await expect(observatory(page).getByRole('button', { name: 'Hub API: PROVISIONAL' })).toBeVisible();
+    await expect(observatory(page).getByRole('button', { name: 'Hub UI: UNKNOWN' })).toBeVisible();
+    await expect(observatory(page).getByRole('button', { name: 'Hub ETL: BLOCKED' })).toBeVisible();
+    await expect(observatory(page).locator('button[aria-label$=": PASS"]')).toHaveCount(0);
+
+    // the inspector gives the reason and the gate records of the component picked
+    await observatory(page).getByRole('button', { name: 'Hub UI: UNKNOWN' }).click();
+    const inspector = observatory(page).getByRole('complementary', { name: 'Node evidence inspector' });
+    await expect(inspector).toContainText('UNKNOWN: Mandatory evidence missing or stale');
+    await expect(inspector).toContainText('Component ID: ui');
+    await expect(inspector).toContainText('unit: PASS — run-1');
+    await observatory(page).getByRole('button', { name: 'Hub API: PROVISIONAL' }).click();
+    await expect(inspector).toContainText('PROVISIONAL: Local snapshot is untrusted: gates asserted but authoritative provenance not verified');
+
+    // a declared edge is a declaration, not a verified integration
+    const edge = observatory(page).locator('li', { hasText: 'DECLARED_DEPENDENCY' });
+    await expect(edge).toContainText('Hub UI');
+    await expect(edge).toContainText('Hub API');
+    await expect(edge).toContainText('NOT CERTIFIED');
+    await expect(page.getByText('No dependency edges in this snapshot')).toHaveCount(0);
+
+    // nothing can be verified from a local file, so the verified-only view is empty, and says that is not proof either
+    await observatory(page).getByRole('button', { name: 'Verified only' }).click();
+    await expect(observatory(page).getByRole('button', { name: 'Verified only' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(observatory(page).locator('button[aria-label*=": "]')).toHaveCount(0);
+    await expect(page.getByText('No components available in this filter. This is not proof that work is complete.')).toBeVisible();
+    await observatory(page).getByRole('button', { name: 'Remaining dark' }).click();
+    await expect(observatory(page).getByRole('button', { name: 'Hub API: PROVISIONAL' })).toBeVisible();
+    await observatory(page).getByRole('button', { name: 'All', exact: true }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath('build-observatory.png'), fullPage: true });
+
+    // the file stayed in the browser: nothing was posted, and nothing that left carries the snapshot
+    expect(requests.filter((r) => r.method !== 'GET')).toEqual([]);
+    expect(JSON.stringify(requests)).not.toContain(OBS_SHA);
+    expect(JSON.stringify(requests)).not.toContain('Hub API');
+  });
+
+  test('refuses a file over 2 MB, and reads a malformed file as unknown, never as an empty or clear snapshot', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/build-observatory', { waitUntil: 'networkidle' });
+    const input = page.getByLabel('Load a local, reviewed JSON graph snapshot');
+    await input.setInputFiles({ name: 'big.json', mimeType: 'application/json', buffer: Buffer.alloc(2_000_001, 0x20) });
+    await expect(observatory(page).getByRole('alert')).toHaveText('Snapshot exceeds 2 MB limit');
+    await expect(observatory(page).getByRole('status')).toHaveText('UNKNOWN — Snapshot absent or invalid');
+    await input.setInputFiles(obsFile('{ not json', 'broken.json'));
+    await expect(observatory(page).getByRole('status')).toHaveText('UNKNOWN — Malformed JSON snapshot');
+    await expect(observatory(page).getByRole('alert')).toHaveCount(0);
+    // a snapshot that names a component twice, or an edge to nothing, is invalid, not silently trimmed
+    await input.setInputFiles(obsFile({ ...OBS_SNAPSHOT, components: [OBS_SNAPSHOT.components[0], OBS_SNAPSHOT.components[0]] }, 'dup.json'));
+    await expect(observatory(page).getByRole('status')).toHaveText('UNKNOWN — Duplicate or invalid component identifiers');
+    await input.setInputFiles(obsFile({ ...OBS_SNAPSHOT, edges: [{ id: 'e9', source: 'api', target: 'missing' }] }, 'orphan.json'));
+    await expect(observatory(page).getByRole('status')).toHaveText('UNKNOWN — Orphan or duplicate dependency edges');
+    await expect(observatory(page).locator('button[aria-label*=": "]')).toHaveCount(0);
+  });
+});
+
 // Phase 7, P7-A: the Environment tab's earthquake panel. The catalogue is served with the REAL answers frozen from the U.S. Geological Survey (and its CORS
 // header), and the page's clock is fixed to the moment they were read, so the window is the one they were asked for.
 const USGS_EARTHQUAKES = readJson('../../src/environment/fixtures/usgsEarthquakes.json');

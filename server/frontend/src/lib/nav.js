@@ -66,7 +66,7 @@ export const NAV_GROUPS = defineFederationNav([
       { label: navLabel("nav.anomaly_overlap"), path: "/anomaly-overlap", icon: Layers },
       { label: navLabel("nav.transition_audit"), path: "/transition", icon: Share2 },
       { label: navLabel("nav.module_readiness"), path: "/readiness", icon: Github },
-      { label: navLabel("nav.build_observatory"), path: "/build-observatory", icon: Network },
+      { label: navLabel("nav.build_observatory"), path: "/build-observatory", icon: Network, capabilityId: "build-observatory-v01" },
       { label: navLabel("nav.control_ledgers"), path: "/control", icon: Boxes },
     ],
   },
