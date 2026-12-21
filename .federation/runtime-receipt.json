@@ -1,8 +1,8 @@
 {
   "schema_version": "federation.gui-runtime-receipt/1.0",
   "repository": "Jotaele44/thehub-pr",
-  "subject_commit": "edeb2e76b55cfc727641b4c18741fb4350a6f1d7",
-  "generated_at": "2026-12-20T23:56:37.568Z",
+  "subject_commit": "c3b9329b98b5a15f1b13a26d17829f2091f4462b",
+  "generated_at": "2026-12-21T22:44:05.017Z",
   "generator": {
     "tool": "playwright",
     "version": "1.65.0",
@@ -230,6 +230,14 @@
           "detail": "/aguayluz at 1280x900: 4 backend responses, all 2xx/3xx, no horizontal overflow"
         },
         {
+          "id": "device:desktop:/build-observatory",
+          "kind": "device_route",
+          "target": "/build-observatory",
+          "device": "desktop",
+          "outcome": "pass",
+          "detail": "/build-observatory at 1280x900: 2 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
           "id": "device:desktop:/constellation",
           "kind": "device_route",
           "target": "/constellation",
@@ -348,6 +356,14 @@
           "device": "mobile_web",
           "outcome": "pass",
           "detail": "/aguayluz at 390x844: 4 backend responses, all 2xx/3xx, no horizontal overflow"
+        },
+        {
+          "id": "device:mobile_web:/build-observatory",
+          "kind": "device_route",
+          "target": "/build-observatory",
+          "device": "mobile_web",
+          "outcome": "pass",
+          "detail": "/build-observatory at 390x844: 2 backend responses, all 2xx/3xx, no horizontal overflow"
         },
         {
           "id": "device:mobile_web:/constellation",

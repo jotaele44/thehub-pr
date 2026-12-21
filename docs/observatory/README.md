@@ -25,6 +25,11 @@ This branch adds a read-only, lazy-loaded route at `/build-observatory`, local r
 
 **Warning:** This format is a prototype UI contract. It checks formal evidence fields but cannot establish that an evidence ID corresponds to an authentic run. Therefore, a locally claimed PASS is rendered PROVISIONAL, never PASS; local JSON cannot illuminate a certified node. Do not treat local supplied data as trusted certification authority. Future certification must verify signed/pinned manifests and authoritative CI provenance server-side.
 
+## Status in the GUI capability map
+`build-observatory-v01` was recorded `staged` (with a feature flag, a tracking link and an expiry of 2026-12-31) when this page was added. It is now `active` in `.federation/gui-capabilities.json`: the page is reachable from the Federation navigation, carries its `capabilityId` there, and is tested end to end in a real browser on a desktop and a tablet viewport (`server/frontend/tests/visual/gui-parity.spec.js`, "build observatory"). The staged entry named a feature flag, `observatory_local_snapshot_v01`, that no code read: the page was already reachable, so the staged status described something that was not true.
+
+Active means shipped, reachable and tested. It is **not** a certification. The end-to-end test pins what the page must keep saying: a snapshot that is absent, malformed, over 2 MB, names a component twice or has an edge to nothing is UNKNOWN; a gate a local snapshot claims passed is PROVISIONAL, never PASS; stale evidence is UNKNOWN; a declared edge is NOT CERTIFIED; nothing is sent from the browser. It does not cover a phone-sized viewport, an accessibility scan of this page, or any of the items under "Next phases", which stay open.
+
 ## Local verification (repository root)
 ```sh
 cd server/frontend
@@ -34,7 +39,7 @@ npm run typecheck
 npm run test -- --run src/features/observatory/status.test.js
 npm run build
 ```
-Deployment and promotion remain blocked until exact-head tests pass, evidence provenance has been hardened, production data adapters are integrated, and browser/mobile gates pass.
+The browser end-to-end test runs with the rest of the Hub's (`cd server/frontend && npx playwright test -g "build observatory"`). Certification of the observatory remains blocked until evidence provenance has been hardened, production data adapters are integrated, and phone-sized and accessibility gates pass.
 
 ## Next phases
 1. Audit and freeze complete federation repo inventory. Existing registry membership is not proof of complete GitHub inventory.

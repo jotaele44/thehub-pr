@@ -367,7 +367,7 @@ a change to this document and to the checker.
 
 The registry requires a `capabilityId` on every entry (§4). The Hub's registry
 is built with the migration waiver because most Hub pages predate the manifest:
-9 of its 32 entries name a capability, and these 23 do not yet.
+10 of its 33 entries name a capability, and these 23 do not yet.
 
 `/`, `/hub`, `/spiderweb`, `/ovnis`, `/centinelas`, `/crossover`,
 `/anomaly-overlap`, `/transition`, `/readiness`, `/control`, `/programs`,
