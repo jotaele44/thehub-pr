@@ -8,7 +8,10 @@ function firstValue(row, keys) {
   return undefined;
 }
 
+// A missing coordinate is null, not 0: Number(null) and Number('') are 0, which
+// would put a record without coordinates on the map at 0°, 0°.
 function finiteNumber(value) {
+  if (value === null || value === undefined || String(value).trim() === '') return null;
   const number = typeof value === 'number' ? value : Number(value);
   return Number.isFinite(number) ? number : null;
 }

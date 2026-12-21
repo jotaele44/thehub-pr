@@ -84,7 +84,7 @@ export default function SourceMonitorDetail() {
           : t('sources.monitor.detail.intro_legacy')} />
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section aria-labelledby="monitor-normalized" className="rounded-xl border border-border bg-card p-4">
+        <section aria-labelledby="monitor-normalized" className="min-w-0 rounded-xl border border-border bg-card p-4">
           <h2 id="monitor-normalized" className="mb-2 text-sm font-semibold">{t('sources.monitor.detail.monitoring')}</h2>
           <dl className="divide-y divide-border">
             <Field label={t('field.source_id')}><IdCode>{row.source_id}</IdCode></Field>
@@ -136,7 +136,7 @@ export default function SourceMonitorDetail() {
           </p>
         </section>
 
-        <section aria-labelledby="monitor-lineage" className="rounded-xl border border-border bg-card p-4">
+        <section aria-labelledby="monitor-lineage" className="min-w-0 rounded-xl border border-border bg-card p-4">
           <h2 id="monitor-lineage" className="mb-2 text-sm font-semibold">{t('sources.monitor.detail.lineage')}</h2>
           <dl className="divide-y divide-border">
             <Field label={t('sources.monitor.detail.registry_file')}><code>{row.lineage?.registry_path}</code></Field>

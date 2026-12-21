@@ -88,7 +88,7 @@ The recorder, a comparator and the CI job that runs both are federation template
 
 The hub verifies a receipt's structure, binding and freshness. It cannot prove a browser produced it; the producer's CI re-run is what holds the committed copy to account. This is separate from `runtime-certify`, which boots the topology's probes in a shadow copy of the workspace and records gate results, not GUI observations.
 
-The hub has no receipt of its own yet, so its contract states all four runtime dimensions as OPEN. Until it commits one, its local contract job (`.github/workflows/gui-backend-parity-local.yml`) tolerates `RUNTIME_DIMENSION_OPEN` and no other material finding. A runtime PASS without a valid receipt still fails that job.
+The hub's own receipt is `.federation/runtime-receipt.json`, written by `server/frontend/runtime-receipt.playwright.config.mjs` ("Runtime receipt" in `server/frontend/README.md` says how to regenerate it). Its contract cites that receipt for all four runtime dimensions. Its local contract job (`.github/workflows/gui-backend-parity-local.yml`) fails on every material finding except `RUNTIME_RECEIPT_STALE`. A stale receipt is still read there, and the job fails if any of its dimensions or checks did not pass, because a stale finding hides the receipt's own outcomes. The audit itself still reports the stale finding until the receipt is regenerated; `gui-runtime-receipt.yml` re-runs the spec on every change and fails unless it matches the committed receipt.
 
 ## Current limitation
 

@@ -553,12 +553,12 @@ keeps its runtime-matrix test.
 
 Runtime receipts are adopted separately, through a third set, `_runtime_receipt`
 (the recorder `runtime-receipt.mjs`, the comparator `check_runtime_receipt.py`
-and the `gui-runtime-receipt.yml` workflow; JSX producers only). A repository's
+and the `gui-runtime-receipt.yml` workflow). A repository's
 adoption change adds its own receipt spec and Playwright config, commits the
 receipt, and points `runtime_evidence` in its GUI backend contract at it. A
 runtime dimension of that contract clears only on such a receipt; the rule is
 "Runtime receipts" in `federation-audit/README.md`. Order: `centinelas-pr`,
-then `skywatcher-pr`.
+then `skywatcher-pr`, then `thehub-pr`.
 
 ## 13. Changing the rules
 
