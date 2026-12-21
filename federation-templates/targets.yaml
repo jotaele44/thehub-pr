@@ -89,11 +89,12 @@ _gui_code: &gui_code
 # the receipt spec imports, the comparator, and the CI job that re-runs the spec
 # and compares. Also an adoption list. A repository is added by the hub change
 # that starts its adoption; its own change then adds the spec, the Playwright
-# config, the committed receipt and the contract update together. JSX producers
-# only: the workflow installs the backend from gui_backend_requirements.
-# Adoption order: centinelas-pr, skywatcher-pr.
+# config, the committed receipt and the contract update together. Every listed
+# repository needs gui_node_version and gui_backend_requirements in
+# producers.vars.yaml: the workflow installs Node and the backend from them.
+# Adoption order: centinelas-pr, skywatcher-pr, thehub-pr.
 _runtime_receipt: &runtime_receipt
-  [centinelas-pr, skywatcher-pr]
+  [centinelas-pr, skywatcher-pr, thehub-pr]
 # Merge integrity (baseline/check_merge_integrity.py). The checker goes to every
 # repository; each main passes it. aguayluz-pr gets the checker but keeps its own
 # merge-integrity.yml, which also runs a `javascript` job over its dashboard.
