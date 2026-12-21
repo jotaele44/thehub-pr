@@ -130,7 +130,7 @@ function RiskActivityRow({ item }) {
           <StatusChip map={item.statusMap} value={item.status} />
           <span className="text-xs text-muted-foreground">{kindLabel}</span>
           {item.entityName && <span className="text-xs text-muted-foreground">· {item.entityName}</span>}
-          <IdCode>{item.recordId}</IdCode>
+          <IdCode className="min-w-0 break-all">{item.recordId}</IdCode>
         </div>
         <p className="text-sm text-foreground/90 truncate" title={title}>{title}</p>
         <div className="text-[11px] text-muted-foreground mt-0.5">

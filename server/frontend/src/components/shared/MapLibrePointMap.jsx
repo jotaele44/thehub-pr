@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef } from "react";
 import { maplibregl } from "@/gis/maplibre";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { exposeMap } from "@/gis/testHandle";
 import { loadMunicipiosGeoJSON, MUNICIPIOS_STYLE } from "./MunicipiosLayer";
 
 const PR_CENTER = Object.freeze([-66.4, 18.22]);
@@ -76,6 +77,8 @@ export default function MapLibrePointMap({ points = [], height = 480, zoom = 9, 
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const markersRef = useRef([]);
+  // The points the current markers were made from, in the same order.
+  const pointsRef = useRef([]);
   const valid = useMemo(() => normalizeMapPoints(points), [points]);
   const center = valid.length ? [valid[0].lon, valid[0].lat] : PR_CENTER;
 
@@ -96,7 +99,15 @@ export default function MapLibrePointMap({ points = [], height = 480, zoom = 9, 
       if (municipios) addMunicipios(map, municipios);
     });
     mapRef.current = map;
+    const unexpose = exposeMap("shared-maplibre-map", map, {
+      markers: () => markersRef.current.map((marker, index) => ({
+        id: String(pointsRef.current[index]?.id ?? ""),
+        lngLat: marker.getLngLat().toArray(),
+        element: marker.getElement(),
+      })),
+    });
     return () => {
+      unexpose();
       markersRef.current.forEach((marker) => marker.remove());
       markersRef.current = [];
       map.remove();
@@ -114,6 +125,7 @@ export default function MapLibrePointMap({ points = [], height = 480, zoom = 9, 
       if (onPointSelect) marker.getElement().addEventListener("click", () => onPointSelect(point));
       return marker;
     });
+    pointsRef.current = valid;
   }, [valid, onPointSelect]);
 
   return <div className="rounded-lg overflow-hidden border border-border" style={{ height }}><div ref={containerRef} data-testid="shared-maplibre-map" style={{ height: "100%", width: "100%" }} /></div>;
