@@ -46,4 +46,16 @@ describe('intelligence domain adapters', () => {
     const axes = INTELLIGENCE_ADAPTERS.aguayluz.getForensicAxes({ updated_date: '2026-08-25T02:00:00Z' });
     expect(axes.freshness).toBe('unknown');
   });
+
+  it('reads a missing coordinate as no coordinate, never as 0', () => {
+    for (const adapter of Object.values(INTELLIGENCE_ADAPTERS)) {
+      for (const missing of [null, undefined, '', '  ']) {
+        expect(adapter.getLatitude({ latitude: missing, longitude: missing })).toBeNull();
+        expect(adapter.getLongitude({ latitude: missing, longitude: missing })).toBeNull();
+      }
+      expect(adapter.getLatitude({ latitude: 0 })).toBe(0);
+      expect(adapter.getLatitude({ latitude: '18.2' })).toBe(18.2);
+      expect(adapter.getLongitude({ longitude: -66.5 })).toBe(-66.5);
+    }
+  });
 });
