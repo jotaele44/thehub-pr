@@ -1,4 +1,5 @@
 import React from "react";
+import { useT } from "@/i18n/useT";
 import StatusChip from "@/components/shared/StatusChip";
 import IdCode from "@/components/shared/IdCode";
 import EmptyState from "@/components/shared/EmptyState";
@@ -7,12 +8,13 @@ import { MapPin } from "lucide-react";
 
 // ILAP candidates / POIs are represented as GraphNodes with controlled node_type values.
 export default function IlapPanel({ ilapNodes }) {
+  const { t } = useT();
   if (!ilapNodes.length) {
     return (
       <EmptyState
         icon={MapPin}
-        title="No ILAP candidates / POIs yet"
-        description="ILAP candidates and points of interest are represented as GraphNodes with node_type ILAP_CANDIDATE, POI, LAND_DEVELOPMENT_SITE, or INFRASTRUCTURE_ADJACENT_POI. Add such nodes in Spiderweb to surface them here with their cross-module links."
+        title={t("crossover.ilap.empty")}
+        description={t("crossover.ilap.empty_body")}
       />
     );
   }
@@ -30,13 +32,13 @@ export default function IlapPanel({ ilapNodes }) {
           <div className="flex flex-wrap gap-1.5">
             {n.confidence && <StatusChip map={CONFIDENCE} value={n.confidence} />}
             {n.sensitivity && <StatusChip map={SENSITIVITY} value={n.sensitivity} />}
-            {n.municipality && <span className="text-xs text-muted-foreground inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{n.municipality}</span>}
+            {n.municipality && <span className="text-xs text-muted-foreground inline-flex items-center gap-1"><MapPin className="h-3 w-3" aria-hidden="true" />{n.municipality}</span>}
           </div>
           {(n.latitude || n.longitude) && (
             <div className="text-xs font-mono-id text-muted-foreground">{n.latitude ?? "—"}, {n.longitude ?? "—"}</div>
           )}
           {n.summary && <p className="text-xs text-foreground/80">{n.summary}</p>}
-          <p className="text-[11px] text-muted-foreground">Cross-module links surface in the matrix and pair panels via graph edges and shared attributes.</p>
+          <p className="text-[11px] text-muted-foreground">{t("crossover.ilap.note")}</p>
         </div>
       ))}
     </div>

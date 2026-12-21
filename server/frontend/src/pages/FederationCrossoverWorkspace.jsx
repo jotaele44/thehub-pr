@@ -1,4 +1,5 @@
 import React from "react";
+import { useT } from "@/i18n/useT";
 import { useCrossover } from "@/hooks/useCrossover";
 import { exportCrossoversCsv } from "@/lib/crossover-export";
 import PageHeader from "@/components/shared/PageHeader";
@@ -15,6 +16,7 @@ import EmptyState from "@/components/shared/EmptyState";
 import { GitCompareArrows, Download, Search, AlertTriangle } from "lucide-react";
 
 export default function FederationCrossoverWorkspace() {
+  const { t } = useT();
   const cx = useCrossover();
   const { isLoading, isError, filtered, crossovers, ilapNodes, summary, matrix, municipalities, agencies, vendorsList, filters, setFilters, resetFilters } = cx;
 
@@ -22,25 +24,25 @@ export default function FederationCrossoverWorkspace() {
     <div>
       <PageHeader
         icon={GitCompareArrows}
-        title="Federation Crossover Workspace"
-        description="Every area where two or more Federation modules overlap by location, entity, source, contract, agency, vendor, POI, case, airspace event, infrastructure asset, anomaly, or graph relationship. Explicit links take priority; inferred matches are candidates until review-verified. Correlation ≠ causation; UAP analysis is limited to pattern convergence."
+        title={t("crossover.title")}
+        description={t("crossover.description")}
         actions={
           <Button variant="outline" size="sm" onClick={() => exportCrossoversCsv(filtered)} disabled={!filtered.length}>
-            <Download className="h-4 w-4 mr-2" /> Export CSV
+            <Download className="h-4 w-4 mr-2" aria-hidden="true" /> {t("crossover.export_csv")}
           </Button>
         }
       />
 
       {isError ? (
-        <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-6 flex items-start gap-3">
-          <AlertTriangle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
+        <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-6 flex items-start gap-3">
+          <AlertTriangle className="h-5 w-5 text-destructive shrink-0 mt-0.5" aria-hidden="true" />
           <div>
-            <p className="text-sm font-medium text-destructive">Could not load all crossover ledgers</p>
-            <p className="text-xs text-muted-foreground mt-1">One or more contributing entities failed to load, so the crossover view may be incomplete. Reload the page; if it persists, check entity access.</p>
+            <p className="text-sm font-medium text-destructive">{t("crossover.load_failed")}</p>
+            <p className="text-xs text-muted-foreground mt-1">{t("crossover.load_failed_body")}</p>
           </div>
         </div>
       ) : isLoading ? (
-        <p className="text-sm text-muted-foreground p-6 text-center">Computing crossovers…</p>
+        <p role="status" className="text-sm text-muted-foreground p-6 text-center">{t("crossover.computing")}</p>
       ) : (
         <div className="space-y-6">
           <CrossoverSummary summary={summary} />
@@ -51,16 +53,16 @@ export default function FederationCrossoverWorkspace() {
 
           <Tabs defaultValue="matrix">
             <TabsList>
-              <TabsTrigger value="matrix">Matrix</TabsTrigger>
-              <TabsTrigger value="pairs">Pairwise Panels</TabsTrigger>
-              <TabsTrigger value="convergence">3+ Module Convergence ({summary.multiModule})</TabsTrigger>
-              <TabsTrigger value="ilap">ILAP / POIs ({ilapNodes.length})</TabsTrigger>
-              <TabsTrigger value="all">All Crossovers ({filtered.length})</TabsTrigger>
+              <TabsTrigger value="matrix">{t("crossover.tab.matrix")}</TabsTrigger>
+              <TabsTrigger value="pairs">{t("crossover.tab.pairs")}</TabsTrigger>
+              <TabsTrigger value="convergence">{t("crossover.tab.convergence", { count: summary.multiModule })}</TabsTrigger>
+              <TabsTrigger value="ilap">{t("crossover.tab.ilap", { count: ilapNodes.length })}</TabsTrigger>
+              <TabsTrigger value="all">{t("crossover.tab.all", { count: filtered.length })}</TabsTrigger>
             </TabsList>
 
             <TabsContent value="matrix" className="mt-4">
               <CrossoverMatrix matrix={matrix} onSelectPair={(key) => setFilters((f) => ({ ...f, pair: key }))} />
-              <p className="text-xs text-muted-foreground mt-2">Click a populated row to filter the “All Crossovers” tab by that pair.</p>
+              <p className="text-xs text-muted-foreground mt-2">{t("crossover.matrix_hint")}</p>
             </TabsContent>
 
             <TabsContent value="pairs" className="mt-4">
@@ -79,8 +81,8 @@ export default function FederationCrossoverWorkspace() {
               {filtered.length === 0 ? (
                 <EmptyState
                   icon={Search}
-                  title="No crossovers match these filters"
-                  description="Adjust or reset the filters. Pending and contradicted records are kept visible by default so uncertainty stays surfaced."
+                  title={t("crossover.no_match")}
+                  description={t("crossover.no_match_body")}
                 />
               ) : (
                 <div className="grid md:grid-cols-2 gap-3">

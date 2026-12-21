@@ -1,4 +1,5 @@
 import React from "react";
+import { useT } from "@/i18n/useT";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import StatusChip from "@/components/shared/StatusChip";
 import { MODULE_SHORT, TYPE_CHIP } from "@/lib/crossover-config";
@@ -6,20 +7,21 @@ import { TIER } from "@/lib/chips";
 import { cn } from "@/lib/utils";
 
 export default function CrossoverMatrix({ matrix, onSelectPair }) {
+  const { t } = useT();
   return (
     <div className="rounded-xl border border-border bg-card overflow-x-auto">
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Module Pair</TableHead>
-            <TableHead className="text-right">Total</TableHead>
-            <TableHead className="text-right">Verified</TableHead>
-            <TableHead className="text-right">Pending</TableHead>
-            <TableHead className="text-right">Contradicted</TableHead>
-            <TableHead className="text-right">Top Score</TableHead>
-            <TableHead>Dominant Tier</TableHead>
-            <TableHead>Common Type</TableHead>
-            <TableHead className="text-right">Open Gaps</TableHead>
+            <TableHead>{t("crossover.matrix.pair")}</TableHead>
+            <TableHead className="text-right">{t("crossover.matrix.total")}</TableHead>
+            <TableHead className="text-right">{t("crossover.matrix.verified")}</TableHead>
+            <TableHead className="text-right">{t("crossover.matrix.pending")}</TableHead>
+            <TableHead className="text-right">{t("crossover.matrix.contradicted")}</TableHead>
+            <TableHead className="text-right">{t("crossover.matrix.top_score")}</TableHead>
+            <TableHead>{t("crossover.matrix.tier")}</TableHead>
+            <TableHead>{t("crossover.matrix.type")}</TableHead>
+            <TableHead className="text-right">{t("crossover.matrix.gaps")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
