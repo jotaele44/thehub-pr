@@ -57,7 +57,7 @@ manifest's `ready_for_hub_live_execution` flag by
    pre-officialization sources (legislative calendars, municipal agendas,
    procurement notices) are described as future intake and are not yet wired.
 2. **Classify.** `src/centinelas/classify/classifier.py` labels each item with
-   one or more of six domains (keyword fast-path in `classify/rules.py`, Claude
+   one or more of seven domains (keyword fast-path in `classify/rules.py`, Claude
    Haiku fallback). The result is a `ClassifiedItem`, which *also* declares
    optional finance/location enrichment fields (`municipalities`, `agencies`,
    `estimated_value`, `signal_stage`, `beat`) — today the classifier never
