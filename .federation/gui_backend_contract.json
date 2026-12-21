@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/thehub-pr",
-  "source_commit": "90793b40402c89768af7ee5e066ea3c023f09952",
+  "source_commit": "c6c0d9aec064d212779e9a089a9f0b3fcc61cb7a",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -831,11 +831,11 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/pages/Login.jsx:49:Continue with Google",
+      "pattern": "server/frontend/src/pages/Login.jsx:51:unlabeled-control",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/pages/Login.jsx:49"
+        "server/frontend/src/pages/Login.jsx:51"
       ]
     },
     {
@@ -935,11 +935,11 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/pages/Register.jsx:141:Continue with Google",
+      "pattern": "server/frontend/src/pages/Register.jsx:144:unlabeled-control",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/pages/Register.jsx:141"
+        "server/frontend/src/pages/Register.jsx:144"
       ]
     },
     {
