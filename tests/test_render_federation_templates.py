@@ -593,6 +593,9 @@ _RUNTIME_RECEIPT_TARGETS = {
     "gui/check_runtime_receipt.py": "scripts/check_runtime_receipt.py",
     "gui/gui-runtime-receipt.yml": ".github/workflows/gui-runtime-receipt.yml",
 }
+# Where the runtime receipt workflow must render: the JSX producers, plus
+# thehub-pr, whose frontend is server/frontend.
+_RUNTIME_RECEIPT_RENDERED = sorted({*_JSX_PRODUCERS, "thehub-pr"})
 
 
 def _gui_targets():
@@ -727,9 +730,15 @@ def test_runtime_receipt_files_ship_as_one_unit():
     targets = _gui_targets()
     repo_sets = {frozenset(targets[t]["repos"]) for t in _RUNTIME_RECEIPT_TARGETS}
     assert len(repo_sets) == 1, repo_sets
-    # The workflow installs the backend from gui_backend_requirements and runs
-    # in frontend_dir, which only the JSX producers define as this job expects.
-    assert next(iter(repo_sets)) <= set(_JSX_PRODUCERS)
+    # The workflow runs in frontend_dir and installs Node and the backend from
+    # gui_node_version and gui_backend_requirements, so every adopter must
+    # define all three, and the renderer tests below must cover each adopter.
+    adopters = next(iter(repo_sets))
+    for program_id in adopters:
+        vars_ = _vars()[program_id]
+        for key in ("frontend_dir", "gui_node_version", "gui_backend_requirements"):
+            assert vars_.get(key), (program_id, key)
+    assert adopters <= set(_RUNTIME_RECEIPT_RENDERED)
 
 
 def test_runtime_receipt_tools_speak_the_auditor_schema():
@@ -837,7 +846,7 @@ def test_runtime_receipt_recorder_follows_symlinks_to_where_a_write_lands(tmp_pa
     ]
 
 
-@pytest.mark.parametrize("program_id", _JSX_PRODUCERS)
+@pytest.mark.parametrize("program_id", _RUNTIME_RECEIPT_RENDERED)
 def test_runtime_receipt_workflow_renders_valid_and_least_privilege(program_id):
     mod = _renderer()
     vars_ = _vars()[program_id]
