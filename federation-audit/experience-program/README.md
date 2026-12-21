@@ -79,6 +79,7 @@ someone other than the author of the work.
 | `qa/INDEPENDENT_REVIEW_PACKET.md` | For a reviewer other than the author: what each RC3/RC4 change did, its evidence, what to check, and a sign-off block. |
 | `qa/independent_review_20261209_item6.json` | The designated re-review of item 6 at the merged tab bar fix: method, measurements, findings and verdict. |
 | `qa/independent_review_20261215_item6b.json` | The designated second re-review of item 6 after the follow-up (thehub-pr#503) merged: the 2026-12-09 findings re-measured, new findings and verdict. |
+| `qa/independent_review_20261217_item6c.json` | The designated third re-review of item 6 after thehub-pr#569 merged: the pull-back and alignment changes tested before and after in three engines, the new unit tests run against the old code, mutants, findings and the ACCEPT verdict. |
 | `qa/independent_review_20261215_item1b.json` | The designated re-review of item 1 (design-system controls) after thehub-pr#538 merged: the 2026-12-01 required changes re-checked, new findings and verdict. |
 | `qa/independent_review_20261215_item2b.json` | The designated re-review of item 2 (skywatcher-pr) after skywatcher-pr#441 merged: the 2026-12-01 required changes re-checked, new findings and verdict. |
 | `qa/independent_review_20261215_item2c.json` | The designated third review of item 2 after skywatcher-pr#445 merged: the blur change re-checked in three engines, a new window-switch finding and verdict. |
@@ -407,7 +408,10 @@ written down here rather than claimed.
   (`independent_review_20261215_item6b.json`): the earlier findings are fixed, two new minor
   ones remain, and item 6 stays OPEN. Both are changed in a follow-up pull request (author's
   check in `rc4/thehub_tabs_followup2.json`; the ResearchHub and ResearchAssistant bars stay
-  left-aligned by the owner's decision of 2026-12-16), awaiting merge and re-review.
+  left-aligned by the owner's decision of 2026-12-16). That pull request (thehub-pr#569) merged
+  and was re-reviewed on 2026-12-17 at `main` `ad2a3c1` (`independent_review_20261217_item6c.json`):
+  accepted, with nothing required before pass; item 6 passes. With items 2-6 PASS, RC4's
+  `independent_review` is PASS (by Claude review agents the owner designated, not a person).
   The changes required for items 1-3 merged (item 1 thehub-pr#538, author's check
   `rc3/design_controls_followup.json`; item 2 skywatcher-pr#441; item 3 aguayluz-pr#520).
   Items 1 and 2 were re-reviewed on 2026-12-15 and accepted with changes again
@@ -440,8 +444,8 @@ written down here rather than claimed.
   before pass; two minor gaps remained in the reader self-check (a translucent background was
   asserted only relatively, and ancestor opacity was not covered). Both are closed in
   aguayluz-pr#527, merged as `62b99c9` and re-reviewed on 2026-12-16
-  (`independent_review_20261216_item3f.json`): accepted; item 3 passes. Item 6 stays OPEN
-  until its changes are re-checked and accepted by the reviewer.
+  (`independent_review_20261216_item3f.json`): accepted; item 3 passes. Item 6 was
+  accepted on 2026-12-17 (see above).
 - The `manual/` scripts are for VoiceOver, NVDA, Voice Control, TalkBack and
   touch devices. `screen_reader` and `touch_devices` stay `BLOCKED` until
   results come back, and are then recorded per configuration.

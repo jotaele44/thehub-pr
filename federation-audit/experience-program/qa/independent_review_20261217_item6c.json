@@ -1,0 +1,115 @@
+{
+ "schema": "federation.experience-program.independent-review/1",
+ "packet": "qa/INDEPENDENT_REVIEW_PACKET.md",
+ "reviewer": {
+  "name": "Claude review agent (one fresh agent with no prior session context)",
+  "designated_by": "repository owner (jotaele44), 2026-12-01; the same designation as qa/independent_review_20261201.json",
+  "relationship_to_work": "Not the author of the fixes; same model family as the authoring session. Given the code, qa/independent_review_20261215_item6b.json and thehub-pr#569's claims (C1-C6) as claims to test, not the author's conclusions. Not a human review.",
+  "date": "2026-12-17",
+  "method": "Detached worktree at thehub-pr main ad2a3c1 (tabs.jsx and tabs.test.jsx identical to c594bf8, the merge of thehub-pr#569) with the installed node_modules linked. tabs tests at head and with the pre-fix tabs.jsx swapped in; 14 mutants of the new logic; full vitest suite, eslint and docs-sync. Before (c594bf8^1) and after builds served by serve_snapshot.py and driven with Playwright in Chromium, Firefox and WebKit: about 110 runs at /crossover 375 px (wheel, direct scrollLeft and CDP touch scrolls, height and width resizes, label changes, keyboard and click focus, clamp then grow) and /research row gaps at 320 and 768 px. Every file restored, servers stopped, the temporary before worktree removed."
+ },
+ "items": {
+  "6": {
+   "scope": "thehub-pr server/frontend tab bar: src/components/ui/tabs.jsx, src/components/ui/tabs.test.jsx and the TabsList callers. Re-review of qa/independent_review_20261215_item6b.json after thehub-pr#569 (f6c260a, fb3a6ae; merge c594bf8).",
+   "head": "ad2a3c1060dc1ac961a66c996cbf63f861aa155b",
+   "engines": [
+    "chromium 157.0.8103.78",
+    "firefox 155.0",
+    "webkit 26.6 (Linux build, not Safari)"
+   ],
+   "verdict": "ACCEPT",
+   "tests": [
+    "tabs.test.jsx at head: 16 passed, 0 failed.",
+    "tabs.test.jsx with the pre-fix tabs.jsx (c594bf8^1): 3 failed, 13 passed. The pull-back on resize, pull-back on label change and stop-before-scroll tests fail; the resize-follow and resume-after-focus tests pass on the old code too, by design (they guard against over-correction).",
+    "14 mutants of the new logic: 6 killed (no on-check in relayout, scroll never stops following, no wheel listener, no touchstart listener, no pointerdown listener, focus does not turn following on); 8 survived (pointerdown on a tab also stops following, tolerance 2->200 px, tolerance ->any scroll, relayout not updating state.left, left recorded before the reveal, following on from mount, listener cleanup removed, wheel stops only when deltaX != 0).",
+    "Full vitest: 1632 passed, 1 failed, 22 skipped. The failure (src/gis/maplibre.test.js) and one file that fails to load (MapLibrePointMap.test.jsx) come from the maplibre worker path through the node_modules symlink outside the worktree (vite fs allow-list), not from the tab bar.",
+    "npm run lint: clean. tools/check_docs_sync.py --base c594bf8^1: 0 violations.",
+    "Browser: /crossover 375x700, 5 tabs, scrollWidth 681, clientWidth 343 (WebKit 333); 14 scenarios per engine per build, Chromium touch swipes and tap, a listener count, clamp-then-grow in 3 engines, /research row gaps at 320 and 768 px in 3 engines; about 110 runs."
+   ],
+   "previous_required": [
+    {
+     "item": "item6b required 1: no pull-back to the focused tab on resize or label change after the person scrolls the bar, with a test",
+     "status": "met",
+     "evidence": "Wheel scroll to the end, then resize or label change: new holds 338->338 (Chromium), 275->275 (Firefox), 348->348 (WebKit); old snaps to 0 in each. Same for height 700->640, width 375->360, another tab's label and the focused tab's label. Direct scrollLeft with no gesture: new 338/338/348 held, old ->0. Chromium CDP touch swipe: new 299->299 and 301->301, old 297->0 and 302->0. Three unit tests cover it and fail on the old code."
+    },
+    {
+     "item": "item6b required 2: decide the ResearchHub/ResearchAssistant alignment and correct the tabs.jsx comment",
+     "status": "met",
+     "evidence": "ResearchHub.jsx:164 and ResearchAssistant.jsx:170 unchanged, no justify-center, matching the owner decision 'Keep left' (2026-12-16) recorded in rc4/thehub_tabs_followup2.json. Rows start 4 px from the left in all 3 engines at 320 and 768 px. The false 'looks the same as centring' sentence is gone; the new comment (tabs.jsx:121-127) is accurate."
+    }
+   ],
+   "verified": [
+    {
+     "claim": "C1 no pull-back after a person scroll, 3 engines",
+     "result": "confirmed",
+     "evidence": "See previous_required 1; old build 0 in every run, no-op control unchanged in both builds."
+    },
+    {
+     "claim": "C2 focused tab still followed when nobody scrolled",
+     "result": "confirmed",
+     "evidence": "End then narrow to 330: new follows to 383 (Chromium, Firefox) and 393 (WebKit), right gap 3.6/3.8/3.7 px, identical to old. Label growth after End followed (338->505, 338->505, 348->509). Survives the browser's own clamp (widen to 520 then grow: 193->240, 203->250). The reveal's own scroll is not taken for a person's scroll in real browsers."
+    },
+    {
+     "claim": "C3 following resumes on the next focus",
+     "result": "confirmed",
+     "evidence": "Wheel, then End, then narrow to 330: new 338->383 / 348->393; not-refocused control holds 338. Wheel, ArrowRight, grow: follows (0->46, left gap 24.4 px)."
+    },
+    {
+     "claim": "C4 five new unit tests that fail on the old tabs.jsx",
+     "result": "partial",
+     "evidence": "Five tests exist and pass. Only 3 of 5 fail on the old code (the other two cannot, by design); the author's commit message says three. Mutation gaps remain (see findings)."
+    },
+    {
+     "claim": "C5 Research bars left-aligned per the owner's recorded decision",
+     "result": "confirmed",
+     "evidence": "Code matches the decision. The record's WebKit 768 px rows (4/55, 4/497) did not reproduce: measured 4/121.1, 4/97.2. Other rows match within 0.3 px. The owner's answer itself was not verified (outside the review)."
+    },
+    {
+     "claim": "C6 tabs.jsx alignment comment corrected",
+     "result": "confirmed",
+     "evidence": "Matches measurements; justify-center callers Spiderweb:77, Skywatcher:86, MoneySweep:100, AguaYLuz:303 confirmed. Small imprecision: the follow comment says following stops when the bar 'is scrolled another way', but a vertical wheel also stops it."
+    }
+   ],
+   "findings": [
+    {
+     "severity": "nit",
+     "summary": "No unit test guards the bar's own reveal scroll not being taken for a person's scroll, or several other branches.",
+     "evidence": "Surviving mutants: stop on any scroll (>=0); left recorded before revealInList; relayout not updating state.left; pointerdown on a tab; following from mount; listener cleanup removed. The first two would end following after any keyboard focus that scrolls the bar. Real browsers behave correctly today (C2)."
+    },
+    {
+     "severity": "nit",
+     "summary": "A vertical wheel over the bar stops following although the bar does not move.",
+     "evidence": "End, mouse.wheel(0,120), grow the focused label: new Firefox and WebKit stay at 338/348 with the tab 163 px past the right edge; old follows to 505/509; Chromium new followed (505)."
+    },
+    {
+     "severity": "nit",
+     "summary": "The claim that the new tests fail on the old code overstates it.",
+     "evidence": "3 of 5 fail; commit f6c260a says three."
+    },
+    {
+     "severity": "nit",
+     "summary": "Part of the author's WebKit 768 px alignment evidence does not reproduce.",
+     "evidence": "Recorded 4/55, 4/497; measured 4/121.1, 4/97.2. Does not change the decision."
+    },
+    {
+     "severity": "nit",
+     "summary": "Carried over: a tab revealed on the right ends about 23.5 px from the edge, not 24.",
+     "evidence": "Right gap 23.5 (Chromium), 23.6 (WebKit) after ArrowRight; scrollLeft is rounded."
+    }
+   ],
+   "required_before_pass": [],
+   "not_checked": [
+    "real iOS Safari or Android Chrome (touch measured only with Chromium CDP touch events)",
+    "a real scrollbar thumb drag (emulated by setting scrollLeft; pointerdown on the scrollbar not dispatched)",
+    "Firefox and Windows classic (non-overlay) scrollbars",
+    "RTL layouts (no RTL locale in the app)",
+    "Spanish labels (VITE_LOCALE_SWITCH off in this build)",
+    "screen-reader output",
+    "ResearchAssistant's inner chat-module bar in a browser (source only); /readiness",
+    "listener cleanup in Firefox and WebKit (Chromium: resize listeners 1 mounted, 0 after leaving, 0 after 5 round trips)",
+    "routes other than /crossover for the pull-back scenarios"
+   ]
+  }
+ },
+ "summary": "Item 6 passes. Both items 2026-12-15 required are met. After a person scrolls the bar (wheel, touch swipe or direct scrollLeft), a resize or label change no longer pulls it back: new holds 338/275/348 in Chromium/Firefox/WebKit where old snaps to 0. Following still works when nobody scrolled, after the bar's own reveal and the browser's own clamp, and resumes on the next focus. The Research bars match the owner's recorded 'Keep left' decision and the tabs.jsx comment is accurate. 16 tab tests pass, lint clean. C4 holds only partly (3 of 5 new tests fail on the old code, by design) and mutation testing leaves gaps; a vertical wheel stops following in Firefox and WebKit. All are optional nits; nothing is required before pass."
+}

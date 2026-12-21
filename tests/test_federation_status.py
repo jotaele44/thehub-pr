@@ -4,8 +4,15 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
 
-from hub.federation_status import _blocker_class, validate_federation
+
+from hub.federation_status import (
+    _blocker_class,
+    _export_mode,
+    _mode_disagreements,
+    validate_federation,
+)
 from hub.registry import Producer, Registry
 
 _VALID_FEDERATION_JSON = {
@@ -207,3 +214,155 @@ def test_validate_federation_no_federation_json_defaults_to_not_live(tmp_path):
     p = summary["producers"][0]
     assert p["live_execution_ready"] is False
     assert p["callable_commands"] == []
+
+
+# ── gate / export mode / package mode agreement (register row C-017) ──────────
+
+
+@pytest.mark.parametrize(
+    "cmd, expected",
+    [
+        (["python3", "scripts/federation_export.py", "--mode", "production"], "production"),
+        (["python3", "scripts/federation_export.py", "--mode=production"], "production"),
+        (["python3", "scripts/federation_export.py", "--mode", "test"], "test"),
+        (["python3", "scripts/federation_export.py", "--mode=test"], "test"),
+        (["python3", "scripts/federation_export.py"], None),
+        (["python3", "scripts/federation_export.py", "--mode"], None),
+        (None, None),
+    ],
+)
+def test_export_mode(cmd, expected):
+    assert _export_mode(cmd) == expected
+
+
+def test_mode_agreement_when_all_three_agree():
+    assert _mode_disagreements(gate_open=True, export_mode="production", package_mode="production") == []
+    assert _mode_disagreements(gate_open=False, export_mode="test", package_mode="test") == []
+    assert _mode_disagreements(gate_open=False, export_mode=None, package_mode=None) == []
+
+
+def test_mode_disagreement_production_export_behind_closed_gate():
+    reasons = _mode_disagreements(gate_open=False, export_mode="production", package_mode=None)
+    assert reasons == ["export_canonical requests --mode production but the live gate is not true"]
+
+
+def test_mode_disagreement_production_package_behind_closed_gate():
+    reasons = _mode_disagreements(gate_open=False, export_mode=None, package_mode="production")
+    assert reasons == ["committed package is stamped mode production but the live gate is not true"]
+
+
+def test_mode_disagreement_package_differs_from_export_command():
+    reasons = _mode_disagreements(gate_open=True, export_mode="production", package_mode="test")
+    assert reasons == [
+        "committed package is stamped mode test but export_canonical requests --mode production"
+    ]
+
+
+def test_mode_disagreement_test_export_behind_open_gate():
+    reasons = _mode_disagreements(gate_open=True, export_mode="test", package_mode=None)
+    assert reasons == ["the live gate is true but export_canonical requests --mode test"]
+
+
+def _producer_with(tmp_path, valid_package, *, gate, export_cmd, package_mode):
+    producer_dir = tmp_path / "prod"
+    producer_dir.mkdir()
+    fed = json.loads(json.dumps(_VALID_FEDERATION_JSON))
+    fed["federation_readiness_gate"]["ready_for_hub_live_execution"] = gate
+    fed["hub_callable_commands"]["export_canonical"] = export_cmd
+    (producer_dir / "federation.json").write_text(json.dumps(fed))
+    pkg_dst = producer_dir / "exports" / "federation"
+    pkg_dst.mkdir(parents=True)
+    for f in valid_package.iterdir():
+        (pkg_dst / f.name).write_bytes(f.read_bytes())
+    manifest = json.loads((pkg_dst / "manifest.json").read_text())
+    manifest["mode"] = package_mode
+    (pkg_dst / "manifest.json").write_text(json.dumps(manifest))
+    return validate_federation(_make_registry(producer_dir), tmp_path)["producers"][0]
+
+
+def test_validate_federation_reports_production_package_behind_closed_gate(tmp_path, valid_package):
+    """The Skywatcher shape: gate closed, test export, package stamped production."""
+    p = _producer_with(
+        tmp_path,
+        valid_package,
+        gate=False,
+        export_cmd="python3 scripts/federation_export.py --mode test",
+        package_mode="production",
+    )
+    assert p["export_mode"] == "test"
+    assert p["package_mode"] == "production"
+    assert p["mode_disagreements"] == [
+        "committed package is stamped mode production but the live gate is not true",
+        "committed package is stamped mode production but export_canonical requests --mode test",
+    ]
+
+
+def test_validate_federation_mode_report_leaves_blocker_class_alone(tmp_path, valid_package):
+    """A disagreement is reported, not enforced: the blocker class is what it was."""
+    p = _producer_with(
+        tmp_path,
+        valid_package,
+        gate=True,
+        export_cmd="python3 scripts/federation_export.py --mode test",
+        package_mode="test",
+    )
+    assert p["mode_disagreements"] == [
+        "the live gate is true but export_canonical requests --mode test"
+    ]
+    assert p["blocker_class"] == "ready"
+
+
+def test_validate_federation_truthy_gate_is_not_open_for_mode_agreement(tmp_path, valid_package):
+    p = _producer_with(
+        tmp_path,
+        valid_package,
+        gate="true",
+        export_cmd="python3 scripts/federation_export.py --mode production",
+        package_mode="production",
+    )
+    assert "export_canonical requests --mode production but the live gate is not true" in p[
+        "mode_disagreements"
+    ]
+
+
+def test_validate_federation_no_disagreement_without_a_named_mode(tmp_path, valid_package):
+    producer_dir = tmp_path / "prod"
+    producer_dir.mkdir()
+    (producer_dir / "federation.json").write_text(json.dumps(_VALID_FEDERATION_JSON_LIVE))
+    p = validate_federation(_make_registry(producer_dir), tmp_path)["producers"][0]
+    assert p["export_mode"] is None
+    assert p["package_mode"] is None
+    assert p["mode_disagreements"] == []
+
+
+_SIBLING_PRODUCERS = [
+    "moneysweep-pr",
+    "spiderweb-pr",
+    "aguayluz-pr",
+    "ovnis-pr",
+    "skywatcher-pr",
+    "centinelas-pr",
+]
+
+
+@pytest.mark.parametrize("repo", _SIBLING_PRODUCERS)
+def test_sibling_never_requests_production_export_behind_closed_gate(repo):
+    """Against a real sibling checkout: the one rule ``hub fetch --run`` enforces.
+
+    Skipped where the sibling is not checked out (CI). The other disagreements are
+    reported by ``hub validate-federation`` and are not asserted here, because they
+    are open findings a producer may hold until its owner decides.
+    """
+    base = Path(__file__).resolve().parents[2] / repo
+    if not (base / "federation.json").is_file():
+        pytest.skip(f"{repo} is not checked out beside the hub")
+    fed = json.loads((base / "federation.json").read_text())
+    gate = fed.get("federation_readiness_gate", {})
+    reasons = _mode_disagreements(
+        gate_open=isinstance(gate, dict) and gate.get("ready_for_hub_live_execution") is True,
+        export_mode=_export_mode(
+            (fed.get("hub_callable_commands") or {}).get("export_canonical", "").split()
+        ),
+        package_mode=None,
+    )
+    assert "export_canonical requests --mode production but the live gate is not true" not in reasons
