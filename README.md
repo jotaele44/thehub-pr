@@ -26,7 +26,7 @@ A separate analytical consumer may read Hub aggregate outputs to rank leads. It 
 | `aguayluz-pr` | [`aguayluz-pr`](https://github.com/jotaele44/aguayluz-pr) | Water, wastewater, power, outage, and recovery-project monitoring | Real-data partial producer |
 | `ovnis-pr` | [`OVNIS`](https://github.com/jotaele44/ovnis-pr) | Puerto Rico historical case corpus | Case-corpus producer |
 | `skywatcher-pr` | [`skywatcher-pr`](https://github.com/jotaele44/skywatcher-pr) | Airspace / aircraft intelligence and FR24 ingestion | Airspace producer; live execution blocked until non-synthetic observation export exists |
-| `centinelas-pr` | [`centinelas-pr`](https://github.com/jotaele44/centinelas-pr) | Pre-officialization public-interest signal monitoring (upstream of moneysweep-pr) | Pre-signal producer; live execution blocked until real (non-synthetic) signal intake exists |
+| `centinelas-pr` | [`centinelas-pr`](https://github.com/jotaele44/centinelas-pr) | Pre-officialization public-interest signal monitoring (upstream of moneysweep-pr) | Pre-signal producer; exports its real signal ledger in production mode, with its live-execution gate open |
 
 ## The producer contract
 
@@ -95,8 +95,8 @@ Two details worth knowing before touching that workflow:
   `scripts/fixture_drift.py` compares content with those fields removed, so a PR appears only
   when producer data really moved.
 
-No secret is used. The producer repos are public and the PR is same-repo, so the built-in
-`GITHUB_TOKEN` pushes the branch and opens the PR, provided the repository allows that
+Publishing the PR uses no stored secret. The producer repos are public and the PR is
+same-repo, so the built-in `GITHUB_TOKEN` pushes the branch and opens the PR, provided the repository allows that
 (Settings → Actions → General → *Allow GitHub Actions to create and approve pull requests*).
 Without that setting, a run with new data fails at opening the PR with an error naming it.
 CI runs on a PR that token opens wait for a maintainer to approve them, so the workflow runs

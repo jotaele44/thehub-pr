@@ -72,12 +72,12 @@ jobs:
       - name: Snapshot the committed fixture
         run: cp -r data/aggregate "$RUNNER_TEMP/baseline"
 
-      # `--run` is required, not an optimisation. Only moneysweep-pr commits its
-      # canonical export package; the other five materialise theirs by running
-      # their own export_canonical command. Without --run the aggregate sees one
-      # producer and collapses to 200 entities / 9 collections, against 35,888
-      # and 20 with it — so a fixture built without --run would replace real
-      # federation data with a moneysweep-only stub.
+      # `--run` is required, not an optimisation. Only moneysweep-pr and
+      # skywatcher-pr commit a canonical export package; the others materialise
+      # theirs by running their own export_canonical command. Without --run the
+      # aggregate sees only the committed packages and collapses to a fraction
+      # of the 35,888 entities / 20 collections a full run yields — so a fixture
+      # built without --run would replace real federation data with a stub.
       - name: Fetch producers and run their exports
         run: hub fetch --root ws --run
 

@@ -11,6 +11,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from .fetch import _is_production_export, export_command
 from .manifest import load_and_validate_manifest
 from .registry import Producer, Registry
 from .spatial import SpatialContractError, load_spatial_manifest
@@ -38,6 +39,9 @@ class ProducerReadiness:
     live_execution_ready: bool
     callable_commands: List[str]
     last_package_timestamp: Optional[str]
+    export_mode: Optional[str]
+    package_mode: Optional[str]
+    mode_disagreements: List[str]
     blocker_class: str
     errors: List[str]
 
@@ -75,6 +79,44 @@ def _blocker_class(
     return "ready"
 
 
+def _export_mode(cmd: Optional[List[str]]) -> Optional[str]:
+    """The mode an ``export_canonical`` command names, or None when it names none."""
+    if not cmd:
+        return None
+    if _is_production_export(cmd):
+        return "production"
+    for i, token in enumerate(cmd):
+        if token == "--mode=test" or (token == "--mode" and cmd[i + 1 : i + 2] == ["test"]):
+            return "test"
+    return None
+
+
+def _mode_disagreements(
+    *,
+    gate_open: bool,
+    export_mode: Optional[str],
+    package_mode: Optional[str],
+) -> List[str]:
+    """Where a producer's live gate, export command and committed package disagree.
+
+    A report only: it changes no blocker class, exit code or gate. The first rule
+    is the one ``hub fetch --run`` enforces (see ``fetch.fetch_all``).
+    """
+    reasons: List[str] = []
+    if export_mode == "production" and not gate_open:
+        reasons.append("export_canonical requests --mode production but the live gate is not true")
+    if package_mode == "production" and not gate_open:
+        reasons.append("committed package is stamped mode production but the live gate is not true")
+    if export_mode and package_mode and export_mode != package_mode:
+        reasons.append(
+            f"committed package is stamped mode {package_mode} "
+            f"but export_canonical requests --mode {export_mode}"
+        )
+    if export_mode == "test" and gate_open:
+        reasons.append("the live gate is true but export_canonical requests --mode test")
+    return reasons
+
+
 def _read_federation_json(manifest_path: Path) -> Dict[str, Any]:
     try:
         return json.loads(manifest_path.read_text())
@@ -98,6 +140,9 @@ def validate_federation(registry: Registry, root: str | Path = ".") -> Dict[str,
         manifest_present = manifest_path.exists()
         manifest_valid = False
         live_execution_ready = False
+        gate_open = False
+        export_mode: Optional[str] = None
+        package_mode: Optional[str] = None
         callable_commands: List[str] = []
 
         if manifest_present:
@@ -111,6 +156,10 @@ def validate_federation(registry: Registry, root: str | Path = ".") -> Dict[str,
             gate = fed_data.get("federation_readiness_gate", {})
             live_execution_ready = bool(gate.get("ready_for_hub_live_execution", False))
             callable_commands = sorted(fed_data.get("hub_callable_commands", {}).keys())
+            # The gate is open only on a literal true, as in fetch._live_gate_open.
+            gate_open = isinstance(gate, dict) and gate.get("ready_for_hub_live_execution") is True
+            if manifest_path.name == "federation.json":
+                export_mode = _export_mode(export_command(base))
 
         spatial_manifest_present = spatial_manifest_path.exists()
         spatial_manifest_valid = False
@@ -147,6 +196,8 @@ def validate_federation(registry: Registry, root: str | Path = ".") -> Dict[str,
                 try:
                     pkg_manifest = json.loads(pkg_manifest_path.read_text())
                     last_package_timestamp = pkg_manifest.get("created_at")
+                    stamped = pkg_manifest.get("mode")
+                    package_mode = stamped if isinstance(stamped, str) else None
                 except (OSError, json.JSONDecodeError):
                     pass
 
@@ -180,6 +231,13 @@ def validate_federation(registry: Registry, root: str | Path = ".") -> Dict[str,
                 live_execution_ready=live_execution_ready,
                 callable_commands=callable_commands,
                 last_package_timestamp=last_package_timestamp,
+                export_mode=export_mode,
+                package_mode=package_mode,
+                mode_disagreements=_mode_disagreements(
+                    gate_open=gate_open,
+                    export_mode=export_mode,
+                    package_mode=package_mode,
+                ),
                 blocker_class=blocker_class,
                 errors=errors,
             )

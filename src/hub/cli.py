@@ -179,6 +179,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                     f"declared={p['declared_status']:20} "
                     f"live={live}  cmds={cmds}  ts={ts}"
                 )
+                for reason in p["mode_disagreements"]:
+                    print(f"{'':16} mode disagreement: {reason}")
         return 0 if summary["ready_count"] == summary["producer_count"] else 1
 
     if args.cmd == "fetch":
