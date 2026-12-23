@@ -34,6 +34,7 @@ import re
 import signal
 import subprocess
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Sequence
@@ -52,6 +53,7 @@ ARCHIVE_PREFIX = "refs/federation-archive/"
 MARKER = "federation.mirrorof"
 ARCHIVE_COUNT = "federation.archiverefs"
 DEFAULT_TIMEOUT = 3600
+STALE_LOCK_SECONDS = 600
 LFS_HELPER = (
     '!f() { test "$1" = get && '
     f'printf "username=x-access-token\\npassword=%s\\n" "${TOKEN_ENV}"; }}; f'
@@ -125,6 +127,21 @@ def child_env(token: str | None, for_lfs: bool = False) -> dict[str, str]:
     return env
 
 
+def _stop(proc: subprocess.Popen[str]) -> None:
+    """End git and its helpers. Ask first, so that git removes its lock files."""
+    try:
+        os.killpg(proc.pid, signal.SIGTERM)
+        proc.communicate(timeout=5)
+    except (ProcessLookupError, PermissionError, subprocess.TimeoutExpired):
+        pass
+    finally:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):  # it has already finished
+            pass
+        proc.communicate()
+
+
 class Git:
     """Runs git with a clean environment, a timeout and redacted errors."""
 
@@ -151,11 +168,7 @@ class Git:
         try:
             out, err = proc.communicate(stdin, timeout=self._timeout)
         except BaseException as exc:
-            try:
-                os.killpg(proc.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-            proc.communicate()
+            _stop(proc)
             if isinstance(exc, subprocess.TimeoutExpired):
                 raise MirrorError(f"git {args[0]} timed out after {self._timeout}s") from None
             raise
@@ -222,11 +235,24 @@ def is_mirror_of(git: Git, mirror: Path, repo: str) -> bool:
     return found == repo
 
 
+def clear_stale_locks(mirror: Path) -> None:
+    """Remove git lock files left by a crash or power cut; they would block every later run.
+
+    The caller holds the target's lock, so no other run is using the mirror. The age limit
+    covers a git process that outlived a killed run. No ref name can end in ".lock".
+    """
+    oldest = time.time() - STALE_LOCK_SECONDS
+    for lock in [*mirror.glob("*.lock"), *(mirror / "refs").rglob("*.lock")]:
+        if lock.is_file() and lock.stat().st_mtime < oldest:
+            lock.unlink()
+
+
 def ensure_mirror(git: Git, mirror: Path, repo: str, url: str) -> None:
     if mirror.exists() and any(mirror.iterdir()) and not is_mirror_of(git, mirror, repo):
         raise MirrorError(f"{mirror} exists and is not a mirror of {repo}; left untouched")
     # Mark first: a run killed in between then leaves a folder the next run accepts.
     mirror.mkdir(exist_ok=True)
+    clear_stale_locks(mirror)
     git.run(["config", "--file", str(mirror / "config"), MARKER, repo])
     git.run(["init", "--quiet", "--bare", "--template=", str(mirror)])
     git.run(["config", "remote.origin.url", url], cwd=mirror)

@@ -459,6 +459,32 @@ def test_sigterm_stops_git_before_releasing_the_lock(world):
         os.kill(int(pid_file.read_text()), 0)
 
 
+def test_git_is_asked_to_stop_before_it_is_killed(tmp_path):
+    """Killed outright, git would leave a lock file that blocks every later run."""
+    script = "!trap 'touch cleaned; exit 1' TERM; sleep 30 & wait"
+    with pytest.raises(mf.MirrorError, match="timed out"):
+        mf.Git(token=None, timeout=1).run(["-c", f"alias.nap={script}", "nap"], cwd=tmp_path)
+    assert (tmp_path / "cleaned").exists()
+
+
+def test_lock_files_left_by_a_crash_do_not_block_later_runs(world):
+    _, work = world.make()
+    git(work, "push", "-q", "origin", "main:other")
+    world.run()
+    names = ("packed-refs.lock", "config.lock", "HEAD.lock", "refs/heads/main.lock")
+    locks = [world.mirror() / name for name in names]
+    commit(work, "f.txt", "newer")
+    git(work, "push", "-q", "origin", "main", ":other")
+    for lock in locks:
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        lock.touch()
+    assert world.run() == 1  # recent, so possibly in use
+    for lock in locks:
+        os.utime(lock, (1, 1))
+    assert world.run() == 0
+    assert "heads/other" in archived(world)
+
+
 def test_hung_git_is_killed(tmp_path):
     with pytest.raises(mf.MirrorError, match="timed out"):
         mf.Git(token=None, timeout=1).run(["-c", "alias.nap=!sleep 30", "nap"], cwd=tmp_path)
