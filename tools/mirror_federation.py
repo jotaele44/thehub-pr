@@ -133,7 +133,7 @@ def _stop(proc: subprocess.Popen[str]) -> None:
         os.killpg(proc.pid, signal.SIGTERM)
         proc.communicate(timeout=5)
     except (ProcessLookupError, PermissionError, subprocess.TimeoutExpired):
-        pass
+        pass  # already finished, or ignoring the request: either way it is killed below
     finally:
         try:
             os.killpg(proc.pid, signal.SIGKILL)
