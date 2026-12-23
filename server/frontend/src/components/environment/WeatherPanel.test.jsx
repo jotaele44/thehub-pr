@@ -71,6 +71,54 @@ describe('opening the panel', () => {
   });
 });
 
+describe('the station registry, inside the panel', () => {
+  const registry = () => document.querySelector('[data-station-registry]');
+  const toggle = () => document.querySelector('[data-registry-toggle]');
+  const open = () => act(async () => { fireEvent.click(toggle()); });
+
+  it('is there once the list has been read, closed, and shares that one read: the list is asked for once, and the registry asks for nothing', async () => {
+    const loaders = renderReal();
+    await screen.findByText(/157 stations in Puerto Rico/);
+    expect(registry()).not.toBeNull();
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle()).toHaveTextContent('Station registry (157 listed)');
+    expect(document.querySelectorAll('[data-registry-row]')).toHaveLength(0); // closed: none of the 157 is on the page, so no text is found twice
+    await open();
+    expect(loaders.loadList).toHaveBeenCalledTimes(1);
+    expect(loaders.loadReport).toHaveBeenCalledTimes(1); // the panel's own read of the default station, nothing for the registry
+    expect(document.querySelectorAll('[data-registry-row]')).toHaveLength(157);
+  });
+
+  it('is not there while the list is being read, and not there when it could not be', async () => {
+    render(<WeatherPanel loadReport={() => new Promise(() => {})} loadList={() => new Promise(() => {})} clock={clock} />);
+    expect(registry()).toBeNull();
+    const { unmount } = render(<WeatherPanel loadReport={() => new Promise(() => {})} loadList={() => loadStations({ fetchImpl: async () => { throw new TypeError('Failed to fetch'); } })} clock={clock} />);
+    expect(await screen.findAllByText(/The list of stations could not be read/)).not.toHaveLength(0);
+    expect(registry()).toBeNull();
+    unmount();
+  });
+
+  it('reads one station when its button is pressed, with the panel\'s own reader, and leaves the panel\'s own report alone', async () => {
+    const loaders = renderReal();
+    await screen.findByText(/Observed 2026-12-15 16:56:00 UTC/);
+    const before = document.querySelector('[data-weather-live]').textContent;
+    await open();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Check TJPS' })); });
+    expect(loaders.loadReport).toHaveBeenCalledTimes(2);
+    expect(loaders.loadReport.mock.calls[1][0]).toBe('TJPS');
+    expect(document.querySelector('[data-registry-check="TJPS"]')).not.toBeNull();
+    expect(document.querySelector('[data-weather-live]').textContent).toBe(before);
+    expect(screen.getByLabelText('Station')).toHaveValue('TJSJ');
+  });
+
+  it('says in the first of the list that more stations exist when the pages ran out', async () => {
+    const stations = await stationsResult();
+    render(<WeatherPanel loadReport={() => new Promise(() => {})} loadList={async () => ({ ...stations, state: 'TRUNCATED' })} clock={clock} />);
+    expect(await screen.findByText(/The first 157 stations are listed/)).toBeInTheDocument();
+    expect(toggle()).toHaveTextContent('Station registry (the first 157 listed)');
+  });
+});
+
 describe('the stations', () => {
   it('lists every station of the real answer with its provider, in the order of the reader, and says how many', async () => {
     renderReal();

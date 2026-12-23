@@ -38,6 +38,7 @@ const QUANTITIES = Object.freeze([
   { key: 'seaLevelPressure', label: 'Sea-level pressure', unit: 'wmoUnit:Pa', shortUnit: 'Pa' },
 ]);
 export const QUANTITY_KEYS = Object.freeze(QUANTITIES.map((q) => q.key));
+export const QUANTITY_LABELS = Object.freeze(Object.fromEntries(QUANTITIES.map((q) => [q.key, q.label])));
 
 const fetchPlain = (...args) => fetch(...args);
 const ID = /^[A-Za-z0-9_-]{1,32}$/;

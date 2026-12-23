@@ -1,8 +1,8 @@
 {
   "schema_version": "federation.gui-runtime-receipt/1.0",
   "repository": "Jotaele44/thehub-pr",
-  "subject_commit": "c3b9329b98b5a15f1b13a26d17829f2091f4462b",
-  "generated_at": "2026-12-21T22:44:05.017Z",
+  "subject_commit": "0d5a21d22ea185be187596e272cc2079c695fd75",
+  "generated_at": "2026-12-21T23:23:31.336Z",
   "generator": {
     "tool": "playwright",
     "version": "1.65.0",

@@ -342,11 +342,18 @@ def test_implemented_run_3_without_tests_fails(observed):
 
 def test_the_derived_reconciliation_counts_run_3_states(derived):
     doc = copy.deepcopy(derived)
-    row = next(r for r in doc["capabilities"] if r["phase"] == 7)
-    row["delivery_state"], row["tests"] = "IMPLEMENTED_RUN_3", ["server/frontend/src/environment/seismic.test.js"]
+    rows = [r for r in doc["capabilities"] if r["phase"] == 7]
+    assert len(rows) >= 3
+    # a clean slate: the count must not depend on which Phase 7 rows the repository has delivered so far
+    for r in rows:
+        r["delivery_state"] = "DEFERRED"
+    rows[0]["delivery_state"], rows[0]["tests"] = "IMPLEMENTED_RUN_3", ["server/frontend/src/environment/seismic.test.js"]
     block = tm.reconcile_derived(doc)
     assert block["DERIVED_IMPLEMENTED_RUN_3"] == 1
     assert block["DERIVED_PARTIAL_RUN_3"] == 0 and block["DERIVED_SCHEDULED_RUN_3"] == 0
+    rows[1]["delivery_state"], rows[2]["delivery_state"] = "PARTIAL_RUN_3", "SCHEDULED_RUN_3"
+    block = tm.reconcile_derived(doc)
+    assert (block["DERIVED_IMPLEMENTED_RUN_3"], block["DERIVED_PARTIAL_RUN_3"], block["DERIVED_SCHEDULED_RUN_3"]) == (1, 1, 1)
 
 
 def test_run_1_states_cannot_be_claimed_by_phase_4_rows(observed):
