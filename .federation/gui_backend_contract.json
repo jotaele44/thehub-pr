@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/thehub-pr",
-  "source_commit": "e791459b3bab1f0822e2bdc90575b6d88f00a22f",
+  "source_commit": "8d41303a6f2d4204835a8f540e305096f3c6d7c6",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -567,19 +567,19 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/pages/AppCenter.jsx:178:unlabeled-control",
+      "pattern": "server/frontend/src/pages/AppCenter.jsx:202:unlabeled-control",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/pages/AppCenter.jsx:178"
+        "server/frontend/src/pages/AppCenter.jsx:202"
       ]
     },
     {
-      "pattern": "server/frontend/src/pages/AppCenter.jsx:181:Validate",
+      "pattern": "server/frontend/src/pages/AppCenter.jsx:205:unlabeled-control",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/pages/AppCenter.jsx:181"
+        "server/frontend/src/pages/AppCenter.jsx:205"
       ]
     },
     {
@@ -591,11 +591,11 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/pages/AppCenter.jsx:245:Install all recommended",
+      "pattern": "server/frontend/src/pages/AppCenter.jsx:270:unlabeled-control",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/pages/AppCenter.jsx:245"
+        "server/frontend/src/pages/AppCenter.jsx:270"
       ]
     },
     {
@@ -799,11 +799,11 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/pages/ProjectSigns.jsx:67:Download",
+      "pattern": "server/frontend/src/pages/ProjectSigns.jsx:66:unlabeled-control",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/pages/ProjectSigns.jsx:67"
+        "server/frontend/src/pages/ProjectSigns.jsx:66"
       ]
     },
     {
@@ -1319,11 +1319,11 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/components/crossover/CrossoverFilters.jsx:72:Reset",
+      "pattern": "server/frontend/src/components/crossover/CrossoverFilters.jsx:76:unlabeled-control",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/crossover/CrossoverFilters.jsx:72"
+        "server/frontend/src/components/crossover/CrossoverFilters.jsx:76"
       ]
     },
     {
@@ -1351,11 +1351,11 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/components/github/IssueRow.jsx:31:unlabeled-control",
+      "pattern": "server/frontend/src/components/github/IssueRow.jsx:33:unlabeled-control",
       "classification": "PRESENTATION_ONLY",
       "rationale": "Local UI control or presentation fallback whose state is handled within the rendered component and does not require a distinct backend endpoint.",
       "evidence": [
-        "server/frontend/src/components/github/IssueRow.jsx:31"
+        "server/frontend/src/components/github/IssueRow.jsx:33"
       ]
     },
     {

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useT } from "@/i18n/useT";
 import { federation } from "@/api/federationClient";
 import PageHeader from "@/components/shared/PageHeader";
 import EmptyState from "@/components/shared/EmptyState";
@@ -19,6 +20,7 @@ const REPOS = [
 ];
 
 export default function ModuleReadiness() {
+  const { t } = useT();
   const [owner, setOwner] = useState("");
   const [repo, setRepo] = useState(REPOS[0].repo);
   const [loading, setLoading] = useState(false);
@@ -31,7 +33,7 @@ export default function ModuleReadiness() {
   const call = (payload) => federation.functions.invoke("githubModuleReadiness", payload);
 
   const load = async () => {
-    if (!owner.trim()) { toast({ title: "Enter the GitHub owner/org first", variant: "destructive" }); return; }
+    if (!owner.trim()) { toast({ title: t("readiness.owner_required"), variant: "destructive" }); return; }
     setLoading(true); setError(null);
     try {
       const res = await call({ action: "list", owner: owner.trim(), repo });
@@ -47,7 +49,7 @@ export default function ModuleReadiness() {
     setSaving(true);
     try {
       await call({ action: "createIssue", owner: owner.trim(), repo, title, body });
-      toast({ title: "Issue created" });
+      toast({ title: t("readiness.issue_created") });
       setDialogOpen(false);
       await load();
     } catch (e) {
@@ -69,59 +71,59 @@ export default function ModuleReadiness() {
 
   return (
     <div>
-      <PageHeader title="Module Readiness" icon={Github}
-        description="Track GitHub issues and pull requests across federation repos to gauge each module's readiness."
-        actions={data && <Button onClick={() => setDialogOpen(true)}><Plus className="h-4 w-4 mr-2" />New Issue</Button>}
+      <PageHeader title={t("readiness.title")} icon={Github}
+        description={t("readiness.description")}
+        actions={data && <Button onClick={() => setDialogOpen(true)}><Plus className="h-4 w-4 mr-2" aria-hidden="true" />{t("readiness.new_issue")}</Button>}
       />
 
       <div className="rounded-xl border border-border bg-card p-4 mb-5 flex flex-col sm:flex-row sm:items-end gap-3">
         <div className="space-y-1.5 flex-1">
-          <Label className="text-xs">GitHub Owner / Org</Label>
-          <Input value={owner} onChange={(e) => setOwner(e.target.value)} placeholder="e.g. my-org" className="bg-background border-border" onKeyDown={(e) => e.key === "Enter" && load()} />
+          <Label htmlFor="readiness-owner" className="text-xs">{t("readiness.owner")}</Label>
+          <Input id="readiness-owner" value={owner} onChange={(e) => setOwner(e.target.value)} placeholder={t("readiness.owner_placeholder")} className="bg-background border-border" onKeyDown={(e) => e.key === "Enter" && load()} />
         </div>
         <div className="space-y-1.5 w-full sm:w-64">
-          <Label className="text-xs">Repository</Label>
+          <span className="text-xs font-medium leading-none" aria-hidden="true">{t("readiness.repository")}</span>
           <Select value={repo} onValueChange={setRepo}>
-            <SelectTrigger aria-label="Repository" className="bg-background border-border"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label={t("readiness.repository")} className="bg-background border-border"><SelectValue /></SelectTrigger>
             <SelectContent>
               {REPOS.map((r) => <SelectItem key={r.repo} value={r.repo}>{r.name} <span className="text-muted-foreground">({r.repo})</span></SelectItem>)}
             </SelectContent>
           </Select>
         </div>
         <Button onClick={load} disabled={loading} className="shrink-0">
-          {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-2" />}Load
+          {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-4 w-4 mr-2" aria-hidden="true" />}{t("readiness.load")}
         </Button>
       </div>
 
       {error && (
-        <div className="rounded-lg border border-status-danger/30 bg-status-danger/10 px-4 py-3 text-sm text-status-danger-fg flex items-center gap-2 mb-5">
-          <AlertCircle className="h-4 w-4 shrink-0" /> {error}
+        <div role="alert" className="rounded-lg border border-status-danger/30 bg-status-danger/10 px-4 py-3 text-sm text-status-danger-fg flex items-center gap-2 mb-5">
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" /> {error}
         </div>
       )}
 
       {!data && !error && (
         <div className="rounded-xl border border-border bg-card">
-          <EmptyState title="Load a repository" description="Enter the owner and pick a repo, then press Load to view issues and pull requests." />
+          <EmptyState title={t("readiness.empty")} description={t("readiness.empty_body")} />
         </div>
       )}
 
       {data && (
         <Tabs defaultValue="issues">
           <TabsList className="mb-4">
-            <TabsTrigger value="issues">Issues ({data.issues.length})</TabsTrigger>
-            <TabsTrigger value="pulls">Pull Requests ({data.pulls.length})</TabsTrigger>
+            <TabsTrigger value="issues">{t("readiness.tab.issues", { count: data.issues.length })}</TabsTrigger>
+            <TabsTrigger value="pulls">{t("readiness.tab.pulls", { count: data.pulls.length })}</TabsTrigger>
           </TabsList>
           <TabsContent value="issues">
             <div className="rounded-xl border border-border bg-card overflow-hidden">
               {data.issues.length === 0
-                ? <EmptyState title="No issues" description="This repo has no issues yet." />
+                ? <EmptyState title={t("readiness.no_issues")} description={t("readiness.no_issues_body")} />
                 : data.issues.map((it) => <IssueRow key={it.number} item={it} isPull={false} onToggle={toggleIssue} busy={busyNum === it.number} />)}
             </div>
           </TabsContent>
           <TabsContent value="pulls">
             <div className="rounded-xl border border-border bg-card overflow-hidden">
               {data.pulls.length === 0
-                ? <EmptyState title="No pull requests" description="This repo has no pull requests yet." />
+                ? <EmptyState title={t("readiness.no_pulls")} description={t("readiness.no_pulls_body")} />
                 : data.pulls.map((it) => <IssueRow key={it.number} item={it} isPull onToggle={toggleIssue} busy={false} />)}
             </div>
           </TabsContent>
