@@ -149,7 +149,10 @@ stages, and this section says what is true now.
   views (`Tasks`, `src/components/tasks/`), and the Exports page with its
   ledger rows and history (`Exports`, `LedgerExportRow`, `ExportHistory`);
   and the four sign-in pages with their frame (`Login`, `Register`,
-  `ForgotPassword`, `ResetPassword`, `src/components/AuthLayout.jsx`).
+  `ForgotPassword`, `ResetPassword`, `src/components/AuthLayout.jsx`);
+  and App Center, Project Signs, Module Readiness (`AppCenter`, `ProjectSigns`,
+  `ModuleReadiness`, `src/components/github/`) and the Federation Crossover
+  Workspace (`FederationCrossoverWorkspace`, `src/components/crossover/`).
   Every other page is still English only.
 - The evidence states are named in `src/lib/evidenceState.js`. Each axis,
   value, edge state and contradiction state keeps its English `label` and
@@ -194,6 +197,22 @@ stages, and this section says what is true now.
   Google are the same in either language. These pages sit outside the app
   shell, so `AuthLayout` shows the language switch itself, behind the same
   `VITE_LOCALE_SWITCH` flag as the header.
+- On App Center, an application's name is the same in either language. A
+  profile, lifecycle or readiness word the catalogue knows (`STATE_KEY` in
+  `AppCenter.jsx`) is named in the language on screen; any other word the
+  native manager reports is shown as reported. The iOS readiness panel shows
+  a receipt's own state codes, labels and reasons (`src/lib/ios-readiness.js`)
+  as recorded, in English.
+- On Project Signs, a sign's project, location, agencies and officials are
+  shown as recorded, amounts go through `src/lib/format.js`, and the sign
+  itself (the HTML placard the backend writes) is not translated.
+- On Module Readiness, a GitHub issue's title, author and labels and an error
+  the service returns are shown as written.
+- On the Crossover Workspace, a crossover's status, confidence band and
+  correlation type are stored values and go through `enumLabel`. A record's
+  labels, rationale, matching criteria, origin, contradiction notes, source
+  titles, node types and ids are shown as recorded, and module names are the
+  same in either language. The CSV export is not translated.
 - On the Tasks page, a status, priority, sensitivity and task type are stored
   values and go through `enumLabel`. The names `src/lib/task-utils.js`
   derives (an urgency bucket, a gap, the kind of linked record, the Hub's own

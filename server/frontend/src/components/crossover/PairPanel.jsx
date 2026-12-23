@@ -1,4 +1,5 @@
 import React from "react";
+import { useT } from "@/i18n/useT";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import CrossoverCard from "@/components/crossover/CrossoverCard";
 import EmptyState from "@/components/shared/EmptyState";
@@ -7,6 +8,7 @@ import { Layers } from "lucide-react";
 
 // Renders panels A–K, each scoped to a module pair, as expandable sections.
 export default function PairPanel({ crossovers }) {
+  const { t } = useT();
   return (
     <Accordion type="multiple" className="space-y-2">
       {PAIR_PANELS.map((p) => {
@@ -25,8 +27,8 @@ export default function PairPanel({ crossovers }) {
               {rows.length === 0 ? (
                 <EmptyState
                   icon={Layers}
-                  title="No crossovers in this pair yet"
-                  description="No explicit links or candidate matches were found between these modules. Add records with shared municipality, agency, vendor, source, or graph linkage to surface candidates."
+                  title={t("crossover.pair.empty")}
+                  description={t("crossover.pair.empty_body")}
                 />
               ) : (
                 <div className="grid md:grid-cols-2 gap-3 pb-2">

@@ -1,4 +1,6 @@
 import React from "react";
+import { useT } from "@/i18n/useT";
+import { enumLabel } from "@/i18n";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -19,6 +21,7 @@ function FSelect({ value, onChange, placeholder, options }) {
 }
 
 export default function CrossoverFilters({ filters, setFilters, resetFilters, municipalities, agencies = [], vendorsList = [] }) {
+  const { t } = useT();
   const set = (k) => (v) => setFilters((f) => ({ ...f, [k]: v }));
 
   return (
@@ -26,51 +29,52 @@ export default function CrossoverFilters({ filters, setFilters, resetFilters, mu
       <Input
         value={filters.search}
         onChange={(e) => set("search")(e.target.value)}
-        placeholder="Search records, rationale, municipality…"
+        placeholder={t("crossover.filter.search")}
+        aria-label={t("crossover.filter.search")}
         className="h-8 w-56 text-xs"
       />
-      <FSelect value={filters.bucket} onChange={set("bucket")} placeholder="Status" options={[
-        { value: "all", label: "All statuses" },
-        { value: "verified", label: "Verified only" },
-        { value: "pending", label: "Pending / candidate" },
-        { value: "contradicted", label: "Contradicted / rejected" },
+      <FSelect value={filters.bucket} onChange={set("bucket")} placeholder={t("field.status")} options={[
+        { value: "all", label: t("crossover.filter.all_statuses") },
+        { value: "verified", label: t("crossover.filter.verified") },
+        { value: "pending", label: t("crossover.filter.pending") },
+        { value: "contradicted", label: t("crossover.filter.contradicted") },
       ]} />
-      <FSelect value={filters.band} onChange={set("band")} placeholder="Confidence" options={[
-        { value: "all", label: "Any confidence" }, { value: "High", label: "High" }, { value: "Medium", label: "Medium" }, { value: "Low", label: "Low" },
+      <FSelect value={filters.band} onChange={set("band")} placeholder={t("crossover.filter.confidence")} options={[
+        { value: "all", label: t("crossover.filter.any_confidence") }, ...["High", "Medium", "Low"].map((band) => ({ value: band, label: enumLabel(t, band) })),
       ]} />
-      <FSelect value={filters.tier} onChange={set("tier")} placeholder="Evidence tier" options={[
-        { value: "all", label: "Any tier" }, { value: "T1", label: "T1 Technical" }, { value: "T2", label: "T2 Operational" }, { value: "T3", label: "T3 Eyewitness" }, { value: "T4", label: "T4 Secondary" },
+      <FSelect value={filters.tier} onChange={set("tier")} placeholder={t("crossover.filter.tier")} options={[
+        { value: "all", label: t("crossover.filter.any_tier") }, { value: "T1", label: t("crossover.filter.t1") }, { value: "T2", label: t("crossover.filter.t2") }, { value: "T3", label: t("crossover.filter.t3") }, { value: "T4", label: t("crossover.filter.t4") },
       ]} />
-      <FSelect value={filters.type} onChange={set("type")} placeholder="Crossover type" options={[
-        { value: "all", label: "Any type" }, ...TYPES.map((t) => ({ value: t, label: t })),
+      <FSelect value={filters.type} onChange={set("type")} placeholder={t("crossover.filter.type")} options={[
+        { value: "all", label: t("crossover.filter.any_type") }, ...TYPES.map((type) => ({ value: type, label: enumLabel(t, type) })),
       ]} />
-      <FSelect value={filters.pair} onChange={set("pair")} placeholder="Module pair" options={[
-        { value: "all", label: "Any pair" },
+      <FSelect value={filters.pair} onChange={set("pair")} placeholder={t("crossover.filter.pair")} options={[
+        { value: "all", label: t("crossover.filter.any_pair") },
         ...MODULE_PAIRS.map(([a, b]) => ({ value: pairKey(a, b), label: `${MODULE_SHORT[a]} ↔ ${MODULE_SHORT[b]}` })),
       ]} />
       {municipalities.length > 0 && (
-        <FSelect value={filters.municipality} onChange={set("municipality")} placeholder="Municipality" options={[
-          { value: "all", label: "Any municipality" }, ...municipalities.map((m) => ({ value: m, label: m })),
+        <FSelect value={filters.municipality} onChange={set("municipality")} placeholder={t("field.municipality")} options={[
+          { value: "all", label: t("crossover.filter.any_municipality") }, ...municipalities.map((m) => ({ value: m, label: m })),
         ]} />
       )}
       {agencies.length > 0 && (
-        <FSelect value={filters.agency} onChange={set("agency")} placeholder="Agency" options={[
-          { value: "all", label: "Any agency" }, ...agencies.map((m) => ({ value: m, label: m })),
+        <FSelect value={filters.agency} onChange={set("agency")} placeholder={t("crossover.filter.agency")} options={[
+          { value: "all", label: t("crossover.filter.any_agency") }, ...agencies.map((m) => ({ value: m, label: m })),
         ]} />
       )}
       {vendorsList.length > 0 && (
-        <FSelect value={filters.vendor} onChange={set("vendor")} placeholder="Vendor" options={[
-          { value: "all", label: "Any vendor" }, ...vendorsList.map((m) => ({ value: m, label: m })),
+        <FSelect value={filters.vendor} onChange={set("vendor")} placeholder={t("crossover.filter.vendor")} options={[
+          { value: "all", label: t("crossover.filter.any_vendor") }, ...vendorsList.map((m) => ({ value: m, label: m })),
         ]} />
       )}
       <div className="flex flex-wrap items-center gap-1">
-        <span className="text-[11px] text-muted-foreground" aria-hidden="true">Date</span>
-        <Input type="date" aria-label="From date" value={filters.dateFrom} onChange={(e) => set("dateFrom")(e.target.value)} className="h-8 w-[130px] text-xs" />
+        <span className="text-[11px] text-muted-foreground" aria-hidden="true">{t("crossover.filter.date")}</span>
+        <Input type="date" aria-label={t("crossover.filter.from")} value={filters.dateFrom} onChange={(e) => set("dateFrom")(e.target.value)} className="h-8 w-[130px] text-xs" />
         <span className="text-[11px] text-muted-foreground" aria-hidden="true">–</span>
-        <Input type="date" aria-label="To date" value={filters.dateTo} onChange={(e) => set("dateTo")(e.target.value)} className="h-8 w-[130px] text-xs" />
+        <Input type="date" aria-label={t("crossover.filter.to")} value={filters.dateTo} onChange={(e) => set("dateTo")(e.target.value)} className="h-8 w-[130px] text-xs" />
       </div>
       <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={resetFilters}>
-        <X className="h-3 w-3 mr-1" /> Reset
+        <X className="h-3 w-3 mr-1" aria-hidden="true" /> {t("crossover.filter.reset")}
       </Button>
     </div>
   );
