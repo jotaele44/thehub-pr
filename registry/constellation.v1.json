@@ -114,7 +114,7 @@
      "summary": "Polls the feeds and dedupes by item_id = sha256(url|published_at)[:16], yielding RawItems.",
      "cites": {"doc": "docs/FOUR_REPO_PIPELINE_LOGIC.md", "mentions": "src/centinelas/ingest/rss.py"}},
     {"id": "centinelas.classifier", "app": "centinelas", "name": "classifier", "path": "src/centinelas/classify/classifier.py", "kind": "module", "stage": "signal-intake",
-     "summary": "Labels each item with one or more of six domains and returns a ClassifiedItem.",
+     "summary": "Labels each item with one or more of seven domains and returns a ClassifiedItem.",
      "cites": {"doc": "docs/FOUR_REPO_PIPELINE_LOGIC.md", "mentions": "src/centinelas/classify/classifier.py"}},
     {"id": "centinelas.rules", "app": "centinelas", "name": "keyword rules", "path": "src/centinelas/classify/rules.py", "kind": "module", "stage": "signal-intake",
      "summary": "Keyword fast path; a Claude Haiku fallback covers what the rules miss.",

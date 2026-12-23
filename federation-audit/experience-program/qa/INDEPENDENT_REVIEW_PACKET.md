@@ -39,6 +39,14 @@ bars stay left-aligned; the `tabs.jsx` comment is corrected. Once it is merged, 
 tab's label (the bar must not move), and check that the focused tab is still followed when nobody
 scrolled. Item 6 stays OPEN until the reviewer accepts.
 
+**Item 6 third re-review (2026-12-17):** thehub-pr#569 merged (`c594bf8`). At `main` `ad2a3c1` the
+reviewer accepted the tab bar (`independent_review_20261217_item6c.json`): after a wheel, swipe or
+direct scroll, a resize or label change leaves the bar where it is in all three engines (338/275/348,
+old build 0), the focused tab is still followed when nobody scrolled, and the Research bars match the
+owner's decision. Nothing is required before pass; item 6 passes. Optional nits: tests for the bar's
+own reveal scroll and the other surviving mutants, a vertical wheel stopping following in Firefox and
+WebKit, and 3 (not 5) of the new tests failing on the old code.
+
 **Items 1-3 follow-up (2026-12-15):** the `required_before_pass` changes are in draft pull requests.
 Item 1: `federation-design/packages/react/src/controls` in thehub-pr (author's check
 `rc3/design_controls_followup.json`). Item 2: skywatcher-pr#441 (the `Layout.jsx` toggle follow-up is

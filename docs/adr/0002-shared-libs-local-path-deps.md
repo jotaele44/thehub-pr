@@ -1,6 +1,6 @@
 # ADR 0002 — Shared libraries via local path deps (ADR 0001 Phase 3, step 1)
 
-- **Status:** Accepted
+- **Status:** Accepted; superseded by [ADR 0007](0007-isolated-clone-shared-package-pins.md) for application installation and build dependencies
 - **Date:** 2026-07-21
 - **Deciders:** PRII federation maintainers
 - **Scope:** `thehub-pr/packages/*` and the six PRII producer repositories

@@ -147,7 +147,9 @@ stages, and this section says what is true now.
   (`SourceMonitor`, `SourceMonitorDetail`);
   and the Federation Tasks page with its filter bar, warning banner and four
   views (`Tasks`, `src/components/tasks/`), and the Exports page with its
-  ledger rows and history (`Exports`, `LedgerExportRow`, `ExportHistory`).
+  ledger rows and history (`Exports`, `LedgerExportRow`, `ExportHistory`);
+  and the four sign-in pages with their frame (`Login`, `Register`,
+  `ForgotPassword`, `ResetPassword`, `src/components/AuthLayout.jsx`).
   Every other page is still English only.
 - The evidence states are named in `src/lib/evidenceState.js`. Each axis,
   value, edge state and contradiction state keeps its English `label` and
@@ -186,6 +188,12 @@ stages, and this section says what is true now.
   paths and the gate codes of an offline receipt (`PASS`, `OPEN`, `FAIL`,
   `BLOCKED`) stay as recorded. Dates on the Source monitor pages go through
   `src/lib/format.js`.
+- On the sign-in pages, an error line is the message the sign-in service
+  returned, shown as written, or the page's own sentence (a catalogue key)
+  when the service gave none. The example address in a field and the name
+  Google are the same in either language. These pages sit outside the app
+  shell, so `AuthLayout` shows the language switch itself, behind the same
+  `VITE_LOCALE_SWITCH` flag as the header.
 - On the Tasks page, a status, priority, sensitivity and task type are stored
   values and go through `enumLabel`. The names `src/lib/task-utils.js`
   derives (an urgency bucket, a gap, the kind of linked record, the Hub's own

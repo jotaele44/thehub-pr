@@ -4,6 +4,9 @@
 # Live-execution readiness is gated by ready_for_hub_live_execution in each
 # producer's own federation.json (authoritative); status here reflects the
 # Hub's view of the producer's current integration tier.
+# Enforcement: `hub fetch --run` (src/hub/fetch.py) refuses a producer's
+# `--mode production` export unless that gate is true. Test-mode exports run
+# either way.
 schema_version: hub_registry_v1
 hub: thehub-pr
 # The Hub publishes no federation.json of its own, so its branding is declared here.
