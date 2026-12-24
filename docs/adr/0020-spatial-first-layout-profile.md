@@ -3,7 +3,7 @@
 - **Status:** Proposed — NOT ACCEPTED
 - **Date:** 2026-12-13
 - **Deciders:** PRII federation maintainers
-- **Scope:** `spiderweb-pr`, `skywatcher-pr`, `ovnis-pr`; rules and tokens in `thehub-pr`
+- **Scope:** `spiderweb-pr`, `skywatcher-pr`, `ovnis-pr`; rules and tokens in `thehub-pr`. Candidate extension: `aguayluz-pr` `/map` only (FUGA GEN0, not accepted).
 - **Amends:** [ADR 0014](0014-spoke-guis-are-complete-domain-apps.md) decision 2 ("One shell"), by adding a second layout profile to it
 
 ## Context
@@ -26,11 +26,15 @@ The standard has no rule that reserves map space, and no component in `@pr-feder
 **The GUI standard gains a second layout profile, "spatial-first", for views whose subject is the map. The map is the backdrop and fills the content viewport; every other element is an overlay drawn on top of it. The existing shell is named "data-first" and is unchanged.**
 
 1. **Two profiles, chosen per view.** A view is spatial-first when the map is what a person is working on, and data-first otherwise. A repository may use both. A view whose records are not drawn on the map stays data-first.
-2. **Scope.** `spiderweb-pr`, `skywatcher-pr` and `ovnis-pr` adopt the spatial-first profile for their map views. `aguayluz-pr`, `moneysweep-pr`, `centinelas-pr` and `thehub-pr` are not required to; their maps illustrate data and stay embedded.
+2. **Scope.** `spiderweb-pr`, `skywatcher-pr` and `ovnis-pr` adopt the spatial-first profile for their map views. `aguayluz-pr`, `moneysweep-pr`, `centinelas-pr` and `thehub-pr` are not required to; their maps illustrate data and stay embedded. **Proposed FUGA GEN0 exception (H-1):** permit `aguayluz-pr` to use spatial-first on `/map` only, while its other views remain data-first. This candidate exception does not take effect without a recorded Hub decision.
 3. **Rules live here; code lives in each repository, for now.** The rules are in [`FEDERATION_GUI_STANDARD.md`](../FEDERATION_GUI_STANDARD.md) §4.1 and §4.2, and the layout and layer tokens they need are in `federation-design/tokens/federation.tokens.json`. Each of the three repositories implements the profile in its own code against those rules. None of them has adopted the shared shell, their React and MapLibre versions differ, and `spiderweb-pr` takes tokens and rules only (ADR 0014 decision 6).
 4. **`spiderweb-pr` is the reference implementation.** It has the widest requirements (two engines, the most tools). The other two follow after it has been reviewed.
 5. **Promotion to the package comes after proof.** Once the overlay primitive and layout hook have been proven in `spiderweb-pr` and one more repository, they are proposed for `@pr-federation/react` under the governance in `FEDERATION_DESIGN_SYSTEM_V1.md`. This ADR does not add components to the package.
 6. **The glass sidebar gets a written rule.** §4.2 of the standard records it, and for a spatial-first view it overlays and never pushes.
+7. **Proposed FUGA GEN0 boundary (H-2):** a producer may keep its own domain's workspace layouts, saved views and share links under explicitly local, versioned identities and existing access controls. These do not become federation-format records or cross-producer views. The Hub remains authority for the federation workspace format and cross-producer views under ADR 0014; Spiderweb remains the canonical GIS authority and reference implementation. A producer does not acquire a second canonical spatial or workspace capability by implementing a local view.
+
+**Proposed update, 2026-12-24 (H-1, H-2, H-4 to H-7).** The AguaYLuz GEN0 pilot proposes extending the spatial-first rules with registered modes, saved views, docking, minimum map room and overlay accessibility. The complete candidate rule text and token values are in [the proposed §4.3 of the GUI standard](../FEDERATION_GUI_STANDARD.md#43-fuga-gen0-candidate-addendum-not-operative). This proposal is not an acceptance of this ADR, a release of tokens, adoption by another repository, an approval of AguaYLuz PR #541, or independent verification. The existing §4.1 and §4.2 scope and rules stand until the Hub records a decision; acceptance of the scope does not waive any release or pilot gate.
+
 
 **Update, 2026-12-14 (decision 5).** The overlay panel, its toggle, the layout hook and the inset helpers were added to `@pr-federation/react` as unfrozen exports, at the federation owner's direction. At that date `spiderweb-pr`, `skywatcher-pr` and `ovnis-pr` had each merged a local build of the same contract, which meets the condition in decision 5 ("proven in `spiderweb-pr` and one more repository"). None of them had yet run the shared components, so the exports stay unfrozen until the first repository consumes them from a release. No repository's code changed with the addition; decision 3 still describes what each repository runs. The migration steps are in §4.1 of the standard.
 
@@ -41,7 +45,7 @@ The standard has no rule that reserves map space, and no component in `@pr-feder
 ## Alternatives considered
 
 - **Build the spatial shell into `@pr-federation/react` first.** Rejected for now: it requires a package release, a React 19 upgrade in `skywatcher-pr`, and a package dependency in `spiderweb-pr` that ADR 0014 deliberately excluded, all before any map has moved. The rules are stack-independent and can be met locally.
-- **Make every GUI spatial-first.** Rejected: most federation pages are tables and charts, and `aguayluz-pr` needs to show a distribution, not to explore one.
+- **Make every GUI spatial-first.** Rejected: most federation pages are tables and charts. The original reasoning treated `aguayluz-pr` as distribution-only; the GEN0 candidate distinguishes its dedicated `/map` exploration workspace from its data-first monitoring, status and other views. The rejection of making every GUI spatial-first is unchanged.
 - **Leave each repository to redesign its own map page.** Rejected: that is how three diverging glass sidebars and three z-index schemes came to exist.
 
 ## Consequences
