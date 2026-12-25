@@ -297,7 +297,7 @@ npm run verify
 npm pack
 ```
 
-`verify` checks the API snapshot against the package's real exports in both directions, token/schema alignment, accessibility source contracts, WCAG AA contrast for light and dark token pairs and for the accent roles of every repository, reduced-motion behavior, and the consumer test matrix. `npm pack` creates a self-contained tarball and deterministic release manifest.
+`verify` checks the API snapshot against the package's real exports in both directions, token/schema alignment, accessibility source contracts, WCAG AA contrast for light and dark token pairs and for the accent roles of every repository, reduced-motion behavior, and the consumer test matrix. `npm pack` creates a self-contained tarball and deterministic release manifest. If a built `dist/` exists, verification requires the complete canonical source-hash inventory and exact built CSS, token/schema, and harness bytes; missing, extra or altered evidence fails verification. A clean source-only checkout is still supported.
 
 ## Pinning and release policy
 

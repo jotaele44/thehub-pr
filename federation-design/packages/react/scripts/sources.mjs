@@ -18,6 +18,23 @@ export const SEPARATE_STYLES = ['shadcn-bridge.css']
 
 export const stylePath = (name) => join(designRoot, 'styles', name)
 export const readBundledCss = () => BUNDLED_STYLES.map((name) => readFileSync(stylePath(name), 'utf8')).join('\n')
+// The exact bytes emitted by prepack, shared with the verifier.
+export const packedBundledCss = () => BUNDLED_STYLES.map((name) => readFileSync(stylePath(name), 'utf8').trim()).join('\n\n') + '\n'
+
+// Canonical copy destinations and their inputs; verify the bytes, not merely
+// the existence of each packaged file.
+export const releaseCopies = () => [
+  ...SEPARATE_STYLES.map((name) => ({ name, from: stylePath(name) })),
+  { name: 'federation.tokens.json', from: join(designRoot, 'tokens', 'federation.tokens.json') },
+  { name: 'federation.tokens.schema.json', from: join(designRoot, 'tokens', 'federation.tokens.schema.json') },
+  { name: 'test-harness.contract.json', from: join(designRoot, 'test-harness', 'test-harness.contract.json') },
+]
+
+export const releaseManifestSources = () => [
+  join(pkgRoot, 'package.json'), join(pkgRoot, 'api-snapshot.json'), ...sourceFiles(),
+  stylePath('federation.css'), ...BUNDLED_STYLES.map(stylePath), ...releaseCopies().map(({ from }) => from),
+]
+
 
 // Every source file that ships in the tarball, for the release manifest.
 export function sourceFiles(dir = join(pkgRoot, 'src')) {

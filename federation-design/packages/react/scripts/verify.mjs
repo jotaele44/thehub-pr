@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
-import { designRoot, pkgRoot, publicExports, readBundledCss } from './sources.mjs'
+import { join, relative } from 'node:path'
+import { designRoot, pkgRoot, publicExports, readBundledCss, packedBundledCss, releaseCopies, releaseManifestSources } from './sources.mjs'
 
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'))
 const pkg = readJson(join(pkgRoot, 'package.json'))
@@ -85,24 +85,40 @@ for (const groupName of ['operational', 'workflow', 'evidenceTier', 'confidence'
   }
 }
 
-const manifestPath = join(pkgRoot, 'dist', 'release-manifest.json')
+const dist = join(pkgRoot, 'dist')
+const manifestPath = join(dist, 'release-manifest.json')
+if (existsSync(dist)) {
+  requireCondition(existsSync(manifestPath), 'built dist is missing release-manifest.json')
+}
 if (existsSync(manifestPath)) {
   const manifest = readJson(manifestPath)
   const sha256 = (path) => createHash('sha256').update(readFileSync(path)).digest('hex')
+  requireCondition(manifest.schemaVersion === '1.0.0', 'release manifest schema version differs')
   requireCondition(manifest.package === pkg.name, 'release manifest package name differs from package.json')
   requireCondition(manifest.version === pkg.version, 'release manifest version differs from package.json')
   requireCondition(manifest.expectedTag === `federation-design-v${pkg.version}`, 'release manifest expected tag is incorrect')
+  requireCondition(manifest.tokenVersion === tokens.version, 'release manifest token version differs from token source')
   requireCondition(manifest.mutableReferencesAllowed === false, 'release manifest must prohibit mutable references')
   requireCondition(manifest.apiSnapshotSha256 === sha256(join(pkgRoot, 'api-snapshot.json')), 'release manifest API snapshot hash differs from source')
-  const designRootResolved = resolve(designRoot)
-  for (const [relativePath, expected] of Object.entries(manifest.sourceSha256 || {})) {
-    const sourcePath = resolve(designRoot, relativePath)
-    requireCondition(sourcePath.startsWith(`${designRootResolved}/`), `release manifest source escapes design root: ${relativePath}`)
-    if (!sourcePath.startsWith(`${designRootResolved}/`)) continue
-    requireCondition(existsSync(sourcePath), `release manifest source is missing: ${relativePath}`)
-    if (!existsSync(sourcePath)) continue
-    requireCondition(sha256(sourcePath) === expected, `release manifest source hash mismatch: ${relativePath}`)
+
+  const expectedSources = new Map(releaseManifestSources().map((path) => [relative(designRoot, path).replaceAll('\\', '/'), path]))
+  const recorded = new Map(Object.entries(manifest.sourceSha256 || {}))
+  // Exact source membership is mandatory. Do not trust manifest keys as paths;
+  // resolving only known canonical inputs also rejects unsafe extra keys.
+  for (const [name, path] of expectedSources) {
+    requireCondition(recorded.has(name), `release manifest source missing from inventory: ${name}`)
+    if (recorded.has(name)) requireCondition(sha256(path) === recorded.get(name), `release manifest source hash mismatch: ${name}`)
   }
+  for (const name of recorded.keys()) requireCondition(expectedSources.has(name), `release manifest unexpected source: ${name}`)
+
+  // Source hashes do not prove the packaged bytes match those sources.
+  const verifyCopy = (name, expected) => {
+    const path = join(dist, name)
+    requireCondition(existsSync(path), `built dist file missing: ${name}`)
+    if (existsSync(path)) requireCondition(readFileSync(path).equals(expected), `built dist bytes differ from canonical source: ${name}`)
+  }
+  verifyCopy('federation.css', Buffer.from(packedBundledCss(), 'utf8'))
+  for (const { from, name } of releaseCopies()) verifyCopy(name, readFileSync(from))
 }
 
 if (!process.exitCode) console.log(`[verify] ${snapshot.exports.length} exports; tokens, a11y, contrast, reduced motion, harness and available release-manifest contracts valid`)
