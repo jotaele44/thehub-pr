@@ -103,3 +103,18 @@ test('release verifier rejects mutated copied assets and missing bundle', (t) =>
   rmSync(join(dist, 'federation.css'))
   failed(run('verify'), /built dist file missing: federation\.css/)
 })
+
+test('release verifier rejects untracked dist content that npm would pack', (t) => {
+  const { run, dist } = fixture(t)
+  passed(run('prepack'))
+  const extra = join(dist, 'unverified.txt')
+  writeFileSync(extra, 'unexpected')
+  failed(run('verify'), /built dist unexpected entry: unverified\.txt/)
+  rmSync(extra)
+  const expected = join(dist, 'federation.css')
+  rmSync(expected)
+  mkdirSync(expected)
+  const result = run('verify')
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /built dist entry is not a regular file: federation\.css/)
+})

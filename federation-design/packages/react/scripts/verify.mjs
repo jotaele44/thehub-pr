@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, lstatSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { designRoot, pkgRoot, publicExports, readBundledCss, packedBundledCss, releaseCopies, releaseManifestSources } from './sources.mjs'
 
@@ -87,10 +87,23 @@ for (const groupName of ['operational', 'workflow', 'evidenceTier', 'confidence'
 
 const dist = join(pkgRoot, 'dist')
 const manifestPath = join(dist, 'release-manifest.json')
+const regularDist = new Set()
 if (existsSync(dist)) {
-  requireCondition(existsSync(manifestPath), 'built dist is missing release-manifest.json')
+  const directory = lstatSync(dist).isDirectory()
+  requireCondition(directory, 'built dist is not a regular directory')
+  if (directory) {
+    // npm packs the entire dist directory. Reject extra or non-regular
+    // entries before opening any generated files.
+    const expectedDist = new Set(['release-manifest.json', 'federation.css', ...releaseCopies().map(({ name }) => name)])
+    for (const entry of readdirSync(dist, { withFileTypes: true })) {
+      requireCondition(expectedDist.has(entry.name), `built dist unexpected entry: ${entry.name}`)
+      requireCondition(entry.isFile(), `built dist entry is not a regular file: ${entry.name}`)
+      if (entry.isFile()) regularDist.add(entry.name)
+    }
+    requireCondition(regularDist.has('release-manifest.json'), 'built dist is missing release-manifest.json')
+  }
 }
-if (existsSync(manifestPath)) {
+if (regularDist.has('release-manifest.json')) {
   const manifest = readJson(manifestPath)
   const sha256 = (path) => createHash('sha256').update(readFileSync(path)).digest('hex')
   requireCondition(manifest.schemaVersion === '1.0.0', 'release manifest schema version differs')
@@ -114,8 +127,8 @@ if (existsSync(manifestPath)) {
   // Source hashes do not prove the packaged bytes match those sources.
   const verifyCopy = (name, expected) => {
     const path = join(dist, name)
-    requireCondition(existsSync(path), `built dist file missing: ${name}`)
-    if (existsSync(path)) requireCondition(readFileSync(path).equals(expected), `built dist bytes differ from canonical source: ${name}`)
+    requireCondition(regularDist.has(name), `built dist file missing: ${name}`)
+    if (regularDist.has(name)) requireCondition(readFileSync(path).equals(expected), `built dist bytes differ from canonical source: ${name}`)
   }
   verifyCopy('federation.css', Buffer.from(packedBundledCss(), 'utf8'))
   for (const { from, name } of releaseCopies()) verifyCopy(name, readFileSync(from))
