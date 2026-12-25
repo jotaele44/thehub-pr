@@ -1323,6 +1323,8 @@ dev = [
     { name = "mypy" },
     { name = "pytest" },
     { name = "pytest-cov" },
+    { name = "rpds-py", version = "0.30.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+    { name = "rpds-py", version = "2026.5.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
     { name = "ruff" },
     { name = "types-pyyaml" },
 ]
@@ -1342,6 +1344,8 @@ requires-dist = [
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=7.0" },
     { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=5" },
     { name = "pyyaml", specifier = ">=6.0" },
+    { name = "rpds-py", marker = "python_full_version >= '3.11' and extra == 'dev'", specifier = "==2026.5.1" },
+    { name = "rpds-py", marker = "python_full_version < '3.11' and extra == 'dev'", specifier = "==0.30.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.4,<0.17" },
     { name = "types-pyyaml", marker = "extra == 'dev'" },
     { name = "uvicorn", extras = ["standard"], marker = "extra == 'server'", specifier = ">=0.22" },
