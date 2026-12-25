@@ -14,7 +14,7 @@ Status of each part:
 | Language (`es-PR` and `en`) | Rule fixed here (§14). Implemented in `@pr-federation/react` (unreleased) and proven by the fixture matrix. No repository has adopted it yet. |
 | Shared shell | Contract fixed here (§4). Implemented in `@pr-federation/react` 0.6.0-rc.1 and proven in three browsers by the fixture matrix. Adopted by `thehub-pr`, with the token bridge; no producer has adopted it yet, and the package is not yet released. |
 | Spatial-first profile | Rule fixed here (§4.1, §4.2); decision in [ADR 0020](adr/0020-spatial-first-layout-profile.md), proposed. Tokens published in `federation-design/`. The overlay panel, its toggle, the layout hook and the inset helpers are in `@pr-federation/react` from release 0.6.0-rc.2 and frozen in 0.6.0 (2026-12-15), and proven in the fixture matrix. `skywatcher-pr` and `ovnis-pr` take them from that release; `spiderweb-pr` keeps its local build (§4.1, "Migrating a local build"). The map host, the map-only mode and the tool registry stay in each repository. |
-| FUGA GEN0 candidate addendum | Proposed, not operative (§4.3). Six pending Hub decisions; no released token or scope change. |
+| FUGA GEN0 scoped owner decision | H-1, H-2, H-4, H-6 and H-7 wording approved 2026-12-25; H-5 release-candidate values only (§4.3). This reviewable reconciliation is not an authorized merge, release, producer adoption or certification. |
 
 ## 1. Scope
 
@@ -30,6 +30,23 @@ lint config and the parity workflow.
 
 The Hub app is the only home for cross-producer views. Each producer GUI is the
 complete GUI for its own domain.
+
+**Local domain workspace state (H-2).** A producer may keep layout, saved-view
+and share-link state for its own domain. The federation format and cross-producer workspace state remain
+with the Hub. Local artifacts must have local, versioned identities, and
+their restore/share handlers must validate the registry and respect existing
+access, precision, attribution and provenance rules. Unknown or restricted
+state is not an authorization; omit secrets and protected records from
+links and preferences. Guest/Operator rules remain in force. A saved view
+is not an evidence or access receipt.
+
+The pilot's `aguayluz.gis-workspace-preferences/1.0` and `v1.` link are
+local forms. Neither is a canonical replacement for FDX-053 (workspace
+layouts), FDX-054 (panel detach/fullscreen), FDX-056 (deep linking),
+FDX-057 (shareable research state) or FDX-066 (offline/degraded mode). Nor
+does this change any Spiderweb-owned FDX-022, FDX-023, FDX-026, FDX-027
+or FDX-031 capability, delivery status or ownership. No detach/fullscreen
+feature or cross-producer view is authorized by this candidate.
 
 ## 2. Stack
 
@@ -193,10 +210,19 @@ always wins over it.
 
 ### 4.1 Spatial-first profile
 
-For a view whose subject is the map. The decision is
-[ADR 0020](adr/0020-spatial-first-layout-profile.md). It applies to the map
-views of `spiderweb-pr`, `skywatcher-pr` and `ovnis-pr`. A view whose records
-are not drawn on the map stays data-first, in the same application.
+For a view whose subject is the map. The historically proposed decision is
+[ADR 0020](adr/0020-spatial-first-layout-profile.md). Its existing profile
+scope names the map views of `spiderweb-pr`, `skywatcher-pr` and `ovnis-pr`.
+A view whose records are not drawn on the map stays data-first, in the same
+application.
+
+**FUGA GEN0 scoped exception (H-1).** Permit `aguayluz-pr` to use the
+spatial-first profile for its dedicated `/map` view. Its other views remain data-first. Selection of the profile
+is per view, not per entire application, and does not add a new canonical
+GIS engine, data contract, shared shell or authority. Spiderweb remains the
+reference implementation and canonical GIS authority. Other repositories'
+scope and ADR 0014 decision 6 remain unchanged. See §4.3 for owner
+decision and activation boundary.
 
 `@pr-federation/react` supplies the overlay parts of this profile (see "Shared
 overlay components" below). The map host, the map-only mode and the registry of
@@ -219,7 +245,8 @@ built to. Each is written so that a test can check it.
    container.
 5. The map outside an overlay's box stays interactive. An overlay does not put
    a backdrop or scrim over the map; the inspector for a selected record is a
-   non-modal panel. Only a dialog that asks for a decision may be modal.
+   non-modal panel. Only a dialog that asks for a decision may be modal;
+   GEN0 has the full-screen mobile navigation exception under the room rule.
 
 **Overlays.**
 
@@ -235,11 +262,25 @@ built to. Each is written so that a test can check it.
    `map-control` for the engine's own controls and readouts, `sticky` for the
    bars that are always present, `overlay` for panels, `dropdown` for menus,
    `drawer` for sheets on a small screen, `modal` and above as elsewhere.
+
+   **Blurred and clipping overlays (H-7).** Render a menu, popover or
+   tooltip triggered from a blurred/clipping panel in a portal outside that panel, attached to
+   the document body, using the standard layer tokens. Measure the trigger
+   in viewport coordinates so the overlay is neither displaced by the blur
+   containing block nor clipped by panel overflow. Keep semantic trigger/
+   overlay associations; interactive menus and popovers return focus to the
+   trigger at dismissal, or to the visible fallback in the covered-trigger
+   focus exception (H-6) if the trigger no longer exists. A passive tooltip does not take focus. Escape
+   dismisses the active popup before closing its owning panel.
 10. Spacing and sizes use `--fd-layout-overlay-gap`, `--fd-layout-overlay-panel`
     and `--fd-layout-overlay-rail`. A panel a person may resize starts at the
     token width.
-11. Which tools and layers exist is the repository's business. They are
-    registered in one place in that repository, not written into the layout.
+11. Which tools, layers and modes exist is the repository's business. They
+    are registered in the same repository-owned registry, not in the shell
+    or written into the layout. The map, legend, table and charts use the
+    same layer registry, effective filter and class definitions so that
+    their displayed/filtered counts agree. The registry is not a second
+    federation dataset catalogue (H-4).
 
 **The map persists.**
 
@@ -248,120 +289,9 @@ built to. Each is written so that a test can check it.
 13. A change of window size, including across a breakpoint, does not destroy
     the map.
 
-**Small screens.** Below 768px the map is still the backdrop. A panel opens as
-a sheet from the bottom, one at a time, and the map stays mounted behind it.
-
-**Accessibility.** A closed overlay is `inert` and hidden from assistive
-technology. A panel is not a dialog: opening it leaves focus on the control
-that opened it, which says that the panel is shown (`aria-pressed`) and which
-panel it controls (`aria-controls`). Closing a panel with its own close button
-returns focus to that control. Every overlay control is reachable by keyboard.
-Movement respects `prefers-reduced-motion`. The map has a labelled landmark,
-and the view keeps a heading even when it is not visible.
-
-**Shared overlay components.** `@pr-federation/react` carries the parts the
-three map-led repositories each wrote for themselves:
-
-| Export | Rules it implements |
-|---|---|
-| `FederationOverlayPanel` | 5 (non-modal), 6, 9, 10, and the accessibility paragraph: a labelled `<section>` that stays mounted when closed, `hidden` and `inert`. |
-| `FederationOverlayToggle` | 6 and the accessibility paragraph: `aria-pressed`, `aria-controls`; `compact` draws the icon alone and keeps the name. |
-| `useFederationOverlayLayout(storageKey, ids, { defaultOpen, exclusive })` | 6 and 8: panels are closed unless listed in `defaultOpen`, the open set is stored, and `exclusive` keeps one panel open on a small screen. |
-| `FEDERATION_NO_INSETS`, `federationInsetPadding`, `federationInsetOffset` | 4: what the overlays cover, as the padding or the offset a camera move takes. |
-| `.fd-overlay-frame` (CSS) | 5: the box overlays are placed in lets the pointer through to the map. |
-
-They know no map engine. Element ids are `overlay-panel-<id>` and
-`overlay-toggle-<id>`, the ids the three local builds already use, and the
-stored layout is the same JSON array of open ids, so a repository's tests and a
-person's saved layout survive the switch.
-
-**Migrating a local build.** A repository switches by pinning a package
-release that contains these exports (the package's pinning policy: an
-immutable release tarball, never `main`). The first such release is
-0.6.0-rc.2. State on 2026-12-15:
-
-| Repository | State | Replaced by the package | Kept local |
-|---|---|---|---|
-| `skywatcher-pr` | Migrated; pins 0.6.0-rc.2. | `frontend/src/components/overlay/OverlayPanel.jsx` and `useOverlayLayout.js`; the `.ov-panel*` and `.ov-toggle` rules in `frontend/src/styles/overlay-shell.css`. | `MapViewFrame.jsx`, `ShellContext.jsx`, the shared map host, map-only mode. |
-| `ovnis-pr` | Migrated; pins 0.6.0-rc.2. | `dashboard/src/components/overlay/OverlayPanel.jsx` and `useOverlayLayout.js`; `.ovnis-overlay-panel` in `dashboard/src/index.css`; `NO_INSETS` and `insetOffset` in `CaseMap.jsx`. | `.ovnis-chrome-button` layout rules, the map host, map-only mode, the non-modal case record. |
-| `spiderweb-pr` | Keeps its local build (owner decision, 2026-12-15). It has no dependency on the package, so ADR 0014 decision 6 stands unchanged. | Nothing. A later switch would replace `OverlayPanel`, `OverlayToggle`, `useOverlayLayout` and `NO_INSETS` under `server/frontend/src/`, add the dependency (an amendment to ADR 0014 decision 6) and a type declaration for the JSX exports. | `SPATIAL_PANELS`, the spatial runtime, both engines, and the overlay build itself. |
-
-A repository that switches takes the overlay rules from the package stylesheet
-(`@pr-federation/react/styles.css`), replaces the local class names, passes the
-localised `closeLabel`, and runs its own end-to-end tests for rules 1 to 13
-unchanged. A local build that is not replaced stays valid: the rules bind, not
-the package.
-
-### 4.2 Glass sidebar
-
-A sidebar may be drawn as a translucent panel floating over the page, with an
-opacity a person sets between 35% and 100% and that is stored per repository.
-A closed sidebar is `inert`. `Ctrl`/`Cmd`+`\` toggles it, and on a small
-screen `Esc` closes it.
-
-On a data-first view the page may make room for the open sidebar. On a
-spatial-first view it must not: the sidebar is an overlay like any other and
-rule 3 of §4.1 applies to it.
-
-Its layer is `--fd-layer-overlay` on a wide screen and `--fd-layer-drawer` when
-it covers the screen.
-
-### 4.3 FUGA GEN0 candidate addendum (not operative)
-
-**PROPOSED — NOT ACCEPTED.** This addendum is the draft resolution candidate
-for H-1, H-2 and H-4 through H-7 in AguaYLuz PR #541, not a finding that the
-pilot meets the rules. It neither changes the operative scope of §4.1 nor
-supersedes §4.2, ADR 0014 or any frozen authority until the Hub maintainers
-record acceptance. Unaccepted candidate tokens are not `--fd-*` properties
-available to consumers. GEN0 may be developed and tested in isolation as a
-proposal; it is not approved for merge, deployment or federation-wide rollout.
-
-Evidence frozen for this proposal on 2026-12-24:
-
-- TheHub `main`: `569c8acdc969179b3d3a133725f820714f44da61`.
-- AguaYLuz PR [#541](https://github.com/jotaele44/aguayluz-pr/pull/541), head
-  `c7eea157727aa08f8e5f82480b831f33dd8c631f`:
-  [upstream packet](https://github.com/jotaele44/aguayluz-pr/blob/c7eea157727aa08f8e5f82480b831f33dd8c631f/docs/fuga-gis/UPSTREAM_PACKETS.md)
-  and [workspace specification](https://github.com/jotaele44/aguayluz-pr/blob/c7eea157727aa08f8e5f82480b831f33dd8c631f/docs/fuga-gis/WORKSPACE_SPECIFICATION.md).
-- Existing layout candidate `feature/layout-governance-v1` at
-  `afaa2c0e27197a74894db68c759d9f5da81ef8e1` declares
-  `PROVISIONAL` and `implementationAuthorization: DENY`. Its 256px sidebar
-  and 64px desktop header are not the published 18rem and 3.5rem tokens.
-  Preserve that branch as historical candidate evidence; do not use its
-  conflicting values or close/rebase it without a separate owner decision.
-
-#### H-1 — Spatial-first scope
-
-Proposed amendment to the opening scope of §4.1 and ADR 0020 decision 2:
-permit `aguayluz-pr` to use the spatial-first profile for its dedicated
-`/map` view. Its other views remain data-first. Selection of the profile
-is per view, not per entire application, and does not add a new canonical
-GIS engine, data contract, shared shell or authority. Spiderweb remains the
-reference implementation and canonical GIS authority. Other repositories'
-scope and ADR 0014 decision 6 remain unchanged.
-
-#### H-2 — Local domain workspace state
-
-A producer may keep layout, saved-view and share-link state for its own
-domain. The federation format and cross-producer workspace state remain
-with the Hub. Local artifacts must have local, versioned identities, and
-their restore/share handlers must validate the registry and respect existing
-access, precision, attribution and provenance rules. Unknown or restricted
-state is not an authorization; omit secrets and protected records from
-links and preferences. Guest/Operator rules remain in force. A saved view
-is not an evidence or access receipt.
-
-The pilot's `aguayluz.gis-workspace-preferences/1.0` and `v1.` link are
-local forms. Neither is a canonical replacement for FDX-053 (workspace
-layouts), FDX-054 (panel detach/fullscreen), FDX-056 (deep linking),
-FDX-057 (shareable research state) or FDX-066 (offline/degraded mode). Nor
-does this change any Spiderweb-owned FDX-022, FDX-023, FDX-026, FDX-027
-or FDX-031 capability, delivery status or ownership. No detach/fullscreen
-feature or cross-producer view is authorized by this candidate.
-
-#### H-4 — Additional spatial-first rules
-
-Proposed additions to §4.1 (P-03, P-04, P-12, P-13, P-30 in the pilot):
+**GEN0 spatial-workspace rules (H-4).** These apply to the AguaYLuz pilot
+and to later separately qualified adoptions. They do not authorize another
+application to adopt, consume unpublished tokens, or bypass existing rules.
 
 - **Mode:** a mode is a registered set of layers, filters and suggested
   panels for a question. A switch neither moves the camera nor creates a
@@ -394,18 +324,120 @@ Proposed additions to §4.1 (P-03, P-04, P-12, P-13, P-30 in the pilot):
   the map instance and restores focus when closed. No map box resize or
   camera motion is introduced. If a viewport itself cannot satisfy these
   bounds, report degraded space instead of claiming the room gate passed.
-- **Registry:** amend rule 11 to register modes in the same repository-owned
-  registry as tools and layers, not in the shell. The map, legend, table
-  and charts use the same layer registry, effective filter and class
-  definitions so that their displayed/filtered counts agree. The registry
-  is not a second federation dataset catalogue.
 
-#### H-5 — Proposed layout token additions
+**Small screens.** Below 768px the map is still the backdrop. A panel opens as
+a sheet from the bottom, one at a time, and the map stays mounted behind it.
+
+**Accessibility.** A closed overlay is `inert` and hidden from assistive
+technology. A panel is not a dialog: opening it leaves focus on the control
+that opened it unless the H-6 exception below applies, which says that the panel is shown (`aria-pressed`) and which
+panel it controls (`aria-controls`). Closing a panel with its own close button
+returns focus to that control. Every overlay control is reachable by keyboard.
+Movement respects `prefers-reduced-motion`. The map has a labelled landmark,
+and the view keeps a heading even when it is not visible.
+
+**Covered-trigger focus exception (H-6).** When an opening
+overlay covers its own trigger, hide the covered trigger from visibility,
+pointer and keyboard interaction and move focus to the visible close
+button, at every viewport width. Closing by the panel control or Escape
+returns focus to the now-visible trigger (or a documented visible fallback
+if that trigger was removed). When the room rule closes a panel
+temporarily, move focus only if it was inside the panel. Preserve the
+existing `aria-controls` relationship and use the effective shown state for
+the expanded/pressed indicator; the ordinary non-modal focus rule applies
+when the trigger is still visible. Full-screen navigation retains its
+existing focus containment and return.
+
+**Shared overlay components.** `@pr-federation/react` carries the parts the
+three map-led repositories each wrote for themselves. This is the existing
+package implementation, not proof that added GEN0 rules or the covered-
+trigger focus/portal cases are implemented. Those require separate evidence:
+
+| Export | Rules it implements |
+|---|---|
+| `FederationOverlayPanel` | 5 (non-modal), 6, 9, 10, and the accessibility paragraph: a labelled `<section>` that stays mounted when closed, `hidden` and `inert`. |
+| `FederationOverlayToggle` | 6 and the accessibility paragraph: `aria-pressed`, `aria-controls`; `compact` draws the icon alone and keeps the name. |
+| `useFederationOverlayLayout(storageKey, ids, { defaultOpen, exclusive })` | 6 and 8: panels are closed unless listed in `defaultOpen`, the open set is stored, and `exclusive` keeps one panel open on a small screen. |
+| `FEDERATION_NO_INSETS`, `federationInsetPadding`, `federationInsetOffset` | 4: what the overlays cover, as the padding or the offset a camera move takes. |
+| `.fd-overlay-frame` (CSS) | 5: the box overlays are placed in lets the pointer through to the map. |
+
+They know no map engine. Element ids are `overlay-panel-<id>` and
+`overlay-toggle-<id>`, the ids the three local builds already use, and the
+stored layout is the same JSON array of open ids, so a repository's tests and a
+person's saved layout survive the switch.
+
+**Migrating a local build.** A repository switches by pinning a package
+release that contains these exports (the package's pinning policy: an
+immutable release tarball, never `main`). The first such release is
+0.6.0-rc.2. State on 2026-12-15:
+
+| Repository | State | Replaced by the package | Kept local |
+|---|---|---|---|
+| `skywatcher-pr` | Migrated; pins 0.6.0-rc.2. | `frontend/src/components/overlay/OverlayPanel.jsx` and `useOverlayLayout.js`; the `.ov-panel*` and `.ov-toggle` rules in `frontend/src/styles/overlay-shell.css`. | `MapViewFrame.jsx`, `ShellContext.jsx`, the shared map host, map-only mode. |
+| `ovnis-pr` | Migrated; pins 0.6.0-rc.2. | `dashboard/src/components/overlay/OverlayPanel.jsx` and `useOverlayLayout.js`; `.ovnis-overlay-panel` in `dashboard/src/index.css`; `NO_INSETS` and `insetOffset` in `CaseMap.jsx`. | `.ovnis-chrome-button` layout rules, the map host, map-only mode, the non-modal case record. |
+| `spiderweb-pr` | Keeps its local build (owner decision, 2026-12-15). It has no dependency on the package, so ADR 0014 decision 6 stands unchanged. | Nothing. A later switch would replace `OverlayPanel`, `OverlayToggle`, `useOverlayLayout` and `NO_INSETS` under `server/frontend/src/`, add the dependency (an amendment to ADR 0014 decision 6) and a type declaration for the JSX exports. | `SPATIAL_PANELS`, the spatial runtime, both engines, and the overlay build itself. |
+
+A repository that switches takes the overlay rules from the package stylesheet
+(`@pr-federation/react/styles.css`), replaces the local class names, passes the
+localised `closeLabel`, and runs its own end-to-end tests for rules 1 to 13
+unchanged. GEN0 also verifies its additional workspace, focus and portal
+rules under §4.3. A local build that is not replaced stays valid: the rules
+bind, not the package.
+
+### 4.2 Glass sidebar
+
+A sidebar may be drawn as a translucent panel floating over the page, with an
+opacity a person sets between 35% and 100% and that is stored per repository.
+A closed sidebar is `inert`. `Ctrl`/`Cmd`+`\` toggles it, and on a small
+screen `Esc` closes it.
+
+On a data-first view the page may make room for the open sidebar. On a
+spatial-first view it must not: the sidebar is an overlay like any other and
+rule 3 of §4.1 applies to it.
+
+Its layer is `--fd-layer-overlay` on a wide screen and `--fd-layer-drawer` when
+it covers the screen.
+
+<a id="43-fuga-gen0-candidate-addendum-not-operative"></a>
+
+### 4.3 FUGA GEN0 scoped owner decision and H-5 release specification
+
+**Decision record — 2026-12-25 18:50:06 AST (22:50:06 UTC).** The federation
+owner selected “Approve as specified” in response to the six-decision
+approval dossier (SHA-256
+`d70d145d4ae28c14c7c241d33bbb71d6a365cb9a2380a7e27c56653598a7941a`).
+H-1, H-2, H-4, H-6 and H-7 were approved as scoped rule wording. H-5's
+eight proposed values were approved **for separate release-candidate
+development only**. The reconciled candidate wording is in §1 and §4.1;
+H-5 is a specification below. No blanket acceptance of ADR 0020, consumer
+adoption, token publication, merge, release or pilot certification was granted.
+
+**Activation boundary.** This is a reviewable draft standards reconciliation.
+The currently merged main, existing released tokens, access contracts and
+authority are unchanged until an independently authorized adoption/merge.
+The owner decision authorizes preparing and qualifying candidates; it is
+not a finding that the implementation meets its gates.
+
+Evidence frozen for this proposal on 2026-12-24:
+
+- TheHub `main`: `569c8acdc969179b3d3a133725f820714f44da61`.
+- AguaYLuz PR [#541](https://github.com/jotaele44/aguayluz-pr/pull/541), head
+  `c7eea157727aa08f8e5f82480b831f33dd8c631f`:
+  [upstream packet](https://github.com/jotaele44/aguayluz-pr/blob/c7eea157727aa08f8e5f82480b831f33dd8c631f/docs/fuga-gis/UPSTREAM_PACKETS.md)
+  and [workspace specification](https://github.com/jotaele44/aguayluz-pr/blob/c7eea157727aa08f8e5f82480b831f33dd8c631f/docs/fuga-gis/WORKSPACE_SPECIFICATION.md).
+- Existing layout candidate `feature/layout-governance-v1` at
+  `afaa2c0e27197a74894db68c759d9f5da81ef8e1` declares
+  `PROVISIONAL` and `implementationAuthorization: DENY`. Its 256px sidebar
+  and 64px desktop header are not the published 18rem and 3.5rem tokens.
+  Preserve that branch as historical candidate evidence; do not use its
+  conflicting values or close/rebase it without a separate owner decision.
+
+#### H-5 — Owner-approved release-candidate specification (not published)
 
 These names and values are the candidate additions to the canonical
-`layout` token group. They are listed here for adjudication, not added to
-the live token JSON/CSS, and have no independent token version or runtime
-binding.
+`layout` token group. They are approved for separate release-candidate development, not added
+to the live token JSON/CSS by this reconciliation, and have no independent
+token version or runtime binding.
 
 | Proposed JSON member | Proposed CSS property | Value |
 |---|---|---|
@@ -421,53 +453,28 @@ binding.
 The seven pixel-valued members are CSS lengths; the sheet value is a
 percentage applied to free map height, not viewport height. Side start
 size, sidebar, header, rail and gap continue to use the existing published
-tokens. The low-height room rule above takes precedence over the nominal
+tokens. The low-height room rule in §4.1 takes precedence over the nominal
 bottom-dock minimum and sheet cap.
 
-If the candidate is accepted, add the names to the single token source and
+In a separate release candidate, add the names to the single token source and
 matching CSS, verify schema and CSS equality, classify semver impact
 (proposed additive change), update changelog and migration evidence, prove
 visual and consumer parity, and publish an immutable approved release
 before consumers use them (see [design-system governance](FEDERATION_DESIGN_SYSTEM_V1.md#governance)).
 At the frozen Hub head the package source version is 0.6.0 and the eight
 overlay exports are frozen in the API snapshot; the observed remote tag is
-only `federation-design-v0.6.0-rc.2`. This addendum does not create or
-change any tag, package version, token version, API snapshot or dependency
+only `federation-design-v0.6.0-rc.2`. This governance reconciliation does
+not create or change any tag, package version, token version, API snapshot or dependency
 pin. Pending publication, pilot values are provisional local `gw-*`
 values, never local definitions of `--fd-*`. This is not an exemption
 from §3 for shipped code.
 
-#### H-6 — Focus when opening covers the trigger
-
-Proposed exception to the §4.1 accessibility paragraph: when an opening
-overlay covers its own trigger, hide the covered trigger from visibility,
-pointer and keyboard interaction and move focus to the visible close
-button, at every viewport width. Closing by the panel control or Escape
-returns focus to the now-visible trigger (or a documented visible fallback
-if that trigger was removed). When the room rule closes a panel
-temporarily, move focus only if it was inside the panel. Preserve the
-existing `aria-controls` relationship and use the effective shown state for
-the expanded/pressed indicator; the ordinary non-modal focus rule applies
-when the trigger is still visible. Full-screen navigation retains its
-existing focus containment and return.
-
-#### H-7 — Menus in blurred and clipping overlays
-
-Proposed addition to rule 9: render a menu, popover or tooltip triggered
-from a blurred/clipping panel in a portal outside that panel, attached to
-the document body, using the standard layer tokens. Measure the trigger
-in viewport coordinates so the overlay is neither displaced by the blur
-containing block nor clipped by panel overflow. Keep semantic trigger/
-overlay associations; interactive menus and popovers return focus to the
-trigger at dismissal, or to the visible fallback described above if the
-trigger no longer exists. A passive tooltip does not take focus. Escape
-dismisses the active popup before closing its owning panel.
-
 #### Candidate qualification and remaining gates
 
-All six decisions have proposed text; none is approved. Acceptance must
-be recorded by the Hub maintainers and the final standard and ADR must
-be reconciled, rather than silently treating this addendum as operative.
+The six scoped owner decisions are recorded above. Qualification, review,
+merge, H-5 published-token release and producer adoption remain distinct
+gates. The following evidence is required before operational authority is
+claimed; none is waived by approval of wording.
 
 | Packet | Required verification (not executed by this documentation change) |
 |---|---|
@@ -479,15 +486,15 @@ be reconciled, rather than silently treating this addendum as operative.
 | H-7 | Portal is anchored and clickable when opened over blurred/clipping panel; keyboard and focus return, Escape priority and existing menu layering verified. |
 
 H-3 (restricted whole-layer access) and H-15 (one-map versus dual-engine
-comparison) remain open for joint adjudication; this proposal changes no
+comparison) remain open for joint adjudication; this reconciliation changes no
 classified layer, authentication rule, whole-layer route, canonical schema
 or federation manifest. GIS-16 also remains open for any open layer marked
-sensitive. The proposal is not a disposition of H-8 through H-14, release
+sensitive. The owner decision is not a disposition of H-8 through H-14, release
 tag authorization, independent gate evidence, adoption of GEN0 by a second
 repo or permission to merge #541. All 48 pilot requirements and all 20
 applicable acceptance gates, including exact-head independent evidence,
 remain mandatory under the pilot's own rules. No source or runtime code is
-changed by this proposed addendum.
+changed by the standards reconciliation.
 
 ## 5. Capabilities
 
