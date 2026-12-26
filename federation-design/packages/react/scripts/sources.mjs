@@ -3,7 +3,7 @@
 // prepack.mjs, verify.mjs and the tests each used to carry their own copy of
 // these lists, so a new stylesheet or source directory could ship without
 // being bundled, hashed or checked. Add a file here and all three follow.
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, lstatSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -38,11 +38,13 @@ export const releaseManifestSources = () => [
 
 // Every source file that ships in the tarball, for the release manifest.
 export function sourceFiles(dir = join(pkgRoot, 'src')) {
+  if (!lstatSync(dir).isDirectory()) throw new Error(`release source root is not a regular directory: ${dir}`)
   const out = []
   for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
     const path = join(dir, entry.name)
     if (entry.isDirectory()) out.push(...sourceFiles(path))
-    else if (/\.(jsx?|mjs)$/.test(entry.name)) out.push(path)
+    else if (entry.isFile()) out.push(path)
+    else throw new Error(`release source is not a regular file: ${path}`)
   }
   return out
 }

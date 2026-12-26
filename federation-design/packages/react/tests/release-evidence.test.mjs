@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -117,4 +117,32 @@ test('release verifier rejects untracked dist content that npm would pack', (t) 
   const result = run('verify')
   assert.notEqual(result.status, 0)
   assert.match(result.stderr, /built dist entry is not a regular file: federation\.css/)
+})
+
+
+test('release verifier inventories regular non-JS source and rejects postpack insertion', (t) => {
+  const { run, pkg, dist } = fixture(t)
+  passed(run('prepack'))
+  const path = join(pkg, 'src', 'asset.json')
+  writeFileSync(path, '{"asset":true}')
+  failed(run('verify'), /source missing from inventory:.*asset\.json/)
+  passed(run('prepack'))
+  passed(run('verify'))
+  const data = JSON.parse(readFileSync(join(dist, 'release-manifest.json')))
+  assert.ok(Object.keys(data.sourceSha256).some(key => key.endsWith('/src/asset.json')))
+})
+
+test('release source inventory rejects symlinks before packing', (t) => {
+  const { run, pkg } = fixture(t)
+  symlinkSync(join(pkg, 'src', 'index.jsx'), join(pkg, 'src', 'alias.jsx'))
+  failed(run('prepack'), /release source is not a regular file/)
+  failed(run('verify'), /release source is not a regular file/)
+})
+
+test('release verifier rejects inventory that npm would exclude', (t) => {
+  const { run, pkg } = fixture(t)
+  writeFileSync(join(pkg, 'src', '.npmignore'), 'ignored.json\n')
+  writeFileSync(join(pkg, 'src', 'ignored.json'), '{}')
+  passed(run('prepack'))
+  failed(run('verify'), /npm pack excludes inventoried source: src\//)
 })

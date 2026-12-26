@@ -8,6 +8,8 @@ const pkg = JSON.parse(readFileSync(join(pkgRoot, 'package.json'), 'utf8'))
 const snapshot = JSON.parse(readFileSync(join(pkgRoot, 'api-snapshot.json'), 'utf8'))
 const styleSources = BUNDLED_STYLES.map(stylePath)
 const copies = releaseCopies()
+// Reject non-regular source entries before touching generated output.
+const sources = releaseManifestSources()
 
 if (snapshot.packageVersion !== pkg.version) {
   console.error('[prepack] API snapshot and package versions differ')
@@ -31,7 +33,6 @@ for (const { from, name } of copies) {
 }
 
 const sha256 = (path) => createHash('sha256').update(readFileSync(path)).digest('hex')
-const sources = releaseManifestSources()
 const manifest = {
   schemaVersion: '1.0.0',
   package: pkg.name,

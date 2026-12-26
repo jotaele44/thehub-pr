@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto'
+import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, lstatSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { designRoot, pkgRoot, publicExports, readBundledCss, packedBundledCss, releaseCopies, releaseManifestSources } from './sources.mjs'
+import { designRoot, pkgRoot, publicExports, readBundledCss, packedBundledCss, releaseCopies, releaseManifestSources, sourceFiles } from './sources.mjs'
 
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'))
 const pkg = readJson(join(pkgRoot, 'package.json'))
@@ -85,6 +86,7 @@ for (const groupName of ['operational', 'workflow', 'evidenceTier', 'confidence'
   }
 }
 
+const canonicalSources = releaseManifestSources()
 const dist = join(pkgRoot, 'dist')
 const manifestPath = join(dist, 'release-manifest.json')
 const regularDist = new Set()
@@ -114,7 +116,7 @@ if (regularDist.has('release-manifest.json')) {
   requireCondition(manifest.mutableReferencesAllowed === false, 'release manifest must prohibit mutable references')
   requireCondition(manifest.apiSnapshotSha256 === sha256(join(pkgRoot, 'api-snapshot.json')), 'release manifest API snapshot hash differs from source')
 
-  const expectedSources = new Map(releaseManifestSources().map((path) => [relative(designRoot, path).replaceAll('\\', '/'), path]))
+  const expectedSources = new Map(canonicalSources.map((path) => [relative(designRoot, path).replaceAll('\\', '/'), path]))
   const recorded = new Map(Object.entries(manifest.sourceSha256 || {}))
   // Exact source membership is mandatory. Do not trust manifest keys as paths;
   // resolving only known canonical inputs also rejects unsafe extra keys.
@@ -123,6 +125,22 @@ if (regularDist.has('release-manifest.json')) {
     if (recorded.has(name)) requireCondition(sha256(path) === recorded.get(name), `release manifest source hash mismatch: ${name}`)
   }
   for (const name of recorded.keys()) requireCondition(expectedSources.has(name), `release manifest unexpected source: ${name}`)
+
+  // Compare the actual npm inclusion set, not an assumed extension policy.
+  // Ignore scripts to avoid recursing into prepack; dry run writes no tarball.
+  const npm = process.env.npm_execpath
+  const command = npm ? process.execPath : 'npm'
+  const args = [...(npm ? [npm] : []), 'pack', '--dry-run', '--ignore-scripts', '--json']
+  const pack = spawnSync(command, args, { cwd: pkgRoot, encoding: 'utf8', timeout: 30000 })
+  requireCondition(pack.status === 0, 'npm dry-run package inventory unavailable')
+  if (pack.status === 0) {
+    const report = JSON.parse(pack.stdout)
+    const packedSources = new Set(report[0].files.map(({ path }) => path).filter((path) => path.startsWith('src/')))
+    const expectedPackedSources = new Set(sourceFiles().map((path) => relative(pkgRoot, path).replaceAll('\\', '/')))
+    for (const path of packedSources) requireCondition(expectedPackedSources.has(path), `npm pack unexpected source: ${path}`)
+    for (const path of expectedPackedSources) requireCondition(packedSources.has(path), `npm pack excludes inventoried source: ${path}`)
+  }
+
 
   // Source hashes do not prove the packaged bytes match those sources.
   const verifyCopy = (name, expected) => {
