@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
-import { designRoot, pkgRoot, publicExports, readBundledCss } from './sources.mjs'
+import { spawnSync } from 'node:child_process'
+import { existsSync, readFileSync, readdirSync, lstatSync } from 'node:fs'
+import { join, relative } from 'node:path'
+import { designRoot, pkgRoot, publicExports, readBundledCss, packedBundledCss, releaseCopies, releaseManifestSources, sourceFiles } from './sources.mjs'
 
+const canonicalSources = releaseManifestSources()
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'))
 const pkg = readJson(join(pkgRoot, 'package.json'))
 const snapshot = readJson(join(pkgRoot, 'api-snapshot.json'))
@@ -85,24 +87,69 @@ for (const groupName of ['operational', 'workflow', 'evidenceTier', 'confidence'
   }
 }
 
-const manifestPath = join(pkgRoot, 'dist', 'release-manifest.json')
-if (existsSync(manifestPath)) {
+const dist = join(pkgRoot, 'dist')
+const manifestPath = join(dist, 'release-manifest.json')
+const regularDist = new Set()
+if (existsSync(dist)) {
+  const directory = lstatSync(dist).isDirectory()
+  requireCondition(directory, 'built dist is not a regular directory')
+  if (directory) {
+    // npm packs the entire dist directory. Reject extra or non-regular
+    // entries before opening any generated files.
+    const expectedDist = new Set(['release-manifest.json', 'federation.css', ...releaseCopies().map(({ name }) => name)])
+    for (const entry of readdirSync(dist, { withFileTypes: true })) {
+      requireCondition(expectedDist.has(entry.name), `built dist unexpected entry: ${entry.name}`)
+      requireCondition(entry.isFile(), `built dist entry is not a regular file: ${entry.name}`)
+      if (entry.isFile()) regularDist.add(entry.name)
+    }
+    requireCondition(regularDist.has('release-manifest.json'), 'built dist is missing release-manifest.json')
+  }
+}
+if (regularDist.has('release-manifest.json')) {
   const manifest = readJson(manifestPath)
   const sha256 = (path) => createHash('sha256').update(readFileSync(path)).digest('hex')
+  requireCondition(manifest.schemaVersion === '1.0.0', 'release manifest schema version differs')
   requireCondition(manifest.package === pkg.name, 'release manifest package name differs from package.json')
   requireCondition(manifest.version === pkg.version, 'release manifest version differs from package.json')
   requireCondition(manifest.expectedTag === `federation-design-v${pkg.version}`, 'release manifest expected tag is incorrect')
+  requireCondition(manifest.tokenVersion === tokens.version, 'release manifest token version differs from token source')
   requireCondition(manifest.mutableReferencesAllowed === false, 'release manifest must prohibit mutable references')
   requireCondition(manifest.apiSnapshotSha256 === sha256(join(pkgRoot, 'api-snapshot.json')), 'release manifest API snapshot hash differs from source')
-  const designRootResolved = resolve(designRoot)
-  for (const [relativePath, expected] of Object.entries(manifest.sourceSha256 || {})) {
-    const sourcePath = resolve(designRoot, relativePath)
-    requireCondition(sourcePath.startsWith(`${designRootResolved}/`), `release manifest source escapes design root: ${relativePath}`)
-    if (!sourcePath.startsWith(`${designRootResolved}/`)) continue
-    requireCondition(existsSync(sourcePath), `release manifest source is missing: ${relativePath}`)
-    if (!existsSync(sourcePath)) continue
-    requireCondition(sha256(sourcePath) === expected, `release manifest source hash mismatch: ${relativePath}`)
+
+  const expectedSources = new Map(canonicalSources.map((path) => [relative(designRoot, path).replaceAll('\\', '/'), path]))
+  const recorded = new Map(Object.entries(manifest.sourceSha256 || {}))
+  // Exact source membership is mandatory. Do not trust manifest keys as paths;
+  // resolving only known canonical inputs also rejects unsafe extra keys.
+  for (const [name, path] of expectedSources) {
+    requireCondition(recorded.has(name), `release manifest source missing from inventory: ${name}`)
+    if (recorded.has(name)) requireCondition(sha256(path) === recorded.get(name), `release manifest source hash mismatch: ${name}`)
   }
+  for (const name of recorded.keys()) requireCondition(expectedSources.has(name), `release manifest unexpected source: ${name}`)
+
+  // Compare the actual npm inclusion set, not an assumed extension policy.
+  // Ignore scripts to avoid recursing into prepack; dry run writes no tarball.
+  const npm = process.env.npm_execpath
+  const command = npm ? process.execPath : 'npm'
+  const args = [...(npm ? [npm] : []), 'pack', '--dry-run', '--ignore-scripts', '--json']
+  const pack = spawnSync(command, args, { cwd: pkgRoot, encoding: 'utf8', timeout: 30000 })
+  requireCondition(pack.status === 0, 'npm dry-run package inventory unavailable')
+  if (pack.status === 0) {
+    const report = JSON.parse(pack.stdout)
+    const packedSources = new Set(report[0].files.map(({ path }) => path).filter((path) => path.startsWith('src/')))
+    const expectedPackedSources = new Set(sourceFiles().map((path) => relative(pkgRoot, path).replaceAll('\\', '/')))
+    for (const path of packedSources) requireCondition(expectedPackedSources.has(path), `npm pack unexpected source: ${path}`)
+    for (const path of expectedPackedSources) requireCondition(packedSources.has(path), `npm pack excludes inventoried source: ${path}`)
+  }
+
+
+  // Source hashes do not prove the packaged bytes match those sources.
+  const verifyCopy = (name, expected) => {
+    const path = join(dist, name)
+    requireCondition(regularDist.has(name), `built dist file missing: ${name}`)
+    if (regularDist.has(name)) requireCondition(readFileSync(path).equals(expected), `built dist bytes differ from canonical source: ${name}`)
+  }
+  verifyCopy('federation.css', Buffer.from(packedBundledCss(), 'utf8'))
+  for (const { from, name } of releaseCopies()) verifyCopy(name, readFileSync(from))
 }
 
 if (!process.exitCode) console.log(`[verify] ${snapshot.exports.length} exports; tokens, a11y, contrast, reduced motion, harness and available release-manifest contracts valid`)

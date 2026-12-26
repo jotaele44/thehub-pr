@@ -31,7 +31,9 @@ jobs:
         with:
           node-version: "22"
       - name: Unit and contract tests
-        run: npm test
+        run: |
+          npm test
+          python3 -m unittest discover -s tests -p test_release_archive.py
       - name: Verify tokens, accessibility, contrast, reduced motion and API snapshot
         run: npm run verify
       - name: Pack immutable release candidate
@@ -41,25 +43,7 @@ jobs:
       - name: Verify tarball contract and write checksum
         run: |
           tgz=$(ls pr-federation-react-*.tgz)
-          tar -tzf "$tgz" | sort
-          for required in \
-            package/dist/federation.css \
-            package/dist/shadcn-bridge.css \
-            package/dist/federation.tokens.json \
-            package/dist/federation.tokens.schema.json \
-            package/dist/test-harness.contract.json \
-            package/dist/release-manifest.json \
-            package/api-snapshot.json \
-            package/src/index.jsx \
-            package/src/semantics.js \
-            package/src/shell/index.jsx \
-            package/src/shell/nav.js \
-            package/src/shell/AppShell.jsx \
-            package/CHANGELOG.md; do
-            tar -tzf "$tgz" | grep -qx "$required"
-          done
-          # The shell stylesheet ships inside the bundled CSS, not beside it.
-          tar -xzOf "$tgz" package/dist/federation.css | grep -q '\.fd-shell'
+          python3 scripts/verify-archive.py "$tgz"
           sha256sum "$tgz" > SHA256SUMS
       - name: Upload candidate artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -88,10 +72,12 @@ jobs:
       - name: Rebuild and verify immutable release artifact
         run: |
           npm test
+          python3 -m unittest discover -s tests -p test_release_archive.py
           npm run verify
           npm pack
           npm run verify
           tgz=$(ls pr-federation-react-*.tgz)
+          python3 scripts/verify-archive.py "$tgz"
           sha256sum "$tgz" > SHA256SUMS
           version=$(node -p "JSON.parse(require('fs').readFileSync('package.json')).version")
           test "$GITHUB_REF_NAME" = "federation-design-v$version"

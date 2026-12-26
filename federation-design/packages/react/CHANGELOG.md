@@ -13,6 +13,10 @@ Found by the fixture matrix, where Chromium intermittently failed
 
 ### Fixed
 
+- Release verification now rejects incomplete or excess source-hash inventories,
+  and checks built CSS, token/schema and harness bytes against canonical sources.
+  This is verifier-only; it does not change packaged runtime bytes, exports or tokens.
+
 - `FederationDialog`: focus now goes back to the opener at the moment the
   dialog closes, not when its `close` event arrives. Chromium delivers that
   event with the next frame. If, before it arrived, another dialog had opened

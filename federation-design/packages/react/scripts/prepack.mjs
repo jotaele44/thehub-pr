@@ -1,18 +1,15 @@
 import { copyFileSync, mkdirSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { join, relative } from 'node:path'
-import { BUNDLED_STYLES, SEPARATE_STYLES, designRoot, pkgRoot, sourceFiles, stylePath } from './sources.mjs'
+import { BUNDLED_STYLES, SEPARATE_STYLES, designRoot, pkgRoot, packedBundledCss, releaseCopies, releaseManifestSources, stylePath } from './sources.mjs'
 
 const dist = join(pkgRoot, 'dist')
+// Reject non-regular source entries before reading inputs or touching generated output.
+const sources = releaseManifestSources()
 const pkg = JSON.parse(readFileSync(join(pkgRoot, 'package.json'), 'utf8'))
 const snapshot = JSON.parse(readFileSync(join(pkgRoot, 'api-snapshot.json'), 'utf8'))
 const styleSources = BUNDLED_STYLES.map(stylePath)
-const separateStyles = SEPARATE_STYLES.map((name) => ({ from: stylePath(name), to: join(dist, name) }))
-const assets = [
-  { from: join(designRoot, 'tokens', 'federation.tokens.json'), to: join(dist, 'federation.tokens.json') },
-  { from: join(designRoot, 'tokens', 'federation.tokens.schema.json'), to: join(dist, 'federation.tokens.schema.json') },
-  { from: join(designRoot, 'test-harness', 'test-harness.contract.json'), to: join(dist, 'test-harness.contract.json') },
-]
+const copies = releaseCopies()
 
 if (snapshot.packageVersion !== pkg.version) {
   console.error('[prepack] API snapshot and package versions differ')
@@ -26,20 +23,16 @@ for (const path of styleSources) {
     process.exit(1)
   }
 }
-writeFileSync(join(dist, 'federation.css'), styleSources.map((path) => readFileSync(path, 'utf8').trim()).join('\n\n') + '\n')
-for (const { from, to } of [...assets, ...separateStyles]) {
+writeFileSync(join(dist, 'federation.css'), packedBundledCss())
+for (const { from, name } of copies) {
   if (!existsSync(from)) {
     console.error(`[prepack] missing canonical asset: ${from}`)
     process.exit(1)
   }
-  copyFileSync(from, to)
+  copyFileSync(from, join(dist, name))
 }
 
 const sha256 = (path) => createHash('sha256').update(readFileSync(path)).digest('hex')
-const sources = [
-  join(pkgRoot, 'package.json'), join(pkgRoot, 'api-snapshot.json'), ...sourceFiles(),
-  join(designRoot, 'styles', 'federation.css'), ...styleSources, ...separateStyles.map((style) => style.from), ...assets.map((asset) => asset.from),
-]
 const manifest = {
   schemaVersion: '1.0.0',
   package: pkg.name,
@@ -51,4 +44,4 @@ const manifest = {
   mutableReferencesAllowed: false,
 }
 writeFileSync(join(dist, 'release-manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)
-console.log(`[prepack] bundled ${styleSources.length} style sources, ${separateStyles.length} separate stylesheets, ${assets.length} canonical assets and deterministic release manifest`)
+console.log(`[prepack] bundled ${styleSources.length} style sources, ${SEPARATE_STYLES.length} separate stylesheets, ${copies.length - SEPARATE_STYLES.length} canonical assets and deterministic release manifest`)

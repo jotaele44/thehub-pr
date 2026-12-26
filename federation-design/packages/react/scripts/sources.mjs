@@ -3,8 +3,8 @@
 // prepack.mjs, verify.mjs and the tests each used to carry their own copy of
 // these lists, so a new stylesheet or source directory could ship without
 // being bundled, hashed or checked. Add a file here and all three follow.
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { existsSync, readFileSync, readdirSync, lstatSync } from 'node:fs'
+import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -18,14 +18,46 @@ export const SEPARATE_STYLES = ['shadcn-bridge.css']
 
 export const stylePath = (name) => join(designRoot, 'styles', name)
 export const readBundledCss = () => BUNDLED_STYLES.map((name) => readFileSync(stylePath(name), 'utf8')).join('\n')
+// The exact bytes emitted by prepack, shared with the verifier.
+export const packedBundledCss = () => BUNDLED_STYLES.map((name) => readFileSync(stylePath(name), 'utf8').trim()).join('\n\n') + '\n'
+
+// Canonical copy destinations and their inputs; verify the bytes, not merely
+// the existence of each packaged file.
+export const releaseCopies = () => [
+  ...SEPARATE_STYLES.map((name) => ({ name, from: stylePath(name) })),
+  { name: 'federation.tokens.json', from: join(designRoot, 'tokens', 'federation.tokens.json') },
+  { name: 'federation.tokens.schema.json', from: join(designRoot, 'tokens', 'federation.tokens.schema.json') },
+  { name: 'test-harness.contract.json', from: join(designRoot, 'test-harness', 'test-harness.contract.json') },
+]
+
+export const releaseManifestSources = () => [
+  join(pkgRoot, 'package.json'), join(pkgRoot, 'api-snapshot.json'), ...sourceFiles(),
+  stylePath('federation.css'), ...BUNDLED_STYLES.map(stylePath), ...releaseCopies().map(({ from }) => from),
+].map(requireRegularCanonicalInput)
+
+
+// All manifest inputs must be regular files inside the canonical design tree.
+function requireRegularCanonicalInput(path) {
+  const rel = relative(designRoot, path)
+  if (!rel || rel === '..' || rel.startsWith('../') || rel.startsWith('..\\')) {
+    throw new Error(`release input outside canonical design root: ${path}`)
+  }
+  for (let parent = dirname(path); parent !== designRoot; parent = dirname(parent)) {
+    if (!lstatSync(parent).isDirectory()) throw new Error(`release input parent is not a regular directory: ${parent}`)
+  }
+  if (!lstatSync(path).isFile()) throw new Error(`release input is not a regular file: ${path}`)
+  return path
+}
 
 // Every source file that ships in the tarball, for the release manifest.
 export function sourceFiles(dir = join(pkgRoot, 'src')) {
+  if (!lstatSync(dir).isDirectory()) throw new Error(`release source root is not a regular directory: ${dir}`)
   const out = []
   for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
     const path = join(dir, entry.name)
     if (entry.isDirectory()) out.push(...sourceFiles(path))
-    else if (/\.(jsx?|mjs)$/.test(entry.name)) out.push(path)
+    else if (entry.isFile()) out.push(path)
+    else throw new Error(`release source is not a regular file: ${path}`)
   }
   return out
 }
