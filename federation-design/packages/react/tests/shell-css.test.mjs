@@ -24,6 +24,31 @@ test('layout, layering and breakpoint properties equal their tokens', () => {
   }
 })
 
+test('H-5 candidate declares exactly the approved dimensions without consuming them', () => {
+  const expected = {
+    overlayDockWidthMin: '260px',
+    overlayDockWidthMax: '560px',
+    overlayBottomDockHeight: '260px',
+    overlayBottomDockHeightMin: '160px',
+    overlayBottomDockHeightMax: '480px',
+    overlaySheetMaxHeight: '55%',
+    overlayMapClearWidthMin: '300px',
+    overlayMapClearHeightMin: '200px',
+  }
+  const bundle = readBundledCss().replace(/\/\*[\s\S]*?\*\//g, '')
+  for (const [name, value] of Object.entries(expected)) {
+    const property = `--fd-layout-${kebab(name)}`
+    assert.equal(tokens.layout[name], value, name)
+    assert.equal(declared(property), value, property)
+    // The release-candidate declaration does not ship new geometry behavior.
+    // A host's future qualification must apply the percentage only to its
+    // computed free map height after essential chrome, then enforce room.
+    assert.equal(bundle.match(new RegExp(`${property}\\s*:`, 'g'))?.length, 1, property)
+    assert.ok(!bundle.includes(`var(${property}`), `premature CSS use of ${property}`)
+  }
+  assert.match(raw, /55% is of computed free map height after essential chrome, NOT viewport/)
+})
+
 test('every repository accent is addressable by name and equals its token', () => {
   for (const [repo, value] of Object.entries(tokens.repoAccents)) {
     assert.equal(declared(`--fd-repo-accent-${repo}`), value, repo)
