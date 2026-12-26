@@ -146,3 +146,15 @@ test('release verifier rejects inventory that npm would exclude', (t) => {
   passed(run('prepack'))
   failed(run('verify'), /npm pack excludes inventoried source: src\//)
 })
+
+test('release verifier rejects symlinked canonical stylesheet input', (t) => {
+  const { run, pkg } = fixture(t)
+  const file = join(pkg, '..', '..', 'styles', 'foundation.css')
+  const content = readFileSync(file)
+  rmSync(file)
+  const target = join(pkg, '..', '..', 'styles', 'backing.css')
+  writeFileSync(target, content)
+  symlinkSync(target, file)
+  failed(run('prepack'), /release input is not a regular file/)
+  failed(run('verify'), /release input is not a regular file/)
+})

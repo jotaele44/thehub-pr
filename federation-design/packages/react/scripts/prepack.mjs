@@ -4,12 +4,12 @@ import { join, relative } from 'node:path'
 import { BUNDLED_STYLES, SEPARATE_STYLES, designRoot, pkgRoot, packedBundledCss, releaseCopies, releaseManifestSources, stylePath } from './sources.mjs'
 
 const dist = join(pkgRoot, 'dist')
+// Reject non-regular source entries before reading inputs or touching generated output.
+const sources = releaseManifestSources()
 const pkg = JSON.parse(readFileSync(join(pkgRoot, 'package.json'), 'utf8'))
 const snapshot = JSON.parse(readFileSync(join(pkgRoot, 'api-snapshot.json'), 'utf8'))
 const styleSources = BUNDLED_STYLES.map(stylePath)
 const copies = releaseCopies()
-// Reject non-regular source entries before touching generated output.
-const sources = releaseManifestSources()
 
 if (snapshot.packageVersion !== pkg.version) {
   console.error('[prepack] API snapshot and package versions differ')

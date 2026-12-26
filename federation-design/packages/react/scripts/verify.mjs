@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync, lstatSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { designRoot, pkgRoot, publicExports, readBundledCss, packedBundledCss, releaseCopies, releaseManifestSources, sourceFiles } from './sources.mjs'
 
+const canonicalSources = releaseManifestSources()
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'))
 const pkg = readJson(join(pkgRoot, 'package.json'))
 const snapshot = readJson(join(pkgRoot, 'api-snapshot.json'))
@@ -86,7 +87,6 @@ for (const groupName of ['operational', 'workflow', 'evidenceTier', 'confidence'
   }
 }
 
-const canonicalSources = releaseManifestSources()
 const dist = join(pkgRoot, 'dist')
 const manifestPath = join(dist, 'release-manifest.json')
 const regularDist = new Set()

@@ -4,7 +4,7 @@
 // these lists, so a new stylesheet or source directory could ship without
 // being bundled, hashed or checked. Add a file here and all three follow.
 import { existsSync, readFileSync, readdirSync, lstatSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -33,8 +33,21 @@ export const releaseCopies = () => [
 export const releaseManifestSources = () => [
   join(pkgRoot, 'package.json'), join(pkgRoot, 'api-snapshot.json'), ...sourceFiles(),
   stylePath('federation.css'), ...BUNDLED_STYLES.map(stylePath), ...releaseCopies().map(({ from }) => from),
-]
+].map(requireRegularCanonicalInput)
 
+
+// All manifest inputs must be regular files inside the canonical design tree.
+function requireRegularCanonicalInput(path) {
+  const rel = relative(designRoot, path)
+  if (!rel || rel === '..' || rel.startsWith('../') || rel.startsWith('..\\')) {
+    throw new Error(`release input outside canonical design root: ${path}`)
+  }
+  for (let parent = dirname(path); parent !== designRoot; parent = dirname(parent)) {
+    if (!lstatSync(parent).isDirectory()) throw new Error(`release input parent is not a regular directory: ${parent}`)
+  }
+  if (!lstatSync(path).isFile()) throw new Error(`release input is not a regular file: ${path}`)
+  return path
+}
 
 // Every source file that ships in the tarball, for the release manifest.
 export function sourceFiles(dir = join(pkgRoot, 'src')) {
