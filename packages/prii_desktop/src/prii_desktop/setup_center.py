@@ -475,8 +475,13 @@ class SetupBridge:
         self.completed = threading.Event()
         self._window: Any = None
         self._app_url: str | None = None
+        #: The last start failed, so there is no app page to go back to, but
+        #: saving or repairing the setup must still relaunch the app.
+        self._start_failed = False
         self._choose_directory = choose_directory
         self._restart_app = restart_app
+        self._retry_requested = False
+        self._retry_lock = threading.Lock()
         #: While the app has not started yet, the page Setup hands control back
         #: to (the Launch Pad). ``None`` once the app is starting or running.
         self._pending_page: Callable[[], str] | None = None
@@ -490,8 +495,14 @@ class SetupBridge:
     def bind_window(self, window: Any) -> None:
         self._window = window
 
-    def set_app_url(self, url: str) -> None:
+    def set_app_url(self, url: str | None) -> None:
         self._app_url = url
+        self._start_failed = False
+
+    def mark_start_failed(self) -> None:
+        """Drop the dead app address while keeping setup able to relaunch."""
+        self._app_url = None
+        self._start_failed = True
 
     @property
     def app_url(self) -> str | None:
@@ -535,10 +546,10 @@ class SetupBridge:
         configure(self.config, workspace)
         result = self.snapshot()
         self.completed.set()
-        if self._app_url is not None:
+        if self._app_url is not None or self._start_failed:
             if self._restart_app is not None:
                 self._restart_app()
-            elif self._window is not None:
+            elif self._window is not None and self._app_url is not None:
                 self._window.load_url(self._app_url)
         else:
             self._show_pending_page()
@@ -551,15 +562,28 @@ class SetupBridge:
         )
         configure(self.config, selected)
         result = self.snapshot()
-        if self._app_url is not None and self._restart_app is not None:
+        if (self._app_url is not None or self._start_failed) and self._restart_app is not None:
             self._restart_app()
         return result
 
     def retry(self) -> bool:
-        """Restart the app after a failed start (error-screen "Try Again")."""
+        """Schedule at most one restart for a failed-start retry request.
+
+        The error page stays mounted until process replacement.  In particular,
+        never navigate back to a stale app URL while restarting.
+        """
         if self._restart_app is None:
             return False
-        self._restart_app()
+        with self._retry_lock:
+            if self._retry_requested:
+                return False
+            self._retry_requested = True
+        try:
+            self._restart_app()
+        except Exception:
+            with self._retry_lock:
+                self._retry_requested = False
+            raise
         return True
 
     def open_setup(self) -> bool:

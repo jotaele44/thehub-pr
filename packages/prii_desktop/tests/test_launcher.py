@@ -174,9 +174,29 @@ def test_start_app_shows_error_page_when_backend_import_raises(tmp_path, monkeyp
     assert "<script>" not in error and "&lt;script&gt;" in error  # escaped
     assert "Demo &lt;App&gt;" in error
     assert window.loaded_url is None
+    assert bridge.app_url is None
+    assert bridge.return_to_app() is False
     assert not lock.exists()
     log_text = (tmp_path / "state" / "logs" / "launcher.log").read_text()
     assert "ImportError" in log_text and "Traceback" in log_text
+
+
+@pytest.mark.parametrize("action", ["apply", "repair"])
+def test_setup_after_failed_start_relaunches_the_app(tmp_path, monkeypatch, action):
+    from prii_desktop.setup_center import SetupBridge
+
+    config, _ = _configured(tmp_path)
+    restarts = []
+    bridge = SetupBridge(config, restart_app=lambda: restarts.append(1))
+
+    def boom(_config, _port):
+        raise ImportError("missing dependency")
+
+    monkeypatch.setattr(launch, "start_server", boom)
+    launch.start_app(config, tmp_path / "state" / ".running", bridge, _FakeWindow(), [], {})
+
+    getattr(bridge, action)(str(tmp_path / "workspace"))
+    assert restarts == [1]
 
 
 def test_start_app_reports_unsaved_setup_instead_of_returning_silently(tmp_path):
