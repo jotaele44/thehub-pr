@@ -152,7 +152,9 @@ stages, and this section says what is true now.
   `ForgotPassword`, `ResetPassword`, `src/components/AuthLayout.jsx`);
   and App Center, Project Signs, Module Readiness (`AppCenter`, `ProjectSigns`,
   `ModuleReadiness`, `src/components/github/`) and the Federation Crossover
-  Workspace (`FederationCrossoverWorkspace`, `src/components/crossover/`).
+  Workspace (`FederationCrossoverWorkspace`, `src/components/crossover/`);
+  and the Federation Constellation (`FederationConstellation`,
+  `src/components/constellation/`).
   Every other page is still English only.
 - The evidence states are named in `src/lib/evidenceState.js`. Each axis,
   value, edge state and contradiction state keeps its English `label` and
@@ -213,6 +215,18 @@ stages, and this section says what is true now.
   labels, rationale, matching criteria, origin, contradiction notes, source
   titles, node types and ids are shown as recorded, and module names are the
   same in either language. The CSV export is not translated.
+- On the Federation Constellation, the registry
+  (`registry/constellation.v1.json`) writes a legend entry's name in English
+  and in Spanish (`label`, `label_es`), and the page shows the one for the
+  language on screen (`legendLabel` in `src/lib/constellation/model.js`). A
+  node's kind keeps its registry id and carries a catalogue key (`KIND_KEY`,
+  read with `kindText`); a kind the catalogue does not know is shown as
+  written. A stage's two-tone title is English and its subtitle is Spanish in
+  either language, as the registry wrote them; a stage's summary, a legend
+  entry's meaning, a node's name, path and summary, a seam's note and status,
+  an app's name and registry status, a script, a phase and a sample record are
+  shown as recorded. Counts go through `src/lib/format.js`. The text the
+  canvas draws is node names and paths, so it is the same in both languages.
 - On the Tasks page, a status, priority, sensitivity and task type are stored
   values and go through `enumLabel`. The names `src/lib/task-utils.js`
   derives (an urgency bucket, a gap, the kind of linked record, the Hub's own
