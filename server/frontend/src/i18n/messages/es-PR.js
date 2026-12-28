@@ -2,6 +2,7 @@
 // existen en en.js; messages.test.js falla si alguna falta en un idioma.
 // Los nombres propios (TheHub, los productores, PRII) no se traducen.
 export default {
+  'layout.home': 'Inicio',
   'layout.tagline': 'Plano de control de la federación PRII',
   'layout.footer': 'Solo metadatos depurados · Sincronización controlada',
 
