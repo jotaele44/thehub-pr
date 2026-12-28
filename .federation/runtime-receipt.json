@@ -1,11 +1,11 @@
 {
   "schema_version": "federation.gui-runtime-receipt/1.0",
   "repository": "Jotaele44/thehub-pr",
-  "subject_commit": "0d5a21d22ea185be187596e272cc2079c695fd75",
-  "generated_at": "2026-12-21T23:23:31.336Z",
+  "subject_commit": "e16d396abf0b8f75e9583abb288db6182f71219d",
+  "generated_at": "2026-12-28T00:19:47.632Z",
   "generator": {
     "tool": "playwright",
-    "version": "1.65.0",
+    "version": "1.66.1",
     "spec": "server/frontend/tests/runtime-receipt.spec.mjs",
     "projects": [
       "desktop-chromium",
