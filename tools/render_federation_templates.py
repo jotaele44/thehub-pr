@@ -3,8 +3,9 @@
 
 Single-sources the byte-identical / app-slug-parameterized files that used to be
 copied per repo: the ``Fix-Gatekeeper.command`` and ``PRII-<APP>.{command,bat,sh}``
-launchers, ``requirements-desktop.txt`` (desktop producers), and the shared
-``schemas/federation_export_manifest.schema.json`` contract.
+launchers, ``requirements-desktop.txt`` (desktop producers), the shared
+``schemas/federation_export_manifest.schema.json`` contract, and the entity and
+alert stream schemas for the producers listed in targets.yaml.
 
 Inputs (all under ``thehub-pr/federation-templates/``):
   - the template files (``{{KEY}}`` placeholders, one per vars key),
