@@ -28,6 +28,16 @@ Found by the fixture matrix, where Chromium intermittently failed
   used to move focus to "More" unconditionally, pulling it away from wherever
   it had gone since.
 
+### Proposed H-5 token-source release candidate (not published)
+
+Impact: **proposed additive**; eight owner-approved layout values only, no
+renderer, layout behavior, package version, API snapshot, existing token or
+consumer pin changes. No release tag or publication authorized. In any later
+qualified consumer, `overlaySheetMaxHeight` (55%) is applied only to computed
+free map height after essential chrome, then further limited by the H-4 room
+rule. Do not apply this raw percentage to the viewport or an arbitrary
+containing block. No consumer uses these declarations in this candidate.
+
 ## 0.6.0 (2026-12-15)
 
 Impact: **none at run time.** The source is the same as 0.6.0-rc.2; a consumer

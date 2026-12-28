@@ -24,6 +24,20 @@
   --fd-layout-overlay-panel: 20rem;
   --fd-layout-overlay-rail: 3rem;
 
+  /* H-5 token-source release candidate; not published or consumed here.
+   * 55% is of computed free map height after essential chrome, NOT viewport
+   * height or an arbitrary containing block. The workspace room rule caps
+   * the applied height further; these values alone do not implement that rule.
+   */
+  --fd-layout-overlay-dock-width-min: 260px;
+  --fd-layout-overlay-dock-width-max: 560px;
+  --fd-layout-overlay-bottom-dock-height: 260px;
+  --fd-layout-overlay-bottom-dock-height-min: 160px;
+  --fd-layout-overlay-bottom-dock-height-max: 480px;
+  --fd-layout-overlay-sheet-max-height: 55%;
+  --fd-layout-overlay-map-clear-width-min: 300px;
+  --fd-layout-overlay-map-clear-height-min: 200px;
+
   --fd-layer-base: 0;
   --fd-layer-map-control: 10;
   --fd-layer-sticky: 20;
