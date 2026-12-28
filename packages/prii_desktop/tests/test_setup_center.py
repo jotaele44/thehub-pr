@@ -252,3 +252,34 @@ def test_bridge_retry_requests_restart_only_when_available(tmp_path):
     restarted = bridge.retry()
     assert restarted is True
     assert calls == [1]
+    assert bridge.retry() is False  # repeated retry cannot spawn another process
+    assert calls == [1]
+
+
+def test_retry_concurrent_requests_only_dispatch_once(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    config = _config(tmp_path)
+    calls = []
+    bridge = SetupBridge(config, restart_app=lambda: calls.append(True))
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        results = list(pool.map(lambda _: bridge.retry(), range(24)))
+    assert results.count(True) == 1
+    assert len(calls) == 1
+
+
+def test_retry_exception_allows_recovery_without_stale_lock(tmp_path):
+    config = _config(tmp_path)
+    calls = []
+
+    def restart():
+        calls.append(1)
+        if len(calls) == 1:
+            raise RuntimeError("restart scheduling failed")
+
+    bridge = SetupBridge(config, restart_app=restart)
+    with pytest.raises(RuntimeError, match="restart scheduling failed"):
+        bridge.retry()
+    assert bridge.retry() is True
+    assert bridge.retry() is False
+    assert len(calls) == 2

@@ -5,6 +5,8 @@ import {
   useFederationSidebar,
 } from "@pr-federation/react";
 import { Search } from "lucide-react";
+import appIcon from "@/assets/icon-64.png?inline";
+import HomeBrand from "./HomeBrand.js";
 import NotificationBell from "@/components/notifications/NotificationBell";
 import ThemeToggle from "@/components/shared/ThemeToggle";
 import { CommandPaletteProvider, CommandPaletteTrigger, useCommandPalette } from "@/components/command/CommandPalette";
@@ -59,12 +61,7 @@ export default function AppLayout() {
         {...shellLabels}
         header={(
           <>
-            <div className="min-w-0 leading-tight">
-              <p className="truncate text-sm font-semibold tracking-wide">TheHub</p>
-              <p className="truncate text-[11px] uppercase tracking-wider text-muted-foreground">
-                {t("layout.tagline")}
-              </p>
-            </div>
+            <HomeBrand appIcon={appIcon} label={t("layout.home")} tagline={t("layout.tagline")} />
             <div className="ml-auto flex shrink-0 items-center gap-1">
               {localeSwitchEnabled() ? <FederationLocaleToggle /> : null}
               <NotificationBell />

@@ -4,6 +4,7 @@
 // English only, which is why the language switch is not shown yet (see
 // i18n/index.js).
 export default {
+  'layout.home': 'Home',
   'layout.tagline': 'PRII federation control plane',
   'layout.footer': 'Sanitized metadata only · Gated sync',
 

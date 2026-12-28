@@ -331,7 +331,7 @@ def _error_html(
         "&amp; Diagnostics to check the installation and repair generated "
         "configuration.</p>"
         "<div>"
-        f'<button style="{button}" onclick="window.pywebview.api.retry()">'
+        f'<button style="{button}" onclick="this.disabled=true;document.body.style.pointerEvents=\'none\';window.pywebview.api.retry().then(ok=>{{if(!ok){{this.disabled=false;document.body.style.pointerEvents=\'auto\'}}}}).catch(()=>{{this.disabled=false;document.body.style.pointerEvents=\'auto\'}})">'
         "Try Again</button>"
         f'<button style="{button}" onclick="window.pywebview.api.open_setup()">'
         "Open Setup &amp; Diagnostics</button></div>"
@@ -374,6 +374,7 @@ def start_app(
     here may fail silently: this runs on a webview worker thread where an
     uncaught exception would leave the previous page frozen on screen.
     """
+    bridge.set_app_url(None)
     window.load_html(_splash_html(config.app_title, config.brand_accent))
     try:
         if not setup_complete(config):
@@ -384,7 +385,6 @@ def start_app(
         port = free_port()
         base = f"http://127.0.0.1:{port}"
         url = _session_target(config, base, argv, session)
-        bridge.set_app_url(url)
         write_lock(
             lock_file,
             base,
@@ -394,8 +394,10 @@ def start_app(
         server = start_server(config, port)
         runtime["server"] = server
         wait_healthy(base + config.health_path, server=server)
+        bridge.set_app_url(url)
         window.load_url(url)
     except (SystemExit, Exception) as exc:
+        bridge.mark_start_failed()
         clear_lock(lock_file)
         detail = (
             str(exc)
