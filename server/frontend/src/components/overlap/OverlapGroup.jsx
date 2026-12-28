@@ -1,17 +1,22 @@
 import React from "react";
 import { MapPin, Map } from "lucide-react";
 import OverlapCaseCard from "./OverlapCaseCard";
+import { useT } from "@/i18n/useT";
+
+const KIND_KEY = { Municipality: "overlap.kind.Municipality", Region: "overlap.kind.Region" };
 
 export default function OverlapGroup({ group, moduleA, moduleB }) {
   const Icon = group.kind === "Municipality" ? MapPin : Map;
+  const { t } = useT();
   return (
     <div className="rounded-lg border border-border bg-secondary/40 overflow-hidden">
       <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border bg-card/40">
-        <Icon className="h-4 w-4 text-status-warning-fg" />
+        <Icon className="h-4 w-4 text-status-warning-fg" aria-hidden="true" />
         <span className="text-sm font-medium text-foreground">{group.label}</span>
-        <span className="text-xs text-muted-foreground">{group.kind} overlap</span>
+        <span className="text-xs text-muted-foreground">{KIND_KEY[group.kind] ? t(KIND_KEY[group.kind]) : group.kind}</span>
         <span className="ml-auto text-xs text-muted-foreground">
-          {group.a.length} ↔ {group.b.length}
+          <span aria-hidden="true">{group.a.length} ↔ {group.b.length}</span>
+          <span className="sr-only">{t("overlap.counts", { a: group.a.length, b: group.b.length, moduleA, moduleB })}</span>
         </span>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-border">
