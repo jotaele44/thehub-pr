@@ -154,8 +154,13 @@ stages, and this section says what is true now.
   `ModuleReadiness`, `src/components/github/`) and the Federation Crossover
   Workspace (`FederationCrossoverWorkspace`, `src/components/crossover/`);
   and the Federation Constellation (`FederationConstellation`,
-  `src/components/constellation/`).
-  Every other page is still English only.
+  `src/components/constellation/`);
+  and the governance pages: `Dictionary`, `Integrations`, `Manifest`,
+  `ControlLedgers`, `TransitionAudit` (`src/components/audit/`),
+  `AnomalyOverlap` (`src/components/overlap/`) and `BuildObservatory`
+  (`src/features/observatory/DependencyDiagram.jsx`).
+  Every page now takes its words from the catalogue; what is still English
+  inside a page is listed below.
 - The evidence states are named in `src/lib/evidenceState.js`. Each axis,
   value, edge state and contradiction state keeps its English `label` and
   `description` and also carries a catalogue key (`labelKey`, `noteKey`);
@@ -227,6 +232,25 @@ stages, and this section says what is true now.
   an app's name and registry status, a script, a phase and a sample record are
   shown as recorded. Counts go through `src/lib/format.js`. The text the
   canvas draws is node names and paths, so it is the same in both languages.
+- On the Dictionary, Integrations and Manifest pages, a category, a status,
+  an integration's name and a module role are stored values and go through
+  `enumLabel`. A term and its canonical form, a module or program id, a
+  blocking reason, a next action, a schema version, a hash and the date an
+  integration was last checked are shown as recorded.
+- Control Ledgers names each tab with the title of the ledger it opens.
+- On the Transition Audit, the Hub's own fallback sentences are translated; a
+  program's description, transition status, lead vector and parity, a gate's
+  name and requirement, an evidence standard's label and definition, and an
+  integration's blocking reason and next action are shown as recorded.
+- On Anomaly Overlap, a case's title, code, type, municipality and region are
+  shown as recorded, and module names are the same in either language.
+- On the Build Observatory, a state code (`PASS`, `OPEN`, `UNKNOWN`), a
+  component's name and id, a gate id, an evidence id and a relationship type
+  are shown as recorded. The reasons `src/features/observatory/status.js`
+  writes stay English in that module and are named by catalogue key in the
+  page (`REASON_KEY` in `BuildObservatory.jsx`); a reason the map does not
+  know is shown as written. The text the diagram draws is component names and
+  state codes.
 - On the Tasks page, a status, priority, sensitivity and task type are stored
   values and go through `enumLabel`. The names `src/lib/task-utils.js`
   derives (an urgency bucket, a gap, the kind of linked record, the Hub's own

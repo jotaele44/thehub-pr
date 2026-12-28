@@ -13,26 +13,28 @@ import Integrations from "@/pages/Integrations";
 import ExportsPage from "@/pages/Exports";
 import ModuleReadiness from "@/pages/ModuleReadiness";
 import Manifest from "@/pages/Manifest";
+import { useT } from "@/i18n/useT";
 
 const TABS = [
-  { value: "programs", label: "Programs", Component: Programs },
-  { value: "cases", label: "Unified Cases", Component: Cases },
-  { value: "sources", label: "Unified Sources", Component: Sources },
-  { value: "dictionary", label: "Dictionary", Component: Dictionary },
-  { value: "tasks", label: "Federation Tasks", Component: Tasks },
-  { value: "gates", label: "Validation Gates", Component: Gates },
-  { value: "integrations", label: "Integrations", Component: Integrations },
-  { value: "exports", label: "Exports", Component: ExportsPage },
-  { value: "readiness", label: "Module Readiness", Component: ModuleReadiness },
-  { value: "manifest", label: "Manifest", Component: Manifest },
+  { value: "programs", labelKey: "programs.title", Component: Programs },
+  { value: "cases", labelKey: "cases.title", Component: Cases },
+  { value: "sources", labelKey: "sources.title", Component: Sources },
+  { value: "dictionary", labelKey: "nav.dictionary", Component: Dictionary },
+  { value: "tasks", labelKey: "tasks.title", Component: Tasks },
+  { value: "gates", labelKey: "gates.title", Component: Gates },
+  { value: "integrations", labelKey: "nav.integrations", Component: Integrations },
+  { value: "exports", labelKey: "exports.title", Component: ExportsPage },
+  { value: "readiness", labelKey: "readiness.title", Component: ModuleReadiness },
+  { value: "manifest", labelKey: "nav.manifest", Component: Manifest },
 ];
 
 export default function ControlLedgers() {
   const navigate = useNavigate();
+  const { t } = useT();
   const { search } = useLocation();
   const tabParam = new URLSearchParams(search).get("tab");
-  const active = TABS.some((t) => t.value === tabParam) ? tabParam : "programs";
-  const Active = TABS.find((t) => t.value === active).Component;
+  const active = TABS.some((tab) => tab.value === tabParam) ? tabParam : "programs";
+  const Active = TABS.find((tab) => tab.value === active).Component;
 
   const onTabChange = (v) => navigate(`/control?tab=${v}`);
 
@@ -40,13 +42,13 @@ export default function ControlLedgers() {
     <div>
       <PageHeader
         icon={Boxes}
-        title="Control Ledgers"
-        description="Parent control-plane ledgers and federation governance surfaces."
+        title={t("control.title")}
+        description={t("control.description")}
       />
       <Tabs value={active} onValueChange={onTabChange} className="mb-6">
         <TabsList className="flex-wrap h-auto justify-start">
-          {TABS.map((t) => (
-            <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>
+          {TABS.map((tab) => (
+            <TabsTrigger key={tab.value} value={tab.value}>{t(tab.labelKey)}</TabsTrigger>
           ))}
         </TabsList>
       </Tabs>

@@ -9,11 +9,13 @@ import ModuleParityList from "@/components/audit/ModuleParityList";
 import GateChecklist from "@/components/audit/GateChecklist";
 import EvidenceStandardsCard from "@/components/audit/EvidenceStandardsCard";
 import SyncBlockCard from "@/components/audit/SyncBlockCard";
+import { useT } from "@/i18n/useT";
 
 const useList = (name, sort) =>
   useQuery({ queryKey: [name], queryFn: () => federation.entities[name].list(sort), initialData: [] });
 
 export default function TransitionAudit() {
+  const { t } = useT();
   const { data: programs } = useList("Programs");
   const { data: gates } = useList("ValidationGates");
   const { data: standards } = useList("EvidenceStandards");
@@ -31,8 +33,8 @@ export default function TransitionAudit() {
   return (
     <div className="p-5 lg:p-8 max-w-[100rem] mx-auto">
       <PageHeader
-        title="Transition Audit"
-        description="Confirms whether INTSYS-PR faithfully preserves, upgrades, and operationalizes the thehub-pr research ecosystem."
+        title={t("transition.title")}
+        description={t("transition.description")}
         icon={GitCompareArrows}
       />
 
@@ -40,11 +42,11 @@ export default function TransitionAudit() {
         <LineageBanner program={control} />
 
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-          <StatCard label="Cases" value={cases.length} icon={FileStack} />
-          <StatCard label="Sources" value={sources.length} icon={BookOpen} />
-          <StatCard label="Tasks" value={tasks.length} icon={ListChecks} />
-          <StatCard label="Graph Nodes" value={nodes.length} icon={Network} />
-          <StatCard label="Graph Edges" value={edges.length} icon={Share2} />
+          <StatCard label={t("transition.stat.cases")} value={cases.length} icon={FileStack} />
+          <StatCard label={t("transition.stat.sources")} value={sources.length} icon={BookOpen} />
+          <StatCard label={t("transition.stat.tasks")} value={tasks.length} icon={ListChecks} />
+          <StatCard label={t("transition.stat.nodes")} value={nodes.length} icon={Network} />
+          <StatCard label={t("transition.stat.edges")} value={edges.length} icon={Share2} />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
