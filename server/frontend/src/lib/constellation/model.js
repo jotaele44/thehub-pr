@@ -3,7 +3,12 @@
 // directly. Both lenses share the app anchors ("app:<id>"), so toggling lenses
 // keeps those nodes in place and morphs everything else around them.
 
+import { formatNumber } from '@/lib/format';
+
 export const LENSES = ['code', 'content'];
+
+// The lens as a word inside a sentence ("the code lens").
+export const LENS_NAME_KEY = { code: 'constellation.lensname.code', content: 'constellation.lensname.content' };
 
 const indexLens = (lens) => {
   const nodes = new Map(lens.nodes.map((n) => [n.id, n]));
@@ -38,6 +43,9 @@ export function buildModel(payload) {
     totals: payload.totals || {},
   };
 }
+
+// A legend entry's name: the registry writes it in English and in Spanish.
+export const legendLabel = (item, locale) => (String(locale || '').startsWith('es') && item.label_es ? item.label_es : item.label);
 
 export const otherLens = (lens) => (lens === 'code' ? 'content' : 'code');
 
@@ -79,8 +87,27 @@ const KIND_LABELS = {
 
 export const kindLabel = (kind) => KIND_LABELS[kind] || kind;
 
-const formatter = new Intl.NumberFormat('en-US');
-export const formatCount = (value) => (value === null || value === undefined ? '—' : formatter.format(value));
+// The same kinds in the language on screen; a kind the catalogue does not know
+// is shown as the registry wrote it.
+export const KIND_KEY = {
+  app: 'constellation.kind.app',
+  command: 'constellation.kind.command',
+  config: 'constellation.kind.config',
+  module: 'constellation.kind.module',
+  script: 'constellation.kind.script',
+  function: 'constellation.kind.function',
+  artifact: 'constellation.kind.artifact',
+  route: 'constellation.kind.route',
+  ui: 'constellation.kind.ui',
+  stream: 'constellation.kind.stream',
+  hub_stream: 'constellation.kind.hub_stream',
+  correlation: 'constellation.kind.correlation',
+  collection: 'constellation.kind.collection',
+  seam: 'constellation.kind.seam',
+};
+export const kindText = (t, kind) => (KIND_KEY[kind] ? t(KIND_KEY[kind]) : kind);
+
+export const formatCount = (value, locale = 'en-US') => (value === null || value === undefined ? '—' : formatNumber(value, locale));
 
 // One line a screen reader (and the outline list) can use in place of the canvas.
 export function describeNode(node) {

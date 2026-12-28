@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/thehub-pr",
-  "source_commit": "e16d396abf0b8f75e9583abb288db6182f71219d",
+  "source_commit": "a0aad9b98164d3fba15fadf4fc3fef58a7569ee4",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -1988,29 +1988,29 @@
       ]
     },
     {
-      "pattern": "server/frontend/src/components/constellation/ConstellationControls\\.jsx:[0-9]+:(Zoom in|Zoom out|Fit the stage in view)$",
+      "pattern": "server/frontend/src/components/constellation/ConstellationControls\\.jsx:(64|67|70):unlabeled-control$",
       "classification": "CLIENT_STATE",
       "rationale": "Constellation view controls: they move the canvas camera (zoom about the centre, or refit the stage) through the canvas handle and perform no backend request.",
       "evidence": [
-        "server/frontend/src/components/constellation/ConstellationControls.jsx:62",
+        "server/frontend/src/components/constellation/ConstellationControls.jsx:64",
         "server/frontend/src/pages/FederationConstellation.test.jsx:164"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/constellation/NodeDetails\\.jsx:[0-9]+:unlabeled-control$",
+      "pattern": "server/frontend/src/components/constellation/NodeDetails\\.jsx:(62|153|171):unlabeled-control$",
       "classification": "CLIENT_STATE",
-      "rationale": "A connection in the constellation details panel; its visible label is the connected node's name, and it selects that node in the page's tour state without a backend request.",
+      "rationale": "Controls in the constellation details panel. A connection (its visible label is the connected node's name) selects that node, the close button clears the selection, and a lineage button shows the node in the other lens; each changes the page's tour state without a backend request.",
       "evidence": [
-        "server/frontend/src/components/constellation/NodeDetails.jsx:59",
+        "server/frontend/src/components/constellation/NodeDetails.jsx:62",
         "server/frontend/src/pages/FederationConstellation.test.jsx:113"
       ]
     },
     {
-      "pattern": "server/frontend/src/components/constellation/NodeDetails\\.jsx:[0-9]+:Provenance$",
+      "pattern": "server/frontend/src/components/constellation/NodeDetails\\.jsx:125:unlabeled-control$",
       "classification": "INTERNAL_NAVIGATION",
       "rationale": "Each constellation sample record links to its Evidence Object route (/evidence/{collection}/{id}), whose data comes from GET /api/evidence.",
       "evidence": [
-        "server/frontend/src/components/constellation/NodeDetails.jsx:121",
+        "server/frontend/src/components/constellation/NodeDetails.jsx:125",
         "server/frontend/tests/visual/gui-parity.spec.js:503"
       ]
     },

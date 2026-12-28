@@ -10,10 +10,11 @@ import ConstellationLegend from '@/components/constellation/ConstellationLegend'
 import NodeDetails from '@/components/constellation/NodeDetails';
 import StageCaption from '@/components/constellation/StageCaption';
 import StageOutline from '@/components/constellation/StageOutline';
-import { buildModel, counterpartOf, formatCount, LENSES, otherLens, stageFocus, stageIndexById, stageOfNode, stageTitle } from '@/lib/constellation/model';
+import { buildModel, counterpartOf, formatCount, LENS_NAME_KEY, LENSES, otherLens, stageFocus, stageIndexById, stageOfNode, stageTitle } from '@/lib/constellation/model';
 import { computeLayout } from '@/lib/constellation/layout';
 import { DWELL_MS, FLIGHT_MS } from '@/lib/constellation/camera';
 import { initialTour, tourReducer } from '@/lib/constellation/tour';
+import { useT } from '@/i18n/useT';
 
 // The Federation Apps as one graph, after the "code constellation" flythrough
 // videos: the tour flies stage by stage through the pipeline (Centinelas intake
@@ -49,6 +50,7 @@ function readTour(searchParams, model, reducedMotion) {
 }
 
 function ConstellationView({ model, layout, reducedMotion }) {
+  const { t, locale } = useT();
   const [searchParams, setSearchParams] = useSearchParams();
   const [tour, dispatch] = useReducer(tourReducer, null, () => readTour(searchParams, model, reducedMotion));
   const [canvas, setCanvas] = useState(null);
@@ -103,15 +105,16 @@ function ConstellationView({ model, layout, reducedMotion }) {
   };
 
   const focusCount = stageFocus(model, lens, stageIndex).length;
-  const canvasLabel = `Federation constellation, ${lens} lens. Stage ${stageIndex + 1} of ${model.stages.length}: `
-    + `${stageTitle(stage)}, ${focusCount} nodes in view. The list of nodes in this stage follows the controls.`;
+  const canvasLabel = t('constellation.canvas_label', {
+    lens: t(LENS_NAME_KEY[lens]), n: stageIndex + 1, total: model.stages.length, title: stageTitle(stage), count: focusCount,
+  });
 
   return (
     <div className="space-y-4">
       {model.storeStatus === 'EMPTY' ? (
         <div role="status" className="rounded-xl border border-border bg-card p-4 text-sm text-foreground" data-constellation-store="EMPTY">
-          The Hub store holds no records yet, so the Content lens shows only the declared streams and seams. Run
-          {' '}<code className="font-mono">make ingest</code> to load the committed sample.
+          {t('constellation.empty.before')}
+          {' '}<code className="font-mono">make ingest</code> {t('constellation.empty.after')}
         </div>
       ) : null}
 
@@ -120,7 +123,7 @@ function ConstellationView({ model, layout, reducedMotion }) {
           <div
             tabIndex={0}
             role="region"
-            aria-label="Constellation stage. Space plays or pauses, the arrow keys change stage, L switches lens, plus and minus zoom."
+            aria-label={t('constellation.stage_region')}
             onKeyDown={onKeyDown}
             className="relative h-[68vh] min-h-[420px] max-h-[880px] overflow-hidden rounded-xl border border-border bg-[hsl(var(--constellation-bg))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
             data-constellation-stage={stage.id}
@@ -161,12 +164,12 @@ function ConstellationView({ model, layout, reducedMotion }) {
           />
           <p className="text-xs text-muted-foreground" role="status" data-constellation-mode={playing ? 'tour' : 'explore'}>
             {playing
-              ? `Touring: stage ${stageIndex + 1} of ${model.stages.length}. Drag, scroll or select a node to explore.`
-              : 'Exploring: drag to pan, scroll or pinch to zoom, select a node for details. Play resumes the tour.'}
+              ? t('constellation.mode.tour', { n: stageIndex + 1, total: model.stages.length })
+              : t('constellation.mode.explore')}
           </p>
         </div>
 
-        <aside className="grid gap-4 rounded-xl border border-border bg-card p-4 md:grid-cols-2 2xl:grid-cols-1 2xl:content-start" aria-label="Details">
+        <aside className="grid gap-4 rounded-xl border border-border bg-card p-4 md:grid-cols-2 2xl:grid-cols-1 2xl:content-start" aria-label={t('constellation.details')}>
           <NodeDetails
             model={model}
             lens={lens}
@@ -182,15 +185,16 @@ function ConstellationView({ model, layout, reducedMotion }) {
       </div>
 
       <p className="text-xs text-muted-foreground">
-        Code lens: <code className="font-mono">registry/constellation.v1.json</code>, checked against the repo by its tests.
-        Content lens: the Hub store ({formatCount(model.totals.stored)} rows held of {formatCount(model.totals.exported)} exported).
-        Cross-app hops are file or package handoffs; the federation forbids runtime RPC between producers.
+        {t('constellation.source.code.before')} <code className="font-mono">registry/constellation.v1.json</code>{t('constellation.source.code.after')}{' '}
+        {t('constellation.source.content', { stored: formatCount(model.totals.stored, locale), exported: formatCount(model.totals.exported, locale) })}{' '}
+        {t('constellation.source.hops')}
       </p>
     </div>
   );
 }
 
 export default function FederationConstellation() {
+  const { t } = useT();
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ['constellation'],
@@ -204,13 +208,13 @@ export default function FederationConstellation() {
     <div className="space-y-4 p-4 md:p-8">
       <PageHeader
         icon={Orbit}
-        title="Federation Constellation"
-        description="The seven federation apps as one graph. Switch between the program code and the content it moves; the tour flies through the pipeline, and pausing lets you explore."
+        title={t('constellation.title')}
+        description={t('constellation.description')}
       />
-      {isLoading ? <p role="status" className="text-sm text-muted-foreground">Loading the constellation…</p> : null}
+      {isLoading ? <p role="status" className="text-sm text-muted-foreground">{t('constellation.loading')}</p> : null}
       {isError ? (
         <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
-          The constellation is unavailable: {String(error?.message || error)}
+          {t('constellation.unavailable', { message: String(error?.message || error) })}
         </div>
       ) : null}
       {model && layout ? <ConstellationView model={model} layout={layout} reducedMotion={reducedMotion} /> : null}

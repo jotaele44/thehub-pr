@@ -1,10 +1,13 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
+import { useT } from '@/i18n/useT';
 
 // The stage title over the constellation: a two-tone English title with one word
-// highlighted and a Spanish subtitle. A single-app stage takes that app's accent
+// highlighted and a Spanish subtitle, both as the registry wrote them in either
+// language on screen. A single-app stage takes that app's accent
 // (through its [data-repo] --fd-accent); shared stages take the gold highlight.
 export default function StageCaption({ stage, index, count, program }) {
+  const { t } = useT();
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center px-3 sm:bottom-6">
       <div
@@ -34,7 +37,7 @@ export default function StageCaption({ stage, index, count, program }) {
         </p>
         <p lang="es" className="mt-1.5 text-sm text-[hsl(var(--constellation-label-fg))] sm:text-lg">{stage.subtitle_es}</p>
         <p className="sr-only" aria-live="polite">
-          {`Stage ${index + 1} of ${count}: ${stage.title.lead} ${stage.title.accent}. ${stage.summary}`}
+          {t('constellation.stage_announce', { n: index + 1, total: count, title: `${stage.title.lead} ${stage.title.accent}`, summary: stage.summary })}
         </p>
       </div>
     </div>
