@@ -7,18 +7,9 @@ this file; their scope is recorded in `docs/FEDERATION_DESIGN_SYSTEM_v0_4_CANDID
 
 ## Unreleased
 
-Impact: **patch.** No export, prop, class name or custom property is added,
-renamed or removed; two repository accents change value (see Changed).
-The dialog fixes were found by the fixture matrix, where Chromium intermittently failed
+Impact: **patch.** No export, prop, class name or custom property changes.
+Found by the fixture matrix, where Chromium intermittently failed
 `dialog_removed_while_open_returns_focus` and the `locale_switch_*` checks.
-
-### Changed
-
-- Repository accents: Spiderweb is maroon (`#ca0c02` to `#8d0210`) and
-  Skywatcher is dark blue (`#0573e4` to `#034397`), in `repoAccents`,
-  `[data-repo]` and `--fd-repo-accent-<repository>`. As before, the raw accent
-  is a brand colour, not a text colour; `--fd-accent-strong` stays at least
-  4.5:1 on every surface in both themes.
 
 ### Fixed
 
