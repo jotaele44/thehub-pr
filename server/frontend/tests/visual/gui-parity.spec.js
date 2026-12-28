@@ -2284,29 +2284,29 @@ const RAW_KEY = /\b(nav|layout|shared|field|value|sources|programs|cases|tasks|g
 test.describe('language switch', () => {
   test('a new visitor starts in English, and the header switch changes the words and the document language and is kept', async ({ page }) => {
     await mockApi(page);
-    await page.goto('/sources', { waitUntil: 'networkidle' });
+    await page.goto('/', { waitUntil: 'networkidle' });
     const html = page.locator('html');
     await expect(html).toHaveAttribute('lang', 'en');
     const group = page.getByRole('group', { name: 'Language' });
     await expect(group.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByRole('heading', { name: 'Unified Sources', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Recent Activity', level: 1 })).toBeVisible();
 
     // From the keyboard, as the standard requires of every control.
     await group.getByRole('button', { name: 'Español' }).focus();
     await page.keyboard.press('Enter');
     await expect(html).toHaveAttribute('lang', 'es-PR');
     await expect(page.getByRole('group', { name: 'Idioma' }).getByRole('button', { name: 'Español' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByRole('heading', { name: 'Fuentes unificadas', level: 1 })).toBeVisible();
-    await expect(page.locator('nav[aria-label="Principal"]:visible').first().locator('[aria-current="page"]')).toHaveAccessibleName('Fuentes');
+    await expect(page.getByRole('heading', { name: 'Actividad reciente', level: 1 })).toBeVisible();
+    await expect(page.locator('nav[aria-label="Principal"]:visible').first().locator('[aria-current="page"]')).toHaveAccessibleName('Actividad reciente');
 
     // The choice survives a reload, and lang is right before the app starts.
     await page.reload({ waitUntil: 'networkidle' });
     await expect(html).toHaveAttribute('lang', 'es-PR');
-    await expect(page.getByRole('heading', { name: 'Fuentes unificadas', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Actividad reciente', level: 1 })).toBeVisible();
 
     await page.getByRole('group', { name: 'Idioma' }).getByRole('button', { name: 'English' }).click();
     await expect(html).toHaveAttribute('lang', 'en');
-    await expect(page.getByRole('heading', { name: 'Unified Sources', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Recent Activity', level: 1 })).toBeVisible();
   });
 
   test('every page reads in Spanish under lang="es-PR", with no untranslated key on screen', async ({ page }) => {
