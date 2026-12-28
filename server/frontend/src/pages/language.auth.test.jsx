@@ -189,3 +189,19 @@ describe('ResetPassword', () => {
     expect(screen.getByRole('button', { name: 'Reset password' })).toBeTruthy();
   });
 });
+
+describe('the language switch before signing in', () => {
+  it('is on every sign-in page and changes the page and lang', () => {
+    show(<Login />, { locale: 'en' });
+    expect(screen.getByRole('button', { name: 'English' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Español' }));
+    expect(document.documentElement.lang).toBe('es-PR');
+    expect(screen.getByRole('heading', { level: 1, name: es['auth.login.title'] })).toBeTruthy();
+    cleanup();
+    for (const page of [<Register key="r" />, <ForgotPassword key="f" />, <ResetPassword key="p" />]) {
+      show(page, { locale: 'en', path: '/x?token=abc' });
+      expect(screen.getByRole('button', { name: 'Español' })).toBeTruthy();
+      cleanup();
+    }
+  });
+});

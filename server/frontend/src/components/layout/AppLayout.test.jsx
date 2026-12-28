@@ -28,20 +28,20 @@ function renderLayout(locale) {
 }
 
 afterEach(() => {
-  vi.unstubAllEnvs();
   document.documentElement.lang = 'en';
 });
 
 describe('AppLayout language', () => {
-  it('is in English by default, with no language switch while pages are English only', () => {
+  it('is in English by default, with the language switch on English', () => {
     renderLayout();
     expect(document.documentElement.lang).toBe('en');
     expect(screen.getAllByRole('navigation', { name: 'Primary' }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: 'Sources' })[0]).toHaveAttribute('aria-current', 'page');
     expect(screen.getByText('PRII federation control plane')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Notifications: 2 new' })).toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: 'Language' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Español' })).toBeNull();
+    const group = screen.getByRole('group', { name: 'Language' });
+    expect(within(group).getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(group).getByRole('button', { name: 'Español' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('draws the chrome in Spanish when the language is Spanish', () => {
@@ -60,8 +60,7 @@ describe('AppLayout language', () => {
     expect(document.body.textContent).not.toMatch(/\b(nav|layout|commands|notifications)\.[a-z_.]+\b/);
   });
 
-  it('shows the switch only when it is turned on, and switching changes the chrome and lang', () => {
-    vi.stubEnv('VITE_LOCALE_SWITCH', '1');
+  it('switching changes the chrome and lang, and the choice is saved', () => {
     renderLayout();
     const group = screen.getByRole('group', { name: 'Language' });
     const spanish = within(group).getByRole('button', { name: 'Español' });
@@ -75,7 +74,6 @@ describe('AppLayout language', () => {
   });
 
   it('has no accessibility violations in either language', async () => {
-    vi.stubEnv('VITE_LOCALE_SWITCH', '1');
     for (const locale of ['en', 'es-PR']) {
       const { container, unmount } = renderLayout(locale);
       // The shell renders the sidebar and the small-screen bar together and

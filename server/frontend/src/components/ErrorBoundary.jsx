@@ -1,4 +1,21 @@
 import { Component } from 'react'
+import { useT } from '@/i18n/useT'
+
+// The fallback is a function component so it can read the language on screen;
+// the boundary itself has to be a class.
+function Fallback({ error, onRetry }) {
+  const { t } = useT()
+  return (
+    <div style={{ padding: '2rem', textAlign: 'center' }} role="alert">
+      <p style={{ fontWeight: 600 }}>{t('error_boundary.title')}</p>
+      <p style={{ fontSize: '0.8rem', opacity: 0.7 }}>{error.message || String(error)}</p>
+      <p style={{ fontSize: '0.8rem', opacity: 0.5 }}>{t('error_boundary.note')}</p>
+      <button type="button" onClick={onRetry} style={{ marginTop: '0.75rem' }}>
+        {t('error_boundary.retry')}
+      </button>
+    </div>
+  )
+}
 
 /**
  * Catches render-time exceptions so one bad component does not blank the app.
@@ -31,17 +48,6 @@ export default class ErrorBoundary extends Component {
     const { error } = this.state
     if (!error) return this.props.children
 
-    return (
-      <div style={{ padding: '2rem', textAlign: 'center' }} role="alert">
-        <p style={{ fontWeight: 600 }}>Something broke while rendering this view</p>
-        <p style={{ fontSize: '0.8rem', opacity: 0.7 }}>{error.message || String(error)}</p>
-        <p style={{ fontSize: '0.8rem', opacity: 0.5 }}>
-          This is a bug in the interface, not a problem with your data.
-        </p>
-        <button type="button" onClick={() => this.setState({ error: null })} style={{ marginTop: '0.75rem' }}>
-          Try again
-        </button>
-      </div>
-    )
+    return <Fallback error={error} onRetry={() => this.setState({ error: null })} />
   }
 }
