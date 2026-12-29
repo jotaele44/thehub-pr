@@ -5,6 +5,7 @@ import PageHeader from "@/components/shared/PageHeader";
 import FilterBar from "@/components/shared/FilterBar";
 import SearchableTable from "@/components/shared/SearchableTable";
 import StatusChip from "@/components/shared/StatusChip";
+import SourceListState from "@/components/sources/SourceListState";
 import RecordSheet from "@/components/shared/RecordSheet";
 import IdCode from "@/components/shared/IdCode";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,8 @@ const TYPES = ["Government", "Technical", "Operational", "Eyewitness", "News", "
 const TIERS = ["T1", "T2", "T3", "T4"];
 
 export default function Sources() {
-  const { rows, create, update, saving } = useEntityData("UnifiedSources");
+  const sourceQuery = useEntityData("UnifiedSources");
+  const { rows, create, update, saving } = sourceQuery;
   const { rows: programs } = useEntityData("Programs");
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -47,7 +49,7 @@ export default function Sources() {
     { key: "source_type", label: t("field.type"), options: TYPES },
     { key: "evidence_tier", label: t("field.tier"), options: TIERS },
     { key: "verification_status", label: t("field.verification"), options: ["Unreviewed", "Verified", "Disputed", "Rejected"] },
-  ]);
+  ], "thehub:source-catalog:filters:v1");
 
   const openNew = () => { setEditing(null); setOpen(true); };
   const openEdit = (row) => { setEditing(row); setOpen(true); };
@@ -77,7 +79,9 @@ export default function Sources() {
         actions={<Button onClick={openNew}><Plus className="h-4 w-4 mr-2" />{t("sources.new")}</Button>}
       />
       <FilterBar {...filterBarProps} searchPlaceholder={t("sources.search")} />
-      <SearchableTable columns={columns} rows={filtered} onRowClick={openEdit} emptyTitle={t("sources.empty_title")} emptyDescription={t("sources.empty_description")} />
+      <SourceListState {...sourceQuery}>
+        <SearchableTable columns={columns} rows={filtered} onRowClick={openEdit} emptyTitle={t("sources.empty_title")} emptyDescription={t("sources.empty_description")} />
+      </SourceListState>
       <RecordSheet open={open} onOpenChange={setOpen} title={editing ? t("sources.edit") : t("sources.new")} fields={FIELDS} initial={editing} onSave={handleSave} saving={saving} />
     </div>
   );

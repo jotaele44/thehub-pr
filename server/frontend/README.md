@@ -322,6 +322,24 @@ stages, and this section says what is true now.
 A component test wraps what it renders in `HubLocale` from
 `src/test/HubLocale.jsx`.
 
+## Source lists
+
+The Source Catalog (`/sources`) and the Source monitor ledger share two behaviours:
+
+- **A failed list request is shown.** `SourceListState`
+  (`src/components/sources/SourceListState.jsx`) replaces the table with an alert
+  and a Retry button that refetches, and shows a loading line during the first
+  request only. `EntityLedger` takes it through its `ListState` prop; a ledger
+  that passes none renders as before.
+- **Search and filters last for the browser session.** `useTableFilter` takes an
+  optional storage key and keeps `{ search, filters }` under it in tab-scoped
+  session storage; `EntityLedger` passes its `filterSessionKey` prop through. The
+  Source monitor uses one key for the federation-wide page and one per producer
+  tab. Without a key nothing is stored.
+
+`RecordSheet` takes `readOnly`: the fields are shown as text, the footer has
+Close only, and nothing can be saved. No page passes it yet.
+
 ## Development
 
 ```bash

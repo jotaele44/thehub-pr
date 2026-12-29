@@ -24,10 +24,11 @@ export default function EntityLedger({
   entityName, fields, columns, searchKeys, filterDefs = [],
   addLabel, editLabel, emptyTitle, emptyDescription,
   transformIn, transformOut, searchPlaceholder,
-  rowFilter, readOnly = false, rowMap, onRowClick, initialSort,
+  rowFilter, readOnly = false, rowMap, onRowClick, initialSort, filterSessionKey, ListState,
 }) {
   const { t } = useT();
-  const { rows, create, update, saving } = useEntityData(entityName);
+  const query = useEntityData(entityName);
+  const { rows, create, update, saving } = query;
   // The caller passes text already in the language on screen. `editLabel` is the
   // edit sheet's title; a caller that passes none gets the general one.
   const newLabel = addLabel ?? t("ledger.new_record");
@@ -38,7 +39,7 @@ export default function EntityLedger({
     const mapped = rowMap ? rows.map(rowMap) : rows;
     return rowFilter ? mapped.filter(rowFilter) : mapped;
   }, [rows, rowFilter, rowMap]);
-  const { filtered, filterBarProps } = useTableFilter(scoped, searchKeys, filterDefs);
+  const { filtered, filterBarProps } = useTableFilter(scoped, searchKeys, filterDefs, filterSessionKey);
 
   const openNew = () => { setEditing(null); setOpen(true); };
   const openEdit = (row) => { setEditing(transformIn ? transformIn(row) : row); setOpen(true); };
@@ -49,6 +50,8 @@ export default function EntityLedger({
     setOpen(false);
   };
 
+  const table = <SearchableTable columns={columns} rows={filtered} onRowClick={readOnly ? onRowClick : openEdit} initialSort={initialSort} emptyTitle={emptyTitle ?? t("shared.no_records")} emptyDescription={emptyDescription} />;
+
   return (
     <div>
       {!readOnly && (
@@ -57,7 +60,7 @@ export default function EntityLedger({
         </div>
       )}
       <FilterBar {...filterBarProps} searchPlaceholder={searchPlaceholder} />
-      <SearchableTable columns={columns} rows={filtered} onRowClick={readOnly ? onRowClick : openEdit} initialSort={initialSort} emptyTitle={emptyTitle ?? t("shared.no_records")} emptyDescription={emptyDescription} />
+      {ListState ? <ListState {...query}>{table}</ListState> : table}
       {!readOnly && (
         <RecordSheet open={open} onOpenChange={setOpen} title={editing ? editTitle : newLabel} fields={fields} initial={editing} onSave={handleSave} saving={saving} />
       )}

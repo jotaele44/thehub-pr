@@ -11,8 +11,9 @@ import { canonicalEvidenceRef, evidenceHref } from "@/lib/evidenceState";
 import { enumLabel } from "@/i18n";
 import { useT } from "@/i18n/useT";
 
+// readOnly: show the record's values as text, with Close in place of Cancel/Save.
 // fields: [{ key, label, type: 'text'|'textarea'|'select'|'number'|'date', options?, required?, placeholder?, full? }]
-export default function RecordSheet({ open, onOpenChange, title, fields, initial, onSave, saving }) {
+export default function RecordSheet({ open, onOpenChange, title, fields, initial, onSave, saving, readOnly = false }) {
   const [form, setForm] = useState({});
   const { t } = useT();
 
@@ -23,6 +24,7 @@ export default function RecordSheet({ open, onOpenChange, title, fields, initial
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   const handleSave = () => {
+    if (readOnly) return;
     const cleaned = { ...form };
     fields.forEach((f) => {
       if (f.type === "number" && cleaned[f.key] !== undefined && cleaned[f.key] !== "") {
@@ -55,7 +57,13 @@ export default function RecordSheet({ open, onOpenChange, title, fields, initial
           {fields.map((f) => (
             <div key={f.key} className={f.full || f.type === "textarea" ? "col-span-2 space-y-1.5" : "space-y-1.5"}>
               <Label className="text-xs">{f.label}{f.required && <span className="text-status-danger-fg"> *</span>}</Label>
-              {f.type === "select" ? (
+              {readOnly ? (
+                <p className="break-words text-sm">
+                  {form[f.key] === undefined || form[f.key] === null || form[f.key] === ""
+                    ? "—"
+                    : f.type === "select" ? enumLabel(t, form[f.key]) : String(form[f.key])}
+                </p>
+              ) : f.type === "select" ? (
                 <Select value={form[f.key] ?? ""} onValueChange={(v) => set(f.key, v)}>
                   <SelectTrigger aria-label={f.label} className="bg-background border-border"><SelectValue placeholder={f.placeholder || t("shared.select")} /></SelectTrigger>
                   <SelectContent>
@@ -78,11 +86,13 @@ export default function RecordSheet({ open, onOpenChange, title, fields, initial
         </div>
 
         <SheetFooter className="flex-row justify-end gap-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>{t("shared.cancel")}</Button>
-          <Button onClick={handleSave} disabled={saving || missingRequired}>
-            {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-            {t("shared.save")}
-          </Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>{t(readOnly ? "shared.close" : "shared.cancel")}</Button>
+          {!readOnly && (
+            <Button onClick={handleSave} disabled={saving || missingRequired}>
+              {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              {t("shared.save")}
+            </Button>
+          )}
         </SheetFooter>
       </SheetContent>
     </Sheet>

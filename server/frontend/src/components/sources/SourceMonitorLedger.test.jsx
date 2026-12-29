@@ -242,3 +242,35 @@ describe("SourceMonitorLedger list-limit notice", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 });
+
+describe("SourceMonitorLedger list state", () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    serve();
+  });
+
+  it("shows an alert with Retry in place of the table when the list request fails", () => {
+    const refetch = vi.fn();
+    vi.mocked(useEntityData).mockImplementation(() => ({
+      rows: [], saving: false, isLoading: false, isFetching: false, hasFetched: true, isError: true, refetch,
+    }));
+    renderLedger();
+    expect(screen.getByRole("alert")).toHaveTextContent("Source list is unavailable.");
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the filters for the session, separately for each producer tab", () => {
+    const { unmount } = renderLedger();
+    fireEvent.change(screen.getByPlaceholderText("Search sources…"), { target: { value: "aaro" } });
+    expect(bodyRows()).toHaveLength(1);
+    unmount();
+
+    renderLedger();
+    expect(screen.getByPlaceholderText("Search sources…")).toHaveValue("aaro");
+    expect(bodyRows()).toHaveLength(1);
+    expect(JSON.parse(sessionStorage.getItem("thehub:source-monitor:filters:v1")).search).toBe("aaro");
+    expect(sessionStorage.getItem("thehub:source-monitor:ovnis-pr:filters:v1")).toBeNull();
+  });
+});

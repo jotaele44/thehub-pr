@@ -1112,6 +1112,7 @@
           "server/frontend/src/pages/SourceMonitor.jsx",
           "server/frontend/src/pages/SourceMonitorDetail.jsx",
           "server/frontend/src/components/sources/SourceMonitorLedger.jsx",
+          "server/frontend/src/components/sources/SourceListState.jsx",
           "server/frontend/src/lib/sourceMonitor.js",
           "server/frontend/src/api/federationClient.js"
         ],
@@ -1135,6 +1136,7 @@
         "unit": [
           "server/frontend/src/lib/sourceMonitor.test.js",
           "server/frontend/src/components/sources/SourceMonitorLedger.test.jsx",
+          "server/frontend/src/components/sources/SourceListState.test.jsx",
           "server/frontend/src/pages/SourceMonitor.test.jsx",
           "server/frontend/src/pages/SourceMonitorDetail.test.jsx"
         ],
