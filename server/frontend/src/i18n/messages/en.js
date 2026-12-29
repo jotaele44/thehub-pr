@@ -2410,4 +2410,7 @@ export default {
   'observatory.diagram.region': 'Declared dependency topology diagram',
   'observatory.diagram.label': 'Unverified component dependency diagram. Select nodes with the accompanying accessible buttons.',
   'observatory.diagram.note': 'Dashed connections represent declared relationships, not verified execution. Node selection uses the keyboard-accessible cards above.',
+  'error_boundary.title': 'Something broke while rendering this view',
+  'error_boundary.note': 'This is a bug in the interface, not a problem with your data.',
+  'error_boundary.retry': 'Try again',
 }

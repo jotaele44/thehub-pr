@@ -2408,4 +2408,7 @@ export default {
   'observatory.diagram.region': 'Diagrama de la topología de dependencias declaradas',
   'observatory.diagram.label': 'Diagrama de dependencias de componentes sin verificar. Selecciona los nodos con los botones accesibles que lo acompañan.',
   'observatory.diagram.note': 'Las conexiones discontinuas representan relaciones declaradas, no una ejecución verificada. Los nodos se seleccionan con las tarjetas de arriba, accesibles por teclado.',
+  'error_boundary.title': 'Algo falló al mostrar esta vista',
+  'error_boundary.note': 'Es un error de la interfaz, no un problema con tus datos.',
+  'error_boundary.retry': 'Intentar de nuevo',
 }

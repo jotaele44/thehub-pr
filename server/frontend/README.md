@@ -202,8 +202,7 @@ stages, and this section says what is true now.
   returned, shown as written, or the page's own sentence (a catalogue key)
   when the service gave none. The example address in a field and the name
   Google are the same in either language. These pages sit outside the app
-  shell, so `AuthLayout` shows the language switch itself, behind the same
-  `VITE_LOCALE_SWITCH` flag as the header.
+  shell, so `AuthLayout` shows the language switch itself.
 - On App Center, an application's name is the same in either language. A
   profile, lifecycle or readiness word the catalogue knows (`STATE_KEY` in
   `AppCenter.jsx`) is named in the language on screen; any other word the
@@ -299,9 +298,16 @@ stages, and this section says what is true now.
 - `EntityLedger` takes its words from the page: `addLabel` for the button and
   the new-record sheet, `editLabel` for the edit sheet. A page that passes
   neither gets "New Record" and "Edit Record" in the language on screen.
-- Because of that, the language switch is **not shown**. It appears only in a
-  build made with `VITE_LOCALE_SWITCH=1`, for review and tests. The default
-  language is English (`HUB_DEFAULT_LOCALE` in `src/i18n/index.js`).
+- The language switch is shown to everyone: in the shell header, and on the
+  sign-in pages, which sit outside the shell. A new visitor starts in English
+  (`HUB_DEFAULT_LOCALE` in `src/i18n/index.js`, a decision, not a fallback);
+  a saved choice wins after that, and `index.html` sets `lang` the same way
+  before the first paint. `src/pages/language.routes.test.jsx` fails if a
+  page a route opens does not read its words with `useT`, and the
+  `language switch` tests in `tests/visual/gui-parity.spec.js` open every
+  route in Spanish in a real browser.
+- The screen `ErrorBoundary` shows when a page fails to draw is in the
+  language on screen; the error's own message is shown as written.
 - A producer's name, a record's text and a citation are data and are not
   translated. A stored value from a controlled vocabulary (a status, a source
   type, a sensitivity) is shown through `enumLabel(t, value)`, which reads the
@@ -313,8 +319,8 @@ stages, and this section says what is true now.
 - Not yet covered: the offline status line written by
   `offline/offline-client.js`, which is outside React.
 
-To try it: `VITE_LOCALE_SWITCH=1 npm run dev`. A component test wraps what it
-renders in `HubLocale` from `src/test/HubLocale.jsx`.
+A component test wraps what it renders in `HubLocale` from
+`src/test/HubLocale.jsx`.
 
 ## Development
 

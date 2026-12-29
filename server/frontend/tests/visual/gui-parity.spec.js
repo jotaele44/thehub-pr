@@ -2269,3 +2269,62 @@ test.describe('aguayluz environment', () => {
     for (const w of weather) { expect(w.method).toBe('GET'); expect(w.url).toMatch(/^https:\/\/api\.weather\.gov\/stations(\?state=PR&limit=500|\/[A-Za-z0-9_]+\/observations\/latest)$/); }
   });
 });
+
+// Language (hub-chrome-language-v1). The Hub reads in English or Puerto Rican
+// Spanish. A new visitor starts in English, the switch in the header changes
+// the words and the document language together, and the choice is kept.
+const LANGUAGE_ROUTES = [
+  '/', '/hub', '/sources', '/programs', '/cases', '/tasks', '/gates', '/exports', '/dictionary', '/manifest', '/integrations',
+  '/search', '/timeline', '/research', '/gis', '/operations', '/apps', '/project-signs', '/readiness', '/crossover',
+  '/anomaly-overlap', '/transition', '/control', '/constellation', '/build-observatory', '/source-monitor', '/operator-settings',
+  '/spiderweb', '/ovnis', '/aguayluz', '/moneysweep', '/skywatcher', '/centinelas',
+];
+const RAW_KEY = /\b(nav|layout|shared|field|value|sources|programs|cases|tasks|gates|exports|dictionary|manifest|integrations|search|timeline|research|gis|ops|appcenter|signs|readiness|crossover|overlap|transition|control|constellation|observatory|settings|workspace|module)\.[a-z_0-9]+(\.[A-Za-z_0-9]+)*\b/;
+
+test.describe('language switch', () => {
+  test('a new visitor starts in English, and the header switch changes the words and the document language and is kept', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('lang', 'en');
+    const group = page.getByRole('group', { name: 'Language' });
+    await expect(group.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('heading', { name: 'Recent Activity', level: 1 })).toBeVisible();
+
+    // From the keyboard, as the standard requires of every control.
+    await group.getByRole('button', { name: 'Español' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(html).toHaveAttribute('lang', 'es-PR');
+    await expect(page.getByRole('group', { name: 'Idioma' }).getByRole('button', { name: 'Español' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('heading', { name: 'Actividad reciente', level: 1 })).toBeVisible();
+    await expect(page.locator('nav[aria-label="Principal"]:visible').first().locator('[aria-current="page"]')).toHaveAccessibleName('Actividad reciente');
+
+    // The choice survives a reload, and lang is right before the app starts.
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect(html).toHaveAttribute('lang', 'es-PR');
+    await expect(page.getByRole('heading', { name: 'Actividad reciente', level: 1 })).toBeVisible();
+
+    await page.getByRole('group', { name: 'Idioma' }).getByRole('button', { name: 'English' }).click();
+    await expect(html).toHaveAttribute('lang', 'en');
+    await expect(page.getByRole('heading', { name: 'Recent Activity', level: 1 })).toBeVisible();
+  });
+
+  test('every page reads in Spanish under lang="es-PR", with no untranslated key on screen', async ({ page }) => {
+    test.slow();
+    await mockApi(page, {
+      ...RESEARCH_HANDLERS, '/search': SEARCH_RESPONSE, '/timeline': TIMELINE_RESPONSE, '/constellation': constellationPayload,
+      '/spatial/intel': SPATIAL_INTEL, '/spatial/features': SPATIAL_FEATURES,
+    });
+    await page.addInitScript(() => window.localStorage.setItem('fd-locale:thehub-pr', 'es-PR'));
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(String(error)));
+    for (const route of LANGUAGE_ROUTES) {
+      await page.goto(route, { waitUntil: 'networkidle' });
+      await expect(page.locator('html'), route).toHaveAttribute('lang', 'es-PR');
+      await expect(page.getByRole('group', { name: 'Idioma' }), route).toBeVisible();
+      const text = (await page.locator('main').first().innerText()).replace(/\S+\.(json|md|py|js|db|jsonl|html)\b/g, '');
+      expect(text.match(RAW_KEY)?.[0] ?? null, route).toBeNull();
+    }
+    expect(errors).toEqual([]);
+  });
+});
