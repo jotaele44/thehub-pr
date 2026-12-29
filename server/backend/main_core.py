@@ -687,6 +687,30 @@ _SPA_ROOT_FILES = {
     "robots.txt": DIST / "robots.txt",
 }
 
+# Root assets the build (public/) and the offline shell emit beside index.html,
+# with the media type each is served as. Exact names only; a filesystem path is
+# never derived from request text. A listed asset that is not in dist/ is a 404,
+# not the SPA shell: a script or manifest request answered with HTML fails
+# opaquely in the browser (and a service worker must never register as HTML).
+_ROOT_ASSET_MEDIA_TYPES = {
+    "offline-client.js": "text/javascript",
+    "sw.js": "text/javascript",
+    "offline-manifest.json": "application/json",
+    "manifest.json": "application/manifest+json",
+    "icon-180.png": "image/png",
+    "icon-192.png": "image/png",
+    "icon-512.png": "image/png",
+    "geo/pr_municipios.geojson": "application/geo+json",
+    "branding/aguayluz-pr.png": "image/png",
+    "branding/centinelas-pr.png": "image/png",
+    "branding/moneysweep-pr.png": "image/png",
+    "branding/ovnis-pr.png": "image/png",
+    "branding/skywatcher-pr.png": "image/png",
+    "branding/spiderweb-pr.png": "image/png",
+    "branding/thehub-pr.png": "image/png",
+}
+_SPA_ROOT_FILES.update({name: DIST / name for name in _ROOT_ASSET_MEDIA_TYPES})
+
 
 # Directories the build emits beside index.html that are served as files: Vite's
 # hashed bundles, and Cesium's runtime (workers, assets, widget CSS), which Cesium
@@ -707,6 +731,18 @@ def _mount_static_dirs(target: FastAPI, dist: Path) -> None:
             target.mount(f"/{name}", StaticFiles(directory=dist / name), name=name)
 
 
+def _spa_response(full_path: str) -> FileResponse:
+    if full_path.startswith("api/"):
+        raise HTTPException(status_code=404, detail="Not found")
+    media_type = _ROOT_ASSET_MEDIA_TYPES.get(full_path)
+    if media_type is not None:
+        candidate = _SPA_ROOT_FILES[full_path]
+        if not candidate.is_file():
+            raise HTTPException(status_code=404, detail="Not found")
+        return FileResponse(candidate, media_type=media_type)
+    return FileResponse(_spa_file(full_path))
+
+
 if DIST.is_dir():
     _mount_static_dirs(app, DIST)
 
@@ -714,6 +750,4 @@ if DIST.is_dir():
     def spa(full_path: str):
         # Root files are explicitly allowlisted; all other paths receive the SPA
         # shell. /api/* is handled above; block it here so unknown API paths 404.
-        if full_path.startswith("api/"):
-            raise HTTPException(status_code=404, detail="Not found")
-        return FileResponse(_spa_file(full_path))
+        return _spa_response(full_path)

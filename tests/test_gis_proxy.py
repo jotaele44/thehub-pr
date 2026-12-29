@@ -152,3 +152,33 @@ def test_main_entrypoint_preserves_core_namespace_and_fresh_runtime_mounts_proxy
     )
     completed = subprocess.run([sys.executable, "-c", probe], check=False, capture_output=True, text=True)
     assert completed.returncode == 0, completed.stderr
+
+
+def test_root_assets_use_explicit_media_types_and_404_when_missing(tmp_path, monkeypatch):
+    import pytest
+    from fastapi import HTTPException
+
+    from server.backend import main_core
+
+    script = tmp_path / "sw.js"
+    script.write_text("// test")
+    shell = tmp_path / "index.html"
+    shell.write_text("<html/>")
+    monkeypatch.setattr(
+        main_core,
+        "_SPA_ROOT_FILES",
+        {"sw.js": script, "offline-manifest.json": tmp_path / "offline-manifest.json"},
+    )
+    monkeypatch.setattr(main_core, "_SPA_INDEX", shell)
+
+    response = main_core._spa_response("sw.js")
+    assert response.path == script
+    assert response.media_type == "text/javascript"
+    # A listed asset missing from dist/, and an unknown API path, are real 404s.
+    for path in ("offline-manifest.json", "api/not-present"):
+        with pytest.raises(HTTPException) as exc:
+            main_core._spa_response(path)
+        assert exc.value.status_code == 404
+    # Anything not listed still gets the SPA shell; no path is built from the request.
+    assert main_core._spa_response("../../etc/passwd").path == shell
+    assert main_core._spa_response("some/client/route").path == shell
