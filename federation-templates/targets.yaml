@@ -158,6 +158,18 @@ targets:
   - template: schemas/federation_export_manifest.schema.json
     output: schemas/federation_export_manifest.schema.json
     repos: *all
+  # The entity and alert stream schemas, for the producers that validate
+  # sibling packages against a vendored copy (skywatcher-pr's federation
+  # consumer). thehub-pr renders them into its own schemas/ too, so its drift
+  # gate keeps the template equal to the canonical file. Add a producer here
+  # once its copy matches; rendering over a diverged copy would change what it
+  # accepts without review.
+  - template: schemas/federation_entity.schema.json
+    output: schemas/federation_entity.schema.json
+    repos: [skywatcher-pr, thehub-pr]
+  - template: schemas/federation_alert.schema.json
+    output: schemas/federation_alert.schema.json
+    repos: [skywatcher-pr, thehub-pr]
 
   # PR_GRID_GEOGRAPHIC_V2 consumer runtime. One implementation, two output
   # locations: producer-consumers keep it beside their pin; TheHub imports the

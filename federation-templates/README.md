@@ -3,8 +3,11 @@
 Single source of truth for the non-Python boilerplate that every PRII repo used
 to copy: the `Fix-Gatekeeper.command` and `PRII-<APP>.{command,bat,sh}` launchers
 with the shared `desktop/setup.py` behind them,
-`requirements-desktop.txt` (desktop producers), and the shared
-`schemas/federation_export_manifest.schema.json` contract. `baseline/` holds the
+`requirements-desktop.txt` (desktop producers), the shared
+`schemas/federation_export_manifest.schema.json` contract, and the
+`schemas/federation_entity.schema.json` and `schemas/federation_alert.schema.json`
+stream schemas (only for skywatcher-pr, whose federation consumer validates against
+them, and the hub itself). `baseline/` holds the
 engineering and governance baseline (CI workflows, pre-commit, contributor docs)
 and the docs-sync rule described below.
 
