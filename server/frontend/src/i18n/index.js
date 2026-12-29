@@ -7,8 +7,8 @@ export const messages = { 'es-PR': esPR, en }
 
 export const HUB_REPO = 'thehub-pr'
 
-// Where a new visitor starts. English until every page's strings are
-// extracted; the last change of that series decides the permanent default.
+// Where a new visitor starts: English, by decision. A saved choice wins after
+// that (docs/FEDERATION_GUI_STANDARD.md §14 rule 2).
 export const HUB_DEFAULT_LOCALE = 'en'
 
 // English lookup for code that runs with no language in hand: the command
@@ -28,11 +28,4 @@ export function enumLabel(t, value) {
   if (value === undefined || value === null) return ''
   const key = `value.${value}`
   return Object.hasOwn(en, key) ? t(key) : String(value)
-}
-
-// §14 rule 9: the switch is not shown while pages are still English only,
-// because `lang` has to match the text on the page. Reviewers and tests turn
-// it on with VITE_LOCALE_SWITCH=1; the last change of the series removes this.
-export function localeSwitchEnabled() {
-  return import.meta.env.VITE_LOCALE_SWITCH === '1'
 }

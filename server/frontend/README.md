@@ -154,8 +154,13 @@ stages, and this section says what is true now.
   `ModuleReadiness`, `src/components/github/`) and the Federation Crossover
   Workspace (`FederationCrossoverWorkspace`, `src/components/crossover/`);
   and the Federation Constellation (`FederationConstellation`,
-  `src/components/constellation/`).
-  Every other page is still English only.
+  `src/components/constellation/`);
+  and the governance pages: `Dictionary`, `Integrations`, `Manifest`,
+  `ControlLedgers`, `TransitionAudit` (`src/components/audit/`),
+  `AnomalyOverlap` (`src/components/overlap/`) and `BuildObservatory`
+  (`src/features/observatory/DependencyDiagram.jsx`).
+  Every page now takes its words from the catalogue; what is still English
+  inside a page is listed below.
 - The evidence states are named in `src/lib/evidenceState.js`. Each axis,
   value, edge state and contradiction state keeps its English `label` and
   `description` and also carries a catalogue key (`labelKey`, `noteKey`);
@@ -197,8 +202,7 @@ stages, and this section says what is true now.
   returned, shown as written, or the page's own sentence (a catalogue key)
   when the service gave none. The example address in a field and the name
   Google are the same in either language. These pages sit outside the app
-  shell, so `AuthLayout` shows the language switch itself, behind the same
-  `VITE_LOCALE_SWITCH` flag as the header.
+  shell, so `AuthLayout` shows the language switch itself.
 - On App Center, an application's name is the same in either language. A
   profile, lifecycle or readiness word the catalogue knows (`STATE_KEY` in
   `AppCenter.jsx`) is named in the language on screen; any other word the
@@ -227,6 +231,25 @@ stages, and this section says what is true now.
   an app's name and registry status, a script, a phase and a sample record are
   shown as recorded. Counts go through `src/lib/format.js`. The text the
   canvas draws is node names and paths, so it is the same in both languages.
+- On the Dictionary, Integrations and Manifest pages, a category, a status,
+  an integration's name and a module role are stored values and go through
+  `enumLabel`. A term and its canonical form, a module or program id, a
+  blocking reason, a next action, a schema version, a hash and the date an
+  integration was last checked are shown as recorded.
+- Control Ledgers names each tab with the title of the ledger it opens.
+- On the Transition Audit, the Hub's own fallback sentences are translated; a
+  program's description, transition status, lead vector and parity, a gate's
+  name and requirement, an evidence standard's label and definition, and an
+  integration's blocking reason and next action are shown as recorded.
+- On Anomaly Overlap, a case's title, code, type, municipality and region are
+  shown as recorded, and module names are the same in either language.
+- On the Build Observatory, a state code (`PASS`, `OPEN`, `UNKNOWN`), a
+  component's name and id, a gate id, an evidence id and a relationship type
+  are shown as recorded. The reasons `src/features/observatory/status.js`
+  writes stay English in that module and are named by catalogue key in the
+  page (`REASON_KEY` in `BuildObservatory.jsx`); a reason the map does not
+  know is shown as written. The text the diagram draws is component names and
+  state codes.
 - On the Tasks page, a status, priority, sensitivity and task type are stored
   values and go through `enumLabel`. The names `src/lib/task-utils.js`
   derives (an urgency bucket, a gap, the kind of linked record, the Hub's own
@@ -275,9 +298,16 @@ stages, and this section says what is true now.
 - `EntityLedger` takes its words from the page: `addLabel` for the button and
   the new-record sheet, `editLabel` for the edit sheet. A page that passes
   neither gets "New Record" and "Edit Record" in the language on screen.
-- Because of that, the language switch is **not shown**. It appears only in a
-  build made with `VITE_LOCALE_SWITCH=1`, for review and tests. The default
-  language is English (`HUB_DEFAULT_LOCALE` in `src/i18n/index.js`).
+- The language switch is shown to everyone: in the shell header, and on the
+  sign-in pages, which sit outside the shell. A new visitor starts in English
+  (`HUB_DEFAULT_LOCALE` in `src/i18n/index.js`, a decision, not a fallback);
+  a saved choice wins after that, and `index.html` sets `lang` the same way
+  before the first paint. `src/pages/language.routes.test.jsx` fails if a
+  page a route opens does not read its words with `useT`, and the
+  `language switch` tests in `tests/visual/gui-parity.spec.js` open every
+  route in Spanish in a real browser.
+- The screen `ErrorBoundary` shows when a page fails to draw is in the
+  language on screen; the error's own message is shown as written.
 - A producer's name, a record's text and a citation are data and are not
   translated. A stored value from a controlled vocabulary (a status, a source
   type, a sensitivity) is shown through `enumLabel(t, value)`, which reads the
@@ -289,8 +319,8 @@ stages, and this section says what is true now.
 - Not yet covered: the offline status line written by
   `offline/offline-client.js`, which is outside React.
 
-To try it: `VITE_LOCALE_SWITCH=1 npm run dev`. A component test wraps what it
-renders in `HubLocale` from `src/test/HubLocale.jsx`.
+A component test wraps what it renders in `HubLocale` from
+`src/test/HubLocale.jsx`.
 
 ## Development
 

@@ -6,11 +6,13 @@ import OverlapGroup from "@/components/overlap/OverlapGroup";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { GitCompareArrows, Layers } from "lucide-react";
 import { MODULE_OPTIONS, buildOverlaps } from "@/lib/anomaly-overlap";
+import { useT } from "@/i18n/useT";
 
 export default function AnomalyOverlap() {
   const { rows: cases, isLoading } = useEntityData("UnifiedCases");
   const [moduleA, setModuleA] = useState("Ovnis-PR");
   const [moduleB, setModuleB] = useState("AguaYLuz-PR");
+  const { t } = useT();
 
   const overlaps = useMemo(() => buildOverlaps(cases, moduleA, moduleB), [cases, moduleA, moduleB]);
 
@@ -30,26 +32,26 @@ export default function AnomalyOverlap() {
     <div>
       <PageHeader
         icon={GitCompareArrows}
-        title="Anomaly Overlap"
-        description="Compare anomaly-flagged cases from two modules side-by-side where they share a municipality or region. Overlaps are leads for cross-module review — not confirmed correlations."
+        title={t("overlap.title")}
+        description={t("overlap.description")}
       />
 
       <div className="flex flex-wrap items-end gap-4 mb-6">
-        <ModuleSelect value={moduleA} onChange={setModuleA} label="Module A" />
-        <GitCompareArrows className="h-5 w-5 text-muted-foreground mb-2.5" />
-        <ModuleSelect value={moduleB} onChange={setModuleB} label="Module B" />
+        <ModuleSelect value={moduleA} onChange={setModuleA} label={t("overlap.module_a")} />
+        <GitCompareArrows className="h-5 w-5 text-muted-foreground mb-2.5" aria-hidden="true" />
+        <ModuleSelect value={moduleB} onChange={setModuleB} label={t("overlap.module_b")} />
         <div className="ml-auto flex items-center gap-2 text-sm text-muted-foreground mb-1">
-          <Layers className="h-4 w-4" />
-          {overlaps.length} shared {overlaps.length === 1 ? "location" : "locations"}
+          <Layers className="h-4 w-4" aria-hidden="true" />
+          {t(overlaps.length === 1 ? "overlap.shared.one" : "overlap.shared.other", { count: overlaps.length })}
         </div>
       </div>
 
       {moduleA === moduleB ? (
-        <EmptyState icon={GitCompareArrows} title="Pick two different modules" description="Select two distinct modules to compare their anomalies." />
+        <EmptyState icon={GitCompareArrows} title={t("overlap.pick_two.title")} description={t("overlap.pick_two.description")} />
       ) : isLoading ? (
-        <EmptyState icon={Layers} title="Loading…" />
+        <EmptyState icon={Layers} title={t("shared.loading")} />
       ) : overlaps.length === 0 ? (
-        <EmptyState icon={Layers} title="No geographic overlaps" description={`No anomalies from ${moduleA} and ${moduleB} currently share a municipality or region.`} />
+        <EmptyState icon={Layers} title={t("overlap.none.title")} description={t("overlap.none.description", { a: moduleA, b: moduleB })} />
       ) : (
         <div className="space-y-4">
           {overlaps.map((g) => (

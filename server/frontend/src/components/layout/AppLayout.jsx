@@ -11,7 +11,6 @@ import NotificationBell from "@/components/notifications/NotificationBell";
 import ThemeToggle from "@/components/shared/ThemeToggle";
 import { CommandPaletteProvider, CommandPaletteTrigger, useCommandPalette } from "@/components/command/CommandPalette";
 import { NAV_GROUPS } from "@/lib/nav";
-import { localeSwitchEnabled } from "@/i18n";
 
 // The shared shell does not know about the router: it is told the current
 // path and draws each entry through this.
@@ -63,7 +62,7 @@ export default function AppLayout() {
           <>
             <HomeBrand appIcon={appIcon} label={t("layout.home")} tagline={t("layout.tagline")} />
             <div className="ml-auto flex shrink-0 items-center gap-1">
-              {localeSwitchEnabled() ? <FederationLocaleToggle /> : null}
+              <FederationLocaleToggle />
               <NotificationBell />
               <ThemeToggle />
             </div>
