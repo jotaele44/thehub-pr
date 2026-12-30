@@ -4,6 +4,17 @@
 @import "tailwindcss";
 @config "../tailwind.config.js";
 
+/* Elevation comes from the federation tokens, which have a set per theme:
+   shadow-sm is a resting panel, shadow-md a menu, shadow-lg something floating
+   over content. shadow-xs stays Tailwind's own hairline, for fields and buttons. */
+@theme inline {
+  --shadow-sm: var(--fd-shadow-1);
+  --shadow-md: var(--fd-shadow-2);
+  --shadow-lg: var(--fd-shadow-3);
+  /* border-border outlines a panel; border-border-subtle divides what is in it. */
+  --color-border-subtle: var(--fd-border-subtle);
+}
+
 @layer base {
   /* The palette is not defined here. Every shadcn colour variable, and --radius,
      is an alias of a federation token, supplied by shadcn-bridge.css (imported

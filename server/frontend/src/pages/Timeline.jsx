@@ -106,7 +106,7 @@ function EventList({ events }) {
     <div className="space-y-4">
       {groups.map((group, index) => (
         <section key={`${group.era}-${index}`} aria-label={group.era}>
-          <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{group.era}</h2>
+          <h2 className="mb-2 text-xs font-semibold text-muted-foreground">{group.era}</h2>
           <ol className="ml-2">{group.events.map((event) => <TimelineEvent key={event.observation_id} event={event} />)}</ol>
         </section>
       ))}
@@ -198,12 +198,12 @@ export default function Timeline() {
             ].filter(Boolean).join(' · ')}
           </p>
           {data.producer_status === 'NO_DATA' ? (
-            <div role="status" className="rounded-xl border border-border bg-card p-4 text-sm">
+            <div role="status" className="rounded-xl border border-border bg-card shadow-sm p-4 text-sm">
               {t('timeline.no_data')}
             </div>
           ) : null}
           {params.findingsOnly && data.findings_status === 'NO_FINDINGS_RECORDED' ? (
-            <div role="status" className="rounded-xl border border-border bg-card p-4 text-sm" data-findings-status={data.findings_status}>
+            <div role="status" className="rounded-xl border border-border bg-card shadow-sm p-4 text-sm" data-findings-status={data.findings_status}>
               {t('timeline.no_findings')}
             </div>
           ) : null}

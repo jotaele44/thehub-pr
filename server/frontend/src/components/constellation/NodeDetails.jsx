@@ -12,7 +12,7 @@ const action = 'inline-flex min-h-[44px] items-center gap-2 rounded-md border bo
 function Stat({ label, value, hint }) {
   return (
     <div className="rounded-md border border-border bg-background px-3 py-2">
-      <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</dt>
+      <dt className="text-xs font-semibold text-muted-foreground">{label}</dt>
       <dd className="font-mono text-lg font-semibold text-foreground">{value}</dd>
       {hint ? <dd className="text-[11px] text-muted-foreground">{hint}</dd> : null}
     </div>
@@ -24,7 +24,7 @@ function StageOverview({ model, stage, stageIndex }) {
   const { totals } = model;
   return (
     <div className="space-y-3" data-constellation-stage-card={stage.id}>
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <p className="text-xs font-semibold text-muted-foreground">
         {t('constellation.stage_of', { n: stageIndex + 1, total: model.stages.length })}
       </p>
       <h2 className="text-lg font-semibold text-foreground">{stageTitle(stage)}</h2>
@@ -49,7 +49,7 @@ function Connections({ model, lens, node, onSelect }) {
   if (!rows.length) return null;
   return (
     <section aria-label={t('constellation.connections')} className="space-y-2">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('constellation.connections')}</h3>
+      <h3 className="text-xs font-semibold text-muted-foreground">{t('constellation.connections')}</h3>
       <ul className="space-y-2">
         {rows.map((e) => {
           const outgoing = e.from === node.id;
@@ -97,7 +97,7 @@ function ContentFacts({ node }) {
       {node.seam ? <p className="rounded-md border border-border bg-background p-2 text-xs text-foreground">{node.seam}</p> : null}
       {node.lineage?.length ? (
         <section aria-label={t('constellation.lineage')} className="space-y-1">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('constellation.produced_by')}</h3>
+          <h3 className="text-xs font-semibold text-muted-foreground">{t('constellation.produced_by')}</h3>
           <ul className="space-y-1">
             {node.lineage.map((l) => (
               <li key={`${l.script}-${l.phase}`} className="font-mono text-xs text-foreground">
@@ -110,7 +110,7 @@ function ContentFacts({ node }) {
       ) : null}
       {node.samples?.length ? (
         <section aria-label={t('constellation.samples')} className="space-y-1">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('constellation.samples')}</h3>
+          <h3 className="text-xs font-semibold text-muted-foreground">{t('constellation.samples')}</h3>
           <ul className="space-y-1.5">
             {node.samples.map((s) => (
               <li key={s.id} className="rounded-md border border-border bg-background p-2 text-sm" data-constellation-sample={s.id}>
@@ -146,7 +146,7 @@ export default function NodeDetails({ model, lens, node, stage, stageIndex, onSe
     <div className="space-y-3" data-constellation-details={node.id}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{kindText(t, node.kind)}</p>
+          <p className="text-xs font-semibold text-muted-foreground">{kindText(t, node.kind)}</p>
           <h2 className="break-words font-mono text-lg font-semibold text-foreground">{node.label}</h2>
           <p className="break-all font-mono text-xs text-muted-foreground">{node.sublabel}</p>
         </div>
@@ -165,7 +165,7 @@ export default function NodeDetails({ model, lens, node, stage, stageIndex, onSe
       <Connections model={model} lens={lens} node={node} onSelect={onSelect} />
       {linked.length ? (
         <section aria-label={t('constellation.in_lens', { lens: targetName })} className="space-y-1">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('constellation.in_lens', { lens: targetName })}</h3>
+          <h3 className="text-xs font-semibold text-muted-foreground">{t('constellation.in_lens', { lens: targetName })}</h3>
           <div className="flex flex-wrap gap-2">
             {linked.map((other) => (
               <button key={other.id} type="button" className={action} onClick={() => onShowIn(target, other.id)}>

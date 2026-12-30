@@ -48,7 +48,7 @@ export default function VerificationGatePanel() {
   };
 
   return (
-    <div className="rounded-xl border border-border bg-card p-5 mb-8">
+    <div className="rounded-xl border border-border bg-card shadow-sm p-5 mb-8">
       <div className="flex items-center gap-2 mb-1">
         <ShieldCheck className="h-4 w-4 text-status-success-fg" />
         <h3 className="text-sm font-semibold">{t("dashboard.verify.title")}</h3>

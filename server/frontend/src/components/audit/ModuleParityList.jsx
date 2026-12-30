@@ -14,8 +14,8 @@ const ROWS = [
 export default function ModuleParityList() {
   const { t } = useT();
   return (
-    <div className="rounded-xl border border-border bg-card p-5">
-      <h2 className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-3">
+    <div className="rounded-xl border border-border bg-card shadow-sm p-5">
+      <h2 className="text-xs font-semibold text-muted-foreground mb-3">
         {t("transition.parity.title", { count: ROWS.length })}
       </h2>
       <div className="space-y-2">

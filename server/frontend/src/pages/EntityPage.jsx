@@ -15,8 +15,8 @@ const DIRECTION_KEY = { OUTBOUND: 'entity.direction.to', INBOUND: 'entity.direct
 
 function Section({ title, children }) {
   return (
-    <section className="rounded-xl border border-border bg-card p-4" aria-label={title}>
-      <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</h2>
+    <section className="rounded-xl border border-border bg-card shadow-sm p-4" aria-label={title}>
+      <h2 className="text-xs font-semibold text-muted-foreground">{title}</h2>
       <div className="mt-3">{children}</div>
     </section>
   );
@@ -111,7 +111,7 @@ export default function EntityPage() {
       {isLoading ? (
         <p role="status" className="text-sm text-muted-foreground">{t('entity.page.loading')}</p>
       ) : error ? (
-        <div role="alert" className="rounded-xl border border-border bg-card p-4 text-sm">
+        <div role="alert" className="rounded-xl border border-border bg-card shadow-sm p-4 text-sm">
           {error.status === 404
             ? t('entity.page.not_found', { id })
             : t('entity.page.error', { message: error.message })}

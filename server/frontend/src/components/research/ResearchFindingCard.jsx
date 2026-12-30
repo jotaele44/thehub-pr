@@ -26,7 +26,7 @@ export default function ResearchFindingCard({ finding, index }) {
 
       {Array.isArray(finding.sources) && finding.sources.length > 0 && (
         <div className="pt-1 space-y-1 border-t border-border/60">
-          <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70 pt-2">{t('research.lead.sources')}</div>
+          <div className="text-xs font-semibold text-muted-foreground pt-2">{t('research.lead.sources')}</div>
           {finding.sources.map((s, i) => (
             <a
               key={i}

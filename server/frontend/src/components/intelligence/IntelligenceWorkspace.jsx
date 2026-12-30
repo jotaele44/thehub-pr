@@ -32,7 +32,7 @@ function normalizeSemantic(value, fallback) {
 function Metric({ label, value }) {
   return (
     <div className="rounded-md border border-border bg-card px-3 py-2">
-      <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</div>
+      <div className="text-xs font-semibold text-muted-foreground">{label}</div>
       <div className="mt-0.5 font-mono text-sm font-semibold text-foreground">{value}</div>
     </div>
   );
@@ -65,7 +65,7 @@ function RecordCard({ adapter, row, selected, onSelect }) {
 function Inspector({ adapter, row, relatedRows, queryUpdatedAt }) {
   if (!row) {
     return (
-      <aside className="rounded-xl border border-border bg-card p-5" aria-label="Evidence inspector">
+      <aside className="rounded-xl border border-border bg-card shadow-sm p-5" aria-label="Evidence inspector">
         <h3 className="text-sm font-semibold">Evidence inspector</h3>
         <p className="mt-2 text-sm text-muted-foreground">Select a visible record to inspect evidence, provenance, contradictions, and adjudication state.</p>
       </aside>
@@ -81,9 +81,9 @@ function Inspector({ adapter, row, relatedRows, queryUpdatedAt }) {
   const freshness = normalizeSemantic(axes.freshness, 'unknown');
 
   return (
-    <aside className="rounded-xl border border-border bg-card" aria-label="Evidence inspector">
+    <aside className="rounded-xl border border-border bg-card shadow-sm" aria-label="Evidence inspector">
       <div className="border-b border-border p-4">
-        <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Inspector</div>
+        <div className="text-xs font-semibold text-muted-foreground">Inspector</div>
         <h3 className="mt-1 text-base font-semibold text-foreground">{adapter.getTitle(row)}</h3>
         <div className="mt-1 text-xs text-muted-foreground">{adapter.getLocation(row)}</div>
         {evidenceRef ? (
@@ -100,7 +100,7 @@ function Inspector({ adapter, row, relatedRows, queryUpdatedAt }) {
 
       <div className="space-y-4 p-4">
         <section aria-label="Independent analytical states">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Independent states</h4>
+          <h4 className="text-xs font-semibold text-muted-foreground">Independent states</h4>
           <div className="mt-2 flex flex-wrap gap-2">
             <ForensicStateBadge axis="Identity" value={axes.identity} />
             <ForensicStateBadge axis="Certification" value={axes.certification} />
@@ -112,13 +112,13 @@ function Inspector({ adapter, row, relatedRows, queryUpdatedAt }) {
 
         {adapter.getSummary(row) ? (
           <section>
-            <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Summary</h4>
+            <h4 className="text-xs font-semibold text-muted-foreground">Summary</h4>
             <p className="mt-1.5 text-sm leading-relaxed text-foreground">{adapter.getSummary(row)}</p>
           </section>
         ) : null}
 
         <section>
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Record fields</h4>
+          <h4 className="text-xs font-semibold text-muted-foreground">Record fields</h4>
           <dl className="mt-2 grid grid-cols-1 gap-2 text-xs sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
             <div><dt className="text-muted-foreground">Stable/display ID</dt><dd className="mt-0.5 break-all font-mono text-foreground">{nonEmpty(adapter.getId(row))}</dd></div>
             {adapter.inspectorFields.map(([label, getter]) => (
@@ -128,7 +128,7 @@ function Inspector({ adapter, row, relatedRows, queryUpdatedAt }) {
         </section>
 
         <section>
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Provenance & freshness</h4>
+          <h4 className="text-xs font-semibold text-muted-foreground">Provenance & freshness</h4>
           <div className="mt-2 flex flex-wrap gap-2">
             <FederationProvenanceBadge state={provenance} />
             <FederationFreshnessBadge freshness={freshness} />
@@ -141,7 +141,7 @@ function Inspector({ adapter, row, relatedRows, queryUpdatedAt }) {
         <section>
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-            <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Contradictions</h4>
+            <h4 className="text-xs font-semibold text-muted-foreground">Contradictions</h4>
           </div>
           {contradictions.length ? (
             <ul className="mt-2 space-y-1.5 text-xs text-foreground">
@@ -153,7 +153,7 @@ function Inspector({ adapter, row, relatedRows, queryUpdatedAt }) {
         </section>
 
         <section>
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{adapter.relatedNoun}</h4>
+          <h4 className="text-xs font-semibold text-muted-foreground">{adapter.relatedNoun}</h4>
           <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{adapter.relatedDisclaimer}</p>
           {relatedRows.length ? (
             <ul className="mt-2 space-y-1.5">
@@ -205,7 +205,7 @@ export default function IntelligenceWorkspace({ adapter }) {
 
   return (
     <section className="space-y-3" data-intelligence-workspace={adapter.key}>
-      <div className="rounded-xl border border-border bg-card p-3" data-intelligence-toolbar>
+      <div className="rounded-xl border border-border bg-card shadow-sm p-3" data-intelligence-toolbar>
         <div className="flex flex-wrap items-end gap-3">
           <label className="min-w-[220px] flex-1 text-xs font-medium text-muted-foreground" htmlFor={`${adapter.key}-intelligence-search`}>
             Search
@@ -271,13 +271,13 @@ export default function IntelligenceWorkspace({ adapter }) {
       ) : null}
 
       {loading ? (
-        <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground" role="status">Loading workspace records…</div>
+        <div className="rounded-xl border border-border bg-card shadow-sm p-8 text-center text-sm text-muted-foreground" role="status">Loading workspace records…</div>
       ) : (
         <div className="grid gap-3 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.8fr)_minmax(0,1fr)]">
           <section className="min-w-0 rounded-xl border border-border bg-card" aria-label={`${adapter.label} event feed`}>
             <div className="flex items-center justify-between border-b border-border px-3 py-2.5">
               <div>
-                <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Feed</div>
+                <div className="text-xs font-semibold text-muted-foreground">Feed</div>
                 <div className="text-sm font-semibold text-foreground">{adapter.primaryNoun}</div>
               </div>
               <span className="text-xs text-muted-foreground">{filtered.metrics.visibleCount}</span>

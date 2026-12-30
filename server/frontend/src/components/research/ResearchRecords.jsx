@@ -92,7 +92,7 @@ export function SourceRefs({ refs }) {
 
 export function EmptyLedger({ children }) {
   return (
-    <p role="status" className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground" data-empty-ledger>
+    <p role="status" className="rounded-xl border border-border bg-card shadow-sm p-4 text-sm text-muted-foreground" data-empty-ledger>
       {children}
     </p>
   );
@@ -122,7 +122,7 @@ export function ResearchRecordList({ kind, emptyText, params = {}, children }) {
       </p>
       <ul className="space-y-3">
         {data.records.map((record) => (
-          <li key={record.record_id} className="rounded-xl border border-border bg-card p-4" data-research-record={record.record_id}>
+          <li key={record.record_id} className="rounded-xl border border-border bg-card shadow-sm p-4" data-research-record={record.record_id}>
             {children(record)}
           </li>
         ))}

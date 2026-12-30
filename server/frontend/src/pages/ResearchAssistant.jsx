@@ -234,7 +234,7 @@ LANGUAGE: ${langInstruction}`;
         <div className="space-y-4">
           {result.overview && (
             <Card className="p-4">
-              <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70 mb-1">{t('research.assistant.overview')}</div>
+              <div className="text-xs font-semibold text-muted-foreground mb-1">{t('research.assistant.overview')}</div>
               <p className="text-sm text-muted-foreground leading-relaxed">{result.overview}</p>
             </Card>
           )}

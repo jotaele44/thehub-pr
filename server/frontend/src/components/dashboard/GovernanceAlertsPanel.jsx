@@ -28,7 +28,7 @@ export default function GovernanceAlertsPanel() {
     .sort((x, y) => new Date(y.occurred_at || 0) - new Date(x.occurred_at || 0));
 
   return (
-    <div className="rounded-xl border border-border bg-card p-5">
+    <div className="rounded-xl border border-border bg-card shadow-sm p-5">
       <div className="flex items-center gap-2 mb-1">
         <ShieldAlert className="h-4 w-4 text-status-danger-fg" />
         <h3 className="text-sm font-semibold">{t("dashboard.alerts.title")}</h3>

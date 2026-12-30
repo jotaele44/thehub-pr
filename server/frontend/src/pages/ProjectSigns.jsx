@@ -38,7 +38,7 @@ function SignCard({ sign, onPreview }) {
           )}
         </div>
         <div className="text-right shrink-0">
-          <div className="text-xs text-muted-foreground uppercase tracking-wide">{t("signs.total")}</div>
+          <div className="text-xs text-muted-foreground">{t("signs.total")}</div>
           <div className="text-lg font-semibold font-mono-id text-foreground">{total}</div>
         </div>
       </div>

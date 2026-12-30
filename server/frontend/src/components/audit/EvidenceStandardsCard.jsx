@@ -7,9 +7,9 @@ export default function EvidenceStandardsCard({ standards }) {
   const { t } = useT();
   const sorted = [...standards].sort((a, b) => (a.tier || "").localeCompare(b.tier || ""));
   return (
-    <div className="rounded-xl border border-border bg-card p-5">
+    <div className="rounded-xl border border-border bg-card shadow-sm p-5">
       <div className="flex items-center justify-between mb-3">
-        <h2 className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">{t("transition.standards.title")}</h2>
+        <h2 className="text-xs font-semibold text-muted-foreground">{t("transition.standards.title")}</h2>
         <StatusChip map={{ Populated: "bg-status-success/15 text-status-success-fg border-status-success/30", Empty: "bg-status-danger/15 text-status-danger-fg border-status-danger/30" }} value={sorted.length === 4 ? "Populated" : (sorted.length === 0 ? "Empty" : "Partial")} />
       </div>
       <div className="space-y-2">
