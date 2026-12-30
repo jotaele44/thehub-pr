@@ -14,7 +14,8 @@ module.exports = {
   		colors: {
   			// These are full colours supplied by the federation token bridge
   			// (shadcn-bridge.css), consumed as-is. Only the Hub's own --status-*
-  			// values below are still HSL channels and still wrapped in hsl().
+  			// and --fed-*-fg values below are still HSL channels and still
+  			// wrapped in hsl().
   			background: 'var(--background)',
   			foreground: 'var(--foreground)',
   			card: {
@@ -77,13 +78,13 @@ module.exports = {
   				elevated: { DEFAULT: 'hsl(var(--status-elevated))', fg: 'hsl(var(--status-elevated-fg))' }
   			},
   			fed: {
-  				controlplane: { DEFAULT: colors.slate[500], dot: colors.slate[300], fg: colors.slate[300] },
-  				networkgraph: { DEFAULT: colors.violet[500], dot: colors.violet[400], fg: colors.violet[300] },
-  				uap: { DEFAULT: colors.lime[500], dot: colors.lime[400], fg: colors.lime[300] },
-  				infrastructure: { DEFAULT: colors.teal[500], dot: colors.teal[400], fg: colors.teal[300] },
-  				contracts: { DEFAULT: colors.emerald[500], dot: colors.emerald[400], fg: colors.emerald[300] },
-  				airspace: { DEFAULT: colors.sky[500], dot: colors.sky[400], fg: colors.sky[300] },
-  				signals: { DEFAULT: colors.orange[500], dot: colors.orange[400], fg: colors.orange[300] }
+  				controlplane: { DEFAULT: colors.slate[500], dot: colors.slate[300], fg: 'hsl(var(--fed-controlplane-fg))' },
+  				networkgraph: { DEFAULT: colors.violet[500], dot: colors.violet[400], fg: 'hsl(var(--fed-networkgraph-fg))' },
+  				uap: { DEFAULT: colors.lime[500], dot: colors.lime[400], fg: 'hsl(var(--fed-uap-fg))' },
+  				infrastructure: { DEFAULT: colors.teal[500], dot: colors.teal[400], fg: 'hsl(var(--fed-infrastructure-fg))' },
+  				contracts: { DEFAULT: colors.emerald[500], dot: colors.emerald[400], fg: 'hsl(var(--fed-contracts-fg))' },
+  				airspace: { DEFAULT: colors.sky[500], dot: colors.sky[400], fg: 'hsl(var(--fed-airspace-fg))' },
+  				signals: { DEFAULT: colors.orange[500], dot: colors.orange[400], fg: 'hsl(var(--fed-signals-fg))' }
   			}
   		},
   		fontFamily: {
