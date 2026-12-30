@@ -98,10 +98,11 @@ export const GATE_NAMES = [
 ];
 
 // Accent palette per federation domain — consumers read .dot / .bg / .text / .border.
-// Colors are defined once in tailwind.config.js as semantic `fed-*` tokens (the exact
-// Tailwind palette shades these accents always used: 500 base, 400 dot, 300 fg), so
-// this map carries no raw palette classes — satisfying the design-system's
-// "semantic tokens only" rule (docs/FEDERATION_DESIGN_SYSTEM_V1.md).
+// Colors are defined once in tailwind.config.js as semantic `fed-*` tokens: a 500
+// base and a lighter dot from the Tailwind palette, and an fg text colour per theme
+// (--fed-*-fg in index.css, 4.5:1 or better on the /10 tint), so this map carries
+// no raw palette classes — satisfying the design-system's "semantic tokens only"
+// rule (docs/FEDERATION_DESIGN_SYSTEM_V1.md).
 const ACCENTS = {
   ControlPlane: {
     dot: "bg-fed-controlplane-dot",
