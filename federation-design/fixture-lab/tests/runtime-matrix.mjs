@@ -889,20 +889,29 @@ for (const [engineName, engine] of Object.entries(engines)) {
           const checks = { no_horizontal_overflow: verdict(await noOverflow(page)) }
           const blocking = await blockingAxe(page)
           checks.blocking_axe = verdict(blocking.length === 0)
-          await page.evaluate(() => {
-            const button = document.createElement('button')
-            button.id = 'focus-probe'
-            document.querySelector('.fnd').prepend(button)
+          // Focus has to arrive from the keyboard: a scripted focus() need not
+          // match :focus-visible. WebKit skips buttons on Tab, as above.
+          const probe = page.locator('#focus-probe')
+          let reached = false
+          for (const key of engineName === 'webkit' ? ['Tab', 'Alt+Tab'] : ['Tab']) {
+            if (reached) break
+            await page.locator('body').click({ position: { x: 2, y: 2 } })
+            // The scrollable tables above the button are stops of their own.
+            for (let stop = 0; stop < 8 && !reached; stop += 1) {
+              await page.keyboard.press(key)
+              reached = await focusIs(page, '#focus-probe')
+            }
+          }
+          const focus = await probe.evaluate((node) => {
+            const style = getComputedStyle(node)
+            return { visible: node.matches(':focus-visible'), outline: `${style.outlineStyle} ${style.outlineWidth}`, shadow: style.boxShadow }
           })
-          await page.keyboard.press('Tab')
-          await page.locator('#focus-probe').focus()
-          checks.focus_ring_and_halo = verdict(await page.evaluate(() => {
-            const style = getComputedStyle(document.querySelector('#focus-probe'))
-            return style.outlineStyle === 'solid' && Number.parseFloat(style.outlineWidth) === 2 && style.boxShadow !== 'none'
-          }))
-          await page.evaluate(() => document.querySelector('#focus-probe').remove())
+          checks.focus_reached_by_keyboard = verdict(reached && focus.visible)
+          checks.focus_ring = verdict(focus.outline === 'solid 2px')
+          checks.focus_halo = verdict(focus.shadow !== 'none')
+          await probe.evaluate((node) => node.blur())
           await page.screenshot({ path: path.join(OUT, `${engineName}-${width}-FOUNDATIONS-${theme}.png`), fullPage: true })
-          push({ engine: engineName, viewport: width, fixture: 'FOUNDATIONS', suite: 'foundations', theme, checks, notes: { axe: blocking }, status: Object.values(checks).includes('FAIL') ? 'FAIL' : 'PASS' })
+          push({ engine: engineName, viewport: width, fixture: 'FOUNDATIONS', suite: 'foundations', theme, checks, notes: { axe: blocking, focus }, status: Object.values(checks).includes('FAIL') ? 'FAIL' : 'PASS' })
         } catch (error) {
           push({ engine: engineName, viewport: width, fixture: 'FOUNDATIONS', suite: 'foundations', theme, status: 'FAIL', error: String(error) })
         } finally {

@@ -24,6 +24,7 @@ html,body{margin:0}
 .fnd-focus--map{background:repeating-linear-gradient(35deg,#3f6b4f 0 14px,#7f9b6a 14px 26px,#2c5d7c 26px 44px)}
 /* The ring as :focus-visible draws it, held on so it can be reviewed still. */
 .fnd-ringed{outline:var(--fd-focus-width) solid var(--fd-focus-ring);outline-offset:var(--fd-focus-offset);box-shadow:var(--fd-focus-halo)}
+.fnd-try{margin-top:var(--fd-space-4)}
 .fnd-bars{display:grid;gap:var(--fd-space-2);margin:0 0 var(--fd-space-4);padding:0;list-style:none;font:var(--fd-type-caption)}
 .fnd-bars li{display:grid;grid-template-columns:7rem minmax(0,1fr);align-items:center;gap:var(--fd-space-3)}
 .fnd-bars i{height:.75rem;border-radius:0 4px 4px 0}

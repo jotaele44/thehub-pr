@@ -64,6 +64,7 @@ function Page() {
       <div className="fnd-grid">{['page', 'tinted', 'map'].map((surface) => <div key={surface} className={`fnd-focus fnd-focus--${surface}`}>
         <FederationButton variant="secondary" className="fnd-ringed">On a {surface === 'page' ? 'page' : surface === 'map' ? 'map' : 'tinted row'}</FederationButton>
       </div>)}</div>
+      <div className="fnd-try"><FederationButton id="focus-probe" variant="secondary">Tab here to see the ring</FederationButton></div>
     </section>
 
     <section><h2>Charts</h2>
