@@ -20,7 +20,7 @@ const chip = 'inline-flex items-center rounded-md border px-2 py-0.5 text-[11px]
 function SearchResult({ result }) {
   const { t } = useT();
   return (
-    <li className="rounded-xl border border-border bg-card p-4" data-search-result={result.evidence_id} data-result-kind={result.kind}>
+    <li className="rounded-xl border border-border bg-card shadow-sm p-4" data-search-result={result.evidence_id} data-result-kind={result.kind}>
       <div className="flex flex-wrap items-center gap-2">
         <span className={cn(chip, 'border-border text-muted-foreground')}>{TYPE_LABELS[result.kind] ? t(TYPE_LABELS[result.kind]) : result.kind}</span>
         {result.synthetic ? (
@@ -52,8 +52,8 @@ function ProducerStatus({ producers }) {
   const { t } = useT();
   if (!producers?.length) return null;
   return (
-    <section aria-label={t('search.coverage')} className="rounded-xl border border-border bg-card p-4">
-      <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('search.coverage')}</h2>
+    <section aria-label={t('search.coverage')} className="rounded-xl border border-border bg-card shadow-sm p-4">
+      <h2 className="text-xs font-semibold text-muted-foreground">{t('search.coverage')}</h2>
       <ul className="mt-3 space-y-1.5 text-sm">
         {producers.map((p) => (
           <li key={p.producer} className="flex items-center justify-between gap-2" data-producer-status={p.status}>
@@ -144,7 +144,7 @@ export default function Search() {
           {isLoading ? (
             <p role="status" className="text-sm text-muted-foreground">{t('search.searching')}</p>
           ) : error ? (
-            <div role="alert" className="rounded-xl border border-border bg-card p-4 text-sm">
+            <div role="alert" className="rounded-xl border border-border bg-card shadow-sm p-4 text-sm">
               {t('search.unavailable', { message: error.message })}
             </div>
           ) : data ? (

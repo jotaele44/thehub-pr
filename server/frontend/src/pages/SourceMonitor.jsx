@@ -59,12 +59,12 @@ export default function SourceMonitor() {
               <Table>
                 <TableHeader>
                   <TableRow className="border-border hover:bg-transparent">
-                    <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">{t('sources.monitor.producer')}</TableHead>
-                    <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">{t('sources.monitor.col.origin')}</TableHead>
-                    <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">{t('sources.monitor.col.sources')}</TableHead>
-                    <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">{t('sources.monitor.col.last_package')}</TableHead>
-                    <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">{t('sources.monitor.col.registries')}</TableHead>
-                    <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">{t('sources.monitor.col.notes')}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t('sources.monitor.producer')}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t('sources.monitor.col.origin')}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t('sources.monitor.col.sources')}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t('sources.monitor.col.last_package')}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t('sources.monitor.col.registries')}</TableHead>
+                    <TableHead className="text-xs text-muted-foreground">{t('sources.monitor.col.notes')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>

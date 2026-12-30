@@ -24,7 +24,7 @@ export default function ModuleMapTab({ entityName, buildPoint }) {
         {t("map.tab.count", { mapped: mapped.length, total: rows.length })}
       </div>
       {mapped.length === 0 ? (
-        <div className="rounded-xl border border-border bg-card p-8 text-center">
+        <div className="rounded-xl border border-border bg-card shadow-sm p-8 text-center">
           <p className="text-sm text-muted-foreground">
             {t("map.tab.empty")}
           </p>

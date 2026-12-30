@@ -112,7 +112,7 @@ function ConstellationView({ model, layout, reducedMotion }) {
   return (
     <div className="space-y-4">
       {model.storeStatus === 'EMPTY' ? (
-        <div role="status" className="rounded-xl border border-border bg-card p-4 text-sm text-foreground" data-constellation-store="EMPTY">
+        <div role="status" className="rounded-xl border border-border bg-card shadow-sm p-4 text-sm text-foreground" data-constellation-store="EMPTY">
           {t('constellation.empty.before')}
           {' '}<code className="font-mono">make ingest</code> {t('constellation.empty.after')}
         </div>

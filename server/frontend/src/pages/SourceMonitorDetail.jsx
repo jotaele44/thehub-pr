@@ -19,7 +19,7 @@ import {
 function Field({ label, children }) {
   return (
     <div className="py-2 sm:grid sm:grid-cols-3 sm:gap-4">
-      <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</dt>
+      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
       <dd className="mt-1 text-sm sm:col-span-2 sm:mt-0 break-words">{children ?? <span className="text-muted-foreground">—</span>}</dd>
     </div>
   );
@@ -61,7 +61,7 @@ export default function SourceMonitorDetail() {
     return (
       <div>
         {back}
-        <div className="rounded-xl border border-border bg-card">
+        <div className="rounded-xl border border-border bg-card shadow-sm">
           <EmptyState title={t('sources.monitor.detail.not_found')}
             description={t('sources.monitor.detail.not_found_note', { collection: MONITOR_COLLECTION, id: monitorId })} />
         </div>

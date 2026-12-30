@@ -29,7 +29,7 @@ export default function EvidenceInspector() {
       {isLoading ? (
         <p role="status" className="text-sm text-muted-foreground">{t('evidence.page.loading')}</p>
       ) : error ? (
-        <div role="alert" className="rounded-xl border border-border bg-card p-4 text-sm">
+        <div role="alert" className="rounded-xl border border-border bg-card shadow-sm p-4 text-sm">
           {error.status === 404
             ? t('evidence.page.not_found', { collection, id })
             : t('evidence.page.error', { message: error.message })}

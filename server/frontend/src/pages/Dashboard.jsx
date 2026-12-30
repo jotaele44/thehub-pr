@@ -91,7 +91,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-5">
+        <div className="rounded-xl border border-border bg-card shadow-sm p-5">
           <h3 className="text-sm font-semibold mb-3">{t("dashboard.recent_gates")}</h3>
           <div className="space-y-2">
             {gates.slice(0, 4).map((g) => (
@@ -119,12 +119,12 @@ export default function Dashboard() {
 
       <VerificationGatePanel />
 
-      <h2 className="text-sm font-semibold text-foreground mb-3 uppercase tracking-wide">{t("dashboard.section.timeline")}</h2>
+      <h2 className="text-lg font-semibold tracking-tight text-foreground mb-3">{t("dashboard.section.timeline")}</h2>
       <div className="mb-8">
         <CaseEvidenceTimeline />
       </div>
 
-      <h2 className="text-sm font-semibold text-foreground mb-3 uppercase tracking-wide">{t("dashboard.section.tasks")}</h2>
+      <h2 className="text-lg font-semibold tracking-tight text-foreground mb-3">{t("dashboard.section.tasks")}</h2>
       <div className="mb-6">
         <ProgramTaskChart />
       </div>
@@ -132,7 +132,7 @@ export default function Dashboard() {
         <TaskRollup />
       </div>
 
-      <h2 className="text-sm font-semibold text-foreground mb-3 uppercase tracking-wide">{t("dashboard.section.modules")}</h2>
+      <h2 className="text-lg font-semibold tracking-tight text-foreground mb-3">{t("dashboard.section.modules")}</h2>
       <ModuleGrid programs={programs} />
     </div>
   );

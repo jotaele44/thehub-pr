@@ -41,7 +41,7 @@ export default function ProgramTaskChart() {
   const hasData = data.some((d) => d.total > 0);
 
   return (
-    <div className="rounded-xl border border-border bg-card p-5">
+    <div className="rounded-xl border border-border bg-card shadow-sm p-5">
       <div className="flex items-center gap-2 mb-1">
         <BarChart3 className="h-4 w-4 text-status-info-fg" />
         <h3 className="text-sm font-semibold">{t("dashboard.tasks_chart.title")}</h3>
@@ -71,9 +71,9 @@ export default function ProgramTaskChart() {
                 return [value, name];
               }}
             />
-            <Legend wrapperStyle={{ fontSize: 11 }} />
+            <Legend wrapperStyle={{ fontSize: 12 }} formatter={(name) => <span className="text-muted-foreground">{name}</span>} />
             {SERIES.map((s) => (
-              <Bar key={s.key} dataKey={s.key} name={t(s.label)} stackId="a" fill={s.color} radius={s.key === "done" ? [4, 4, 0, 0] : 0} />
+              <Bar key={s.key} dataKey={s.key} name={t(s.label)} stackId="a" fill={s.color} stroke="var(--card)" strokeWidth={2} maxBarSize={48} radius={s.key === "done" ? [4, 4, 0, 0] : 0} />
             ))}
           </BarChart>
         </ResponsiveContainer>

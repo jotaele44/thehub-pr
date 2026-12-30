@@ -15,7 +15,7 @@ export default function PairPanel({ crossovers }) {
         const key = pairKey(p.pair[0], p.pair[1]);
         const rows = crossovers.filter((c) => pairKey(c.source_module, c.target_module) === key);
         return (
-          <AccordionItem key={p.id} value={p.id} className="rounded-xl border border-border bg-card px-4">
+          <AccordionItem key={p.id} value={p.id} className="rounded-xl border border-border bg-card shadow-sm px-4">
             <AccordionTrigger className="hover:no-underline">
               <div className="flex items-center gap-3 text-left">
                 <span className="h-6 w-6 rounded-md bg-secondary border border-border flex items-center justify-center text-xs font-mono-id">{p.id}</span>

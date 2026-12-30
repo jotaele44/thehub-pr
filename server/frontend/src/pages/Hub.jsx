@@ -45,7 +45,7 @@ export default function Hub() {
     <div>
       <Dashboard />
       <div className="mt-8">
-        <div className="mb-3 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">{t("hub.workspaces")}</div>
+        <div className="mb-3 text-lg font-semibold tracking-tight text-foreground">{t("hub.workspaces")}</div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {LAUNCHERS.map((item) => <LauncherCard key={item.path} item={item} />)}
         </div>

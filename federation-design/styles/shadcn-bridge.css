@@ -16,9 +16,10 @@
  *
  * Every value is a federation token or a mix of tokens; there are no literal
  * colours here, so theme and repository accent keep working. Where the tokens
- * have no role for a shadcn variable (the on-accent pair, destructive, the
- * chart palette) the value is derived from the nearest tokens. Those are
- * candidates for real roles in the next token version.
+ * have no role for a shadcn variable (the on-accent pair, destructive) the
+ * value is derived from the nearest tokens. Those are candidates for real
+ * roles in a later token version. shadcn has five chart variables; the tokens
+ * have eight categorical colours and the sequential and diverging sets.
  *
  * Fonts are deliberately not bridged: --fd-font-sans names a different
  * family from the one the applications load, and aliasing it would silently
@@ -48,11 +49,11 @@
   --ring: var(--fd-accent-strong);
   --radius: var(--fd-radius-md);
 
-  --chart-1: var(--fd-accent-strong);
-  --chart-2: var(--fd-tone-tier);
-  --chart-3: var(--fd-tone-warning);
-  --chart-4: var(--fd-tone-process);
-  --chart-5: var(--fd-tone-info);
+  --chart-1: var(--fd-chart-1);
+  --chart-2: var(--fd-chart-2);
+  --chart-3: var(--fd-chart-3);
+  --chart-4: var(--fd-chart-4);
+  --chart-5: var(--fd-chart-5);
 
   --sidebar-background: var(--fd-surface);
   --sidebar-foreground: var(--fd-text-muted);

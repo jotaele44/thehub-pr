@@ -41,9 +41,9 @@ const launchOptions = (engineName) => ({
   ...(engineName === 'chromium' && process.env.GUI_CHROMIUM_EXECUTABLE ? { executablePath: process.env.GUI_CHROMIUM_EXECUTABLE } : {}),
 })
 // GUI_SUITES narrows a local run to some suites (baseline, shell, controls,
-// overlay, reduced-motion). CI runs all of them; the expected cell counts in the
+// overlay, foundations, reduced-motion). CI runs all of them; the expected cell counts in the
 // summary assume that.
-const suites = new Set((process.env.GUI_SUITES || 'baseline,shell,controls,overlay,reduced-motion').split(',').map((name) => name.trim()))
+const suites = new Set((process.env.GUI_SUITES || 'baseline,shell,controls,overlay,foundations,reduced-motion').split(',').map((name) => name.trim()))
 const results = []
 let failed = false
 
@@ -876,6 +876,41 @@ for (const [engineName, engine] of Object.entries(engines)) {
       }
     }
 
+    // The foundations page in both themes at every width: nothing overflows,
+    // axe finds nothing blocking, and a focused control really gets the ring
+    // and the halo behind it.
+    for (const width of suites.has('foundations') ? viewports : []) {
+      for (const theme of ['light', 'dark']) {
+        const context = await browser.newContext({ viewport: { width, height: 900 } })
+        const page = await context.newPage()
+        try {
+          await page.goto(`${BASE_URL}/foundations.html?theme=${theme}`, { waitUntil: 'domcontentloaded', timeout: 30000 })
+          await page.locator('.fnd').waitFor({ timeout: 30000 })
+          const checks = { no_horizontal_overflow: verdict(await noOverflow(page)) }
+          const blocking = await blockingAxe(page)
+          checks.blocking_axe = verdict(blocking.length === 0)
+          await page.evaluate(() => {
+            const button = document.createElement('button')
+            button.id = 'focus-probe'
+            document.querySelector('.fnd').prepend(button)
+          })
+          await page.keyboard.press('Tab')
+          await page.locator('#focus-probe').focus()
+          checks.focus_ring_and_halo = verdict(await page.evaluate(() => {
+            const style = getComputedStyle(document.querySelector('#focus-probe'))
+            return style.outlineStyle === 'solid' && Number.parseFloat(style.outlineWidth) === 2 && style.boxShadow !== 'none'
+          }))
+          await page.evaluate(() => document.querySelector('#focus-probe').remove())
+          await page.screenshot({ path: path.join(OUT, `${engineName}-${width}-FOUNDATIONS-${theme}.png`), fullPage: true })
+          push({ engine: engineName, viewport: width, fixture: 'FOUNDATIONS', suite: 'foundations', theme, checks, notes: { axe: blocking }, status: Object.values(checks).includes('FAIL') ? 'FAIL' : 'PASS' })
+        } catch (error) {
+          push({ engine: engineName, viewport: width, fixture: 'FOUNDATIONS', suite: 'foundations', theme, status: 'FAIL', error: String(error) })
+        } finally {
+          await context.close()
+        }
+      }
+    }
+
     for (const fixture of suites.has('reduced-motion') ? [...fixtures, ...shellFixtures.map((entry) => entry.id)] : []) {
       const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' })
       const page = await context.newPage()
@@ -901,6 +936,7 @@ const controls = results.filter((r) => r.suite === 'controls')
 const controlsAxe = results.filter((r) => r.suite === 'controls-axe')
 const overlay = results.filter((r) => r.suite === 'overlay')
 const overlayAxe = results.filter((r) => r.suite === 'overlay-axe')
+const foundations = results.filter((r) => r.suite === 'foundations')
 const summary = {
   schema_version: '1.0',
   fixtures: fixtures.length,
@@ -926,6 +962,9 @@ const summary = {
   expected_overlay_axe_cells: Object.keys(engines).length * controlRepos.length * 2,
   observed_overlay_axe_cells: overlayAxe.length,
   overlay_axe_cells_passed: overlayAxe.filter((r) => r.status === 'PASS').length,
+  expected_foundations_cells: Object.keys(engines).length * viewports.length * 2,
+  observed_foundations_cells: foundations.length,
+  foundations_cells_passed: foundations.filter((r) => r.status === 'PASS').length,
   expected_reduced_motion_cells: (fixtures.length + shellFixtures.length) * Object.keys(engines).length,
   observed_reduced_motion_cells: reduced.length,
   keyboard_cells_passed: baseline.filter((r) => r.keyboard_only === 'PASS').length,
@@ -949,6 +988,8 @@ console.log(JSON.stringify({
   overlay_cells_passed: summary.overlay_cells_passed,
   expected_overlay_axe_cells: summary.expected_overlay_axe_cells,
   overlay_axe_cells_passed: summary.overlay_axe_cells_passed,
+  expected_foundations_cells: summary.expected_foundations_cells,
+  foundations_cells_passed: summary.foundations_cells_passed,
   expected_reduced_motion_cells: summary.expected_reduced_motion_cells,
   observed_reduced_motion_cells: summary.observed_reduced_motion_cells,
   keyboard_cells_passed: summary.keyboard_cells_passed,

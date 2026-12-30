@@ -122,7 +122,7 @@ function RiskActivityRow({ item }) {
   const kindLabel = t(KINDS[item.kind].label);
   const title = item.title || kindLabel;
   return (
-    <div className={cn("flex items-start gap-3 rounded-lg border border-border bg-secondary/40 p-3", item.closed && "opacity-60")}>
+    <div className={cn("flex items-start gap-3 rounded-lg border border-border-subtle bg-secondary/40 p-3", item.closed && "opacity-60")}>
       <Icon className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
       <div className="flex-1 min-w-0">
         <div className="flex flex-wrap items-center gap-1.5 mb-1">
@@ -258,7 +258,7 @@ export default function RecentActivity() {
             const shown = g.items.slice(0, MAX_PER_GROUP);
             const modulePath = modulePathFor(g);
             return (
-              <div key={g.id} className="rounded-xl border border-border bg-card p-5">
+              <div key={g.id} className="rounded-xl border border-border bg-card shadow-sm p-5">
                 <div className="flex items-center gap-2 mb-4">
                   <span className={cn("h-2.5 w-2.5 rounded-full shrink-0", accent ? accent.dot : "bg-muted-foreground/50")} />
                   {modulePath ? (
