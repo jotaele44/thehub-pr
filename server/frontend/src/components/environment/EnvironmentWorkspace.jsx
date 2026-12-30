@@ -1,4 +1,5 @@
 import React from 'react';
+import GaugePanel from './GaugePanel';
 import SeismicPanel from './SeismicPanel';
 import WeatherPanel from './WeatherPanel';
 
@@ -16,6 +17,7 @@ export default function EnvironmentWorkspace() {
       </div>
       <WeatherPanel />
       <SeismicPanel />
+      <GaugePanel />
     </section>
   );
 }
