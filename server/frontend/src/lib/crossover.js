@@ -85,6 +85,8 @@ export function computeCrossovers({
       agency: l.agency || null,
       vendor: l.vendor || l.vendor_name || null,
       date: l.date || l.event_date || l.created_date || null,
+      // The record's own creation time, never an event date: the trend chart plots only this.
+      created_date: l.created_date || null,
     };
   });
 
