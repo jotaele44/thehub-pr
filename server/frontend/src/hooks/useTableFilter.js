@@ -1,13 +1,23 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 
 // Generic client-side search + select filtering.
 // searchKeys: array of row keys to match against the search string.
 // filterDefs: [{ key, label, options }]
-export function useTableFilter(rows, searchKeys, filterDefs = []) {
-  const [search, setSearch] = useState("");
-  const [filters, setFilters] = useState(
-    Object.fromEntries(filterDefs.map((f) => [f.key, "all"]))
-  );
+// storageKey (optional): keep the search and filters in sessionStorage under this
+// key, so they survive leaving the page and coming back within the browser session.
+export function useTableFilter(rows, searchKeys, filterDefs = [], storageKey) {
+  const [saved] = useState(() => {
+    if (!storageKey) return null;
+    try { return JSON.parse(sessionStorage.getItem(storageKey)); } catch { return null; }
+  });
+  const [search, setSearch] = useState(typeof saved?.search === "string" ? saved.search : "");
+  const [filters, setFilters] = useState(() => Object.fromEntries(
+    filterDefs.map((f) => [f.key, typeof saved?.filters?.[f.key] === "string" ? saved.filters[f.key] : "all"])
+  ));
+  useEffect(() => {
+    if (!storageKey) return;
+    try { sessionStorage.setItem(storageKey, JSON.stringify({ search, filters })); } catch { /* storage unavailable */ }
+  }, [storageKey, search, filters]);
 
   const onFilterChange = (key, value) => setFilters((f) => ({ ...f, [key]: value }));
 

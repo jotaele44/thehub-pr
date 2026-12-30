@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import SourceListState from "./SourceListState";
 import EntityLedger from "@/components/shared/EntityLedger";
 import StatusChip from "@/components/shared/StatusChip";
 import IdCode from "@/components/shared/IdCode";
@@ -108,6 +109,7 @@ export default function SourceMonitorLedger({ producer, now }) {
       ) : null}
       <EntityLedger
         entityName={MONITOR_COLLECTION}
+        ListState={SourceListState}
         columns={columns}
         readOnly
         rowMap={rowMap}
@@ -120,6 +122,7 @@ export default function SourceMonitorLedger({ producer, now }) {
         initialSort={{ key: "freshness_rank", dir: "asc" }}
         searchKeys={["name", "source_id", "producer_family", "producer"]}
         filterDefs={filterDefs}
+        filterSessionKey={producer ? `thehub:source-monitor:${producer}:filters:v1` : "thehub:source-monitor:filters:v1"}
         emptyTitle={t("sources.monitor.empty")}
         emptyDescription={
           producer

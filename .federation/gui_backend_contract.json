@@ -1,7 +1,7 @@
 {
   "schema_version": "federation.gui-backend-contract/1.0",
   "repository": "Jotaele44/thehub-pr",
-  "source_commit": "d0d371ccd21a6f0c56b11d3a52a5d1a200d92dda",
+  "source_commit": "cff444122b21fab685163b5d8f1248f8991b56cf",
   "policy": {
     "require_zero_material_residue": true,
     "dimensions": [
@@ -2238,6 +2238,16 @@
       "evidence": [
         "server/frontend/src/components/layout/AppLayout.jsx",
         "server/frontend/src/components/command/CommandPalette.jsx"
+      ]
+    },
+    {
+      "pattern": "server/frontend/src/components/sources/SourceListState\\.jsx:[0-9]+:unlabeled-control$",
+      "classification": "CLIENT_STATE",
+      "rationale": "The Retry button (its label is translated, so it is dynamic) calls the refetch passed in by the page, which re-runs that page's existing useEntityData query. The Hub request is that query's own list call; the button adds no endpoint.",
+      "evidence": [
+        "server/frontend/src/components/sources/SourceListState.jsx:15",
+        "server/frontend/src/pages/Sources.jsx:82",
+        "server/frontend/src/components/sources/SourceMonitorLedger.jsx:112"
       ]
     }
   ],
