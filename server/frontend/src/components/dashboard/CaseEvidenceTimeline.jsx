@@ -49,7 +49,7 @@ export default function CaseEvidenceTimeline() {
   const pendingCount = sources.filter((s) => s.linked_case_id === selectedCaseId && isPending(s)).length;
 
   return (
-    <div className="rounded-xl border border-border bg-card p-5">
+    <div className="rounded-xl border border-border bg-card shadow-sm p-5">
       <div className="flex flex-wrap items-center gap-3 mb-4">
         <div className="flex items-center gap-2 mr-auto">
           <History className="h-4 w-4 text-status-info-fg" />

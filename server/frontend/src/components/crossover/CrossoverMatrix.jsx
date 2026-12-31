@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 export default function CrossoverMatrix({ matrix, onSelectPair }) {
   const { t } = useT();
   return (
-    <div className="rounded-xl border border-border bg-card overflow-x-auto">
+    <div className="rounded-xl border border-border bg-card shadow-sm overflow-x-auto">
       <Table>
         <TableHeader>
           <TableRow>

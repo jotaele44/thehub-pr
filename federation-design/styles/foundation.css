@@ -7,18 +7,23 @@
   --fd-text: #0f172a;
   --fd-text-muted: #475569;
   --fd-border: #cbd5e1;
+  /* Divides things inside a panel; --fd-border outlines the panel itself. */
+  --fd-border-subtle: #e2e8f0;
   --fd-accent: #0529a8;
   --fd-radius-sm: .375rem;
   --fd-radius-md: .5rem;
   --fd-radius-lg: .75rem;
   --fd-radius-xl: 1rem;
-  --fd-shadow-1: 0 1px 2px rgba(0,0,0,.18);
-  --fd-shadow-2: 0 4px 12px rgba(0,0,0,.22);
+  /* Elevation (tokens.elevation): 1 resting panel, 2 menu or dialog, 3 floating
+   * over content. Dark has its own set: a shadow alone cannot be seen there, so
+   * each level also lights the top edge. */
+  --fd-shadow-1: 0 1px 1px rgba(15,23,42,.04), 0 1px 3px rgba(15,23,42,.08);
+  --fd-shadow-2: 0 2px 4px rgba(15,23,42,.06), 0 8px 20px rgba(15,23,42,.12);
+  --fd-shadow-3: 0 4px 8px rgba(15,23,42,.06), 0 20px 44px rgba(15,23,42,.18);
   --fd-motion-fast: 120ms cubic-bezier(.2,.8,.2,1);
   --fd-motion-normal: 180ms cubic-bezier(.2,.8,.2,1);
   --fd-motion-slow: 260ms cubic-bezier(.2,.8,.2,1);
   --fd-motion-sidebar: 320ms cubic-bezier(.32,.72,0,1);
-  --fd-shadow-3: 0 12px 32px rgba(0,0,0,.28);
   /* The glass sidebar (tokens.glass). --fd-sidebar-opacity is the user's
    * setting; the shell writes it inline, this is the default. */
   --fd-glass-blur: 24px;
@@ -27,6 +32,32 @@
   --fd-touch-min: 2.75rem;
   --fd-focus-width: 2px;
   --fd-focus-offset: 2px;
+
+  /* Type (tokens.typography). The sizes are the scale; a --fd-type-* value is
+   * a complete `font` shorthand for one role. Names use "size", not "text",
+   * because --fd-text is a colour. */
+  --fd-size-xs: 0.75rem; --fd-size-sm: 0.875rem; --fd-size-md: 1rem; --fd-size-lg: 1.125rem; --fd-size-xl: 1.25rem; --fd-size-2xl: 1.5rem; --fd-size-3xl: 1.875rem; --fd-size-4xl: 2.25rem;
+  --fd-weight-regular: 400; --fd-weight-medium: 500; --fd-weight-semibold: 600; --fd-weight-bold: 700;
+  --fd-leading-tight: 1.2; --fd-leading-heading: 1.3; --fd-leading-body: 1.5; --fd-leading-relaxed: 1.65;
+  --fd-tracking-tight: -0.02em; --fd-tracking-normal: 0; --fd-tracking-wide: 0.04em;
+  --fd-type-page-title: 600 var(--fd-size-2xl)/1.2 var(--fd-font-sans);
+  --fd-type-section-title: 600 var(--fd-size-lg)/1.3 var(--fd-font-sans);
+  --fd-type-panel-title: 600 var(--fd-size-sm)/1.3 var(--fd-font-sans);
+  --fd-type-body: 400 var(--fd-size-sm)/1.5 var(--fd-font-sans);
+  --fd-type-label: 500 var(--fd-size-xs)/1.5 var(--fd-font-sans);
+  --fd-type-caption: 400 var(--fd-size-xs)/1.5 var(--fd-font-sans);
+  --fd-type-data: 400 var(--fd-size-sm)/1.5 var(--fd-font-mono);
+  --fd-type-metric: 600 var(--fd-size-2xl)/1.2 var(--fd-font-mono);
+
+  /* Spacing (tokens.spacing). */
+  --fd-space-0: 0; --fd-space-1: 0.25rem; --fd-space-2: 0.5rem; --fd-space-3: 0.75rem; --fd-space-4: 1rem; --fd-space-5: 1.25rem; --fd-space-6: 1.5rem; --fd-space-8: 2rem; --fd-space-10: 2.5rem; --fd-space-12: 3rem; --fd-space-16: 4rem;
+
+  /* Chart colours (tokens.charts). Take the categorical ones in order; the
+   * order is what keeps neighbours apart for colour-blind readers. seq runs
+   * low to high; div runs one pole to the other through a neutral. */
+  --fd-chart-1: #2563eb; --fd-chart-2: #0d9488; --fd-chart-3: #d97706; --fd-chart-4: #7c3aed; --fd-chart-5: #db2777; --fd-chart-6: #4d7c0f; --fd-chart-7: #0284c7; --fd-chart-8: #dc2626;
+  --fd-chart-seq-1: #7ab2fb; --fd-chart-seq-2: #4d8ff5; --fd-chart-seq-3: #2563eb; --fd-chart-seq-4: #1e40af; --fd-chart-seq-5: #172554;
+  --fd-chart-div-1: #1e40af; --fd-chart-div-2: #3b82f6; --fd-chart-div-3: #e2e8f0; --fd-chart-div-4: #d97706; --fd-chart-div-5: #92400e;
 
   --fd-tone-danger: #dc2626; --fd-tone-danger-fg: #991b1b; --fd-tone-danger-bg: #fee2e2; --fd-tone-danger-border: #fca5a5;
   --fd-tone-success: #16a34a; --fd-tone-success-fg: #166534; --fd-tone-success-bg: #dcfce7; --fd-tone-success-border: #86efac;
@@ -64,6 +95,13 @@
   --fd-text: #f8fafc;
   --fd-text-muted: #94a3b8;
   --fd-border: #334155;
+  --fd-border-subtle: #1e293b;
+  --fd-shadow-1: inset 0 1px 0 rgba(248,250,252,.06), 0 1px 2px rgba(0,0,0,.4);
+  --fd-shadow-2: inset 0 1px 0 rgba(248,250,252,.12), 0 8px 20px rgba(0,0,0,.5);
+  --fd-shadow-3: inset 0 1px 0 rgba(248,250,252,.2), 0 20px 44px rgba(0,0,0,.6);
+  --fd-chart-1: #2563eb; --fd-chart-2: #0d9488; --fd-chart-3: #d97706; --fd-chart-4: #8b5cf6; --fd-chart-5: #ec4899; --fd-chart-6: #65a30d; --fd-chart-7: #0ea5e9; --fd-chart-8: #ef4444;
+  --fd-chart-seq-1: #1d4ed8; --fd-chart-seq-2: #3b82f6; --fd-chart-seq-3: #60a5fa; --fd-chart-seq-4: #93c5fd; --fd-chart-seq-5: #dbeafe;
+  --fd-chart-div-1: #93c5fd; --fd-chart-div-2: #3b82f6; --fd-chart-div-3: #334155; --fd-chart-div-4: #d97706; --fd-chart-div-5: #fcd34d;
   --fd-tone-danger-fg: #fecaca; --fd-tone-danger-bg: #450a0a; --fd-tone-danger-border: #991b1b;
   --fd-tone-success-fg: #bbf7d0; --fd-tone-success-bg: #052e16; --fd-tone-success-border: #166534;
   --fd-tone-warning-fg: #fde68a; --fd-tone-warning-bg: #451a03; --fd-tone-warning-border: #92400e;
@@ -73,6 +111,25 @@
   --fd-tone-tier-fg: #99f6e4; --fd-tone-tier-bg: #134e4a; --fd-tone-tier-border: #0f766e;
   --fd-tone-caution-fg: #fef08a; --fd-tone-caution-bg: #422006; --fd-tone-caution-border: #a16207;
   --fd-tone-elevated-fg: #fed7aa; --fd-tone-elevated-bg: #431407; --fd-tone-elevated-border: #c2410c;
+}
+
+/* Re-declared where the theme or the density can change: a custom property that
+ * refers to another is resolved where it is declared.
+ * --fd-focus-halo fills the gap between a control and its focus ring with the
+ * page colour, so the ring stays visible over a map, a photo or a tinted row. */
+:root,
+[data-theme] { --fd-focus-halo: 0 0 0 var(--fd-focus-offset) var(--fd-bg); }
+
+/* Density (tokens.density) scales padding inside panels and rows, never type or
+ * touch targets. */
+:root { --fd-density: 1; }
+[data-density="comfortable"] { --fd-density: 1; }
+[data-density="compact"] { --fd-density: .875; }
+[data-density="dense"] { --fd-density: .75; }
+:root,
+[data-density] {
+  --fd-panel-padding: calc(var(--fd-space-4) * var(--fd-density));
+  --fd-row-padding: calc(var(--fd-space-3) * var(--fd-density));
 }
 
 [data-repo="thehub-pr"]{--fd-accent:#0529a8}

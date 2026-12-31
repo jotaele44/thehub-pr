@@ -7,8 +7,8 @@ export default function GateChecklist({ gates }) {
   const { t } = useT();
   const sorted = [...gates].sort((a, b) => (a.gate_name || "").localeCompare(b.gate_name || ""));
   return (
-    <div className="rounded-xl border border-border bg-card p-5">
-      <h2 className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-3">
+    <div className="rounded-xl border border-border bg-card shadow-sm p-5">
+      <h2 className="text-xs font-semibold text-muted-foreground mb-3">
         {t("transition.gates.title")}
       </h2>
       <div className="space-y-2">

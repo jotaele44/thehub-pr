@@ -21,7 +21,7 @@ export default function IlapPanel({ ilapNodes }) {
   return (
     <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
       {ilapNodes.map((n) => (
-        <div key={n.id} className="rounded-xl border border-border bg-card p-4 space-y-2">
+        <div key={n.id} className="rounded-xl border border-border bg-card shadow-sm p-4 space-y-2">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="text-sm font-medium truncate">{n.label}</div>

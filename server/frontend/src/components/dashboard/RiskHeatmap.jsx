@@ -62,7 +62,7 @@ export default function RiskHeatmap() {
   const loading = la || lr;
 
   return (
-    <div className="rounded-xl border border-border bg-card p-5">
+    <div className="rounded-xl border border-border bg-card shadow-sm p-5">
       <div className="flex items-center gap-2 mb-1">
         <Flame className="h-4 w-4 text-status-elevated-fg" />
         <h3 className="text-sm font-semibold">{t("dashboard.heatmap.title")}</h3>

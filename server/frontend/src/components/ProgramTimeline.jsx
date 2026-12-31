@@ -15,7 +15,7 @@ function PhaseBadge({ phase }) {
     QUEUED: "border-sky-500/50 text-sky-500",
     BLOCKED: "border-amber-500/50 text-amber-500",
   }[phase] || "border-border text-muted-foreground";
-  return <span className={`inline-flex min-w-16 justify-center rounded-full border px-2 py-1 text-center text-[10px] font-bold tracking-wide ${tone}`}>{enumLabel(t, phase)}</span>;
+  return <span className={`inline-flex min-w-16 justify-center self-start rounded-full border px-2 py-1 text-center text-[10px] font-bold tracking-wide ${tone}`}>{enumLabel(t, phase)}</span>;
 }
 
 export default function ProgramTimeline({ items, producerId, title, queueTitle }) {
@@ -62,7 +62,7 @@ export default function ProgramTimeline({ items, producerId, title, queueTitle }
               <div>
                 <strong className="text-sm text-foreground">{item.href ? <Link className="hover:text-primary" to={item.href}>{item.title}</Link> : item.title}</strong>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">{item.detail}</p>
-                <span className="mt-2 block font-mono text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{item.category}</span>
+                <span className="mt-2 block font-mono text-xs font-semibold text-muted-foreground">{item.category}</span>
               </div>
             </div>
           )) : <p className="p-4 text-sm text-muted-foreground">{t("program.timeline.empty")}</p>}

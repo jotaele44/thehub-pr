@@ -137,7 +137,7 @@ export default function Tasks() {
       </div>
 
       {allTasks.length === 0 && !hasActive ? (
-        <div className="rounded-xl border border-border bg-card p-8 text-center">
+        <div className="rounded-xl border border-border bg-card shadow-sm p-8 text-center">
           <p className="text-sm text-muted-foreground">
             {t("tasks.none_created")}
           </p>

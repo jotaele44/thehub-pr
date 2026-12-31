@@ -15,7 +15,7 @@ export default function IssueRow({ item, isPull, onToggle, busy }) {
         <div className="flex items-center gap-2">
           <span className="font-medium text-sm truncate">{item.title}</span>
           <span className="font-mono-id text-xs text-muted-foreground shrink-0">#{item.number}</span>
-          {isPull && item.draft && <span className="text-[10px] uppercase tracking-wide text-muted-foreground border border-border rounded px-1">{t("readiness.issue.draft")}</span>}
+          {isPull && item.draft && <span className="text-xs text-muted-foreground border border-border rounded px-1">{t("readiness.issue.draft")}</span>}
         </div>
         <div className="flex flex-wrap items-center gap-1.5 mt-1">
           <span className="text-xs text-muted-foreground">{open ? t("readiness.issue.open") : t("readiness.issue.closed")} · {item.user || "—"}</span>

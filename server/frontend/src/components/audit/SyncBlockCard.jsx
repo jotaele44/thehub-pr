@@ -9,7 +9,7 @@ export default function SyncBlockCard({ github }) {
   return (
     <div className="rounded-xl border border-status-danger/30 bg-status-danger/5 p-5">
       <div className="flex items-center justify-between mb-3">
-        <h2 className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-widest text-status-danger-fg">
+        <h2 className="flex items-center gap-2 text-xs font-semibold text-status-danger-fg">
           <Lock className="h-3.5 w-3.5" aria-hidden="true" /> {t("transition.sync.title")}
         </h2>
         <StatusChip map={INTEGRATION_STATUS} value={github?.status || "Blocked"} />

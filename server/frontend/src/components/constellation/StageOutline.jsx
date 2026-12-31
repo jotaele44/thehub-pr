@@ -10,7 +10,7 @@ export default function StageOutline({ id, model, lens, stageIndex, selectedId, 
   const nodes = stageFocus(model, lens, stageIndex).map((nodeId) => model.lenses[lens].nodes.get(nodeId));
   return (
     <section id={id} aria-label={t('constellation.outline.label')} className="space-y-2">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <h3 className="text-xs font-semibold text-muted-foreground">
         {t(nodes.length === 1 ? 'constellation.outline.heading.one' : 'constellation.outline.heading.other', { count: nodes.length, lens: t(LENS_NAME_KEY[lens]) })}
       </h3>
       <ul className="max-h-[22rem] space-y-1 overflow-y-auto pr-1">

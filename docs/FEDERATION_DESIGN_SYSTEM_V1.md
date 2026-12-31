@@ -15,6 +15,26 @@ Normalize visual style, formatting, interaction semantics, and accessibility acr
 - `federation-design/styles/federation.css`
 - This rollout contract
 
+## Token roles
+
+Which token to use where. The values are in the token file; the fixture lab's
+`foundations.html` shows them in both themes.
+
+| Need | Token | Rule |
+|---|---|---|
+| Text | `--fd-type-*` | Pick by role, not by size. Labels are sentence case. Codes and identifiers use `data`; headline figures use `metric`. |
+| Lines | `--fd-border`, `--fd-border-subtle` | The first outlines a panel, the second divides what is inside it. |
+| Padding | `--fd-panel-padding`, `--fd-row-padding` | Set `data-density` on the region. Type and touch targets stay the same size. |
+| Elevation | `--fd-shadow-1`, `-2`, `-3` | Resting panel; menu or dialog; floating over a map or other content. |
+| Radius | `sm`, `md`, `lg`, `xl`, `pill` | Small mark; control; panel; dialog or floating panel; tag. Something nested has a smaller radius than its parent. |
+| Focus | `--fd-focus-ring`, `--fd-focus-halo` | Together. A ring drawn inside its control has no halo. |
+| Chart, which one | `--fd-chart-1` to `-8` | In order, never cycled; a ninth series becomes "Other". On a map or scatter plot use only the first three. |
+| Chart, how much | `--fd-chart-seq-1` to `-5` | Low to high. |
+| Chart, which side | `--fd-chart-div-1` to `-5` | The middle step is neutral. |
+
+A chart colour never means a status, and text in a chart uses the text colours,
+not the series colour.
+
 ## Component contract
 
 The shared package must expose stable primitives for:

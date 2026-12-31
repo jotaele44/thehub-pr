@@ -9,8 +9,8 @@ const chip = 'inline-flex items-center rounded-md border px-2 py-0.5 text-[11px]
 
 function Section({ title, children, empty }) {
   return (
-    <section className="rounded-xl border border-border bg-card p-4" aria-label={title}>
-      <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</h2>
+    <section className="rounded-xl border border-border bg-card shadow-sm p-4" aria-label={title}>
+      <h2 className="text-xs font-semibold text-muted-foreground">{title}</h2>
       <div className="mt-3">{children || <p className="text-sm text-muted-foreground">{empty}</p>}</div>
     </section>
   );

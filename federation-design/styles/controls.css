@@ -8,6 +8,7 @@
 .fd-scroll-region:focus-visible {
   outline: var(--fd-focus-width) solid var(--fd-focus-ring, var(--fd-accent));
   outline-offset: calc(var(--fd-focus-width) * -1);
+  box-shadow: none;
 }
 
 /* Clipped, not removed: the label stays the button's accessible name. The
@@ -31,7 +32,7 @@
   align-items: center;
   gap: .375rem;
   color: var(--fd-tone-neutral-fg);
-  font-size: .75rem;
+  font-size: var(--fd-size-xs);
   line-height: 1;
 }
 .fd-status-mark[data-tone="danger"] { color: var(--fd-tone-danger-fg); }
@@ -73,7 +74,7 @@
 .fd-status-mark__label { color: var(--fd-text); }
 
 .fd-field { display: flex; flex-direction: column; gap: .375rem; min-width: 0; }
-.fd-field__label { color: var(--fd-text); font-size: .875rem; font-weight: 600; }
+.fd-field__label { color: var(--fd-text); font-size: var(--fd-size-sm); font-weight: 600; }
 .fd-field__input {
   box-sizing: border-box;
   width: 100%;
@@ -106,8 +107,8 @@
 .fd-dialog::backdrop { background: rgb(2 6 23 / .55); }
 .fd-dialog__surface { display: flex; flex-direction: column; gap: .75rem; padding: 1.25rem; }
 .fd-dialog__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
-.fd-dialog__title { margin: 0; font-size: 1.125rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-.fd-dialog__description { margin: 0; color: var(--fd-text-muted); font-size: .875rem; line-height: 1.45; }
+.fd-dialog__title { margin: 0; font: var(--fd-type-section-title); overflow-wrap: anywhere; }
+.fd-dialog__description { margin: 0; color: var(--fd-text-muted); font-size: var(--fd-size-sm); line-height: 1.45; }
 .fd-dialog__close {
   flex: none;
   min-height: var(--fd-touch-min);
@@ -117,7 +118,7 @@
   background: var(--fd-surface-2);
   color: var(--fd-text);
   font: inherit;
-  font-size: .875rem;
+  font-size: var(--fd-size-sm);
   cursor: pointer;
 }
 .fd-dialog__body { min-width: 0; }
@@ -157,7 +158,7 @@
   background: none;
   color: var(--fd-text);
   font: inherit;
-  font-size: .875rem;
+  font-size: var(--fd-size-sm);
   text-align: left;
   cursor: pointer;
 }
@@ -166,6 +167,7 @@
 .fd-menu__item:focus-visible {
   outline: var(--fd-focus-width) solid var(--fd-focus-ring, var(--fd-accent));
   outline-offset: calc(var(--fd-focus-width) * -1);
+  box-shadow: none;
 }
 .fd-menu__item[data-destructive] { color: var(--fd-tone-danger-fg); }
 .fd-menu__item[aria-disabled="true"] { color: var(--fd-text-muted); cursor: not-allowed; }
