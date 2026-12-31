@@ -17,7 +17,7 @@ export default function ConstellationLegend({ legend, lens }) {
     <div className="pointer-events-none absolute left-3 right-3 top-3 sm:left-4 sm:top-4" data-constellation-legend={lens}>
       <ul
         aria-label={t('constellation.legend.label', { lens: t(LENS_NAME_KEY[lens]) })}
-        className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] font-semibold uppercase tracking-wide text-[hsl(var(--constellation-label-muted))]"
+        className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs font-semibold text-[hsl(var(--constellation-label-muted))]"
       >
         {legend.map((item) => (
           <li key={item.kind} className="flex items-center gap-1.5">

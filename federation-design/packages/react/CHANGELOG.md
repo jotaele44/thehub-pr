@@ -28,6 +28,42 @@ Found by the fixture matrix, where Chromium intermittently failed
   used to move focus to "More" unconditionally, pulling it away from wherever
   it had gone since.
 
+### Tokens 2.1.0: type, density, elevation, focus and charts (not published)
+
+Impact: **minor, additive.** No token, custom property, class, export or prop
+is removed or renamed, and no migration is needed. Some values change, so a
+consumer's screenshots will: see "Changed".
+
+Added
+
+- `typography.roles`, published as `--fd-type-*` (`page-title`,
+  `section-title`, `panel-title`, `body`, `label`, `caption`, `data`,
+  `metric`), each a complete `font` shorthand. The scale behind them is
+  published too: `--fd-size-*`, `--fd-weight-*`, `--fd-leading-*`,
+  `--fd-tracking-*`. The prefix is `size` because `--fd-text` is a colour.
+- `--fd-space-*`, and `data-density="comfortable|compact|dense"`, which scales
+  `--fd-panel-padding` and `--fd-row-padding`. Type and touch targets do not
+  scale.
+- `semantic.*.borderSubtle` as `--fd-border-subtle`: divides the content of a
+  panel, while `--fd-border` outlines it.
+- `charts`: eight categorical colours (`--fd-chart-1` to `-8`), a sequential
+  and a diverging set (`--fd-chart-seq-1` to `-5`, `--fd-chart-div-1` to `-5`),
+  chosen separately for light and dark. `foundation-tokens.test.mjs` holds the
+  categorical order to its colour-blind separation, and `verify` to 3:1 on the
+  surface.
+- `elevationDark`, and `--fd-focus-halo`, which fills the gap inside the focus
+  ring so it stays visible on a map or a tinted surface.
+
+Changed
+
+- `--fd-shadow-1` to `-3` are lighter and slate-tinted in light, and have their
+  own values in dark, where each level also lights its top edge.
+- `.fd-stat-card` has the level 1 shadow, and its label is in sentence case
+  instead of tracked capitals. `.fd-stat-card` and `.fd-panel` follow density.
+- `shadcn-bridge.css`: `--chart-1` to `-5` are the first five categorical
+  colours. The first one used to be the repository accent, which in the Hub's
+  light theme was too dark, and in dark too grey, to work as a series colour.
+
 ### Proposed H-5 token-source release candidate (not published)
 
 Impact: **proposed additive**; eight owner-approved layout values only, no

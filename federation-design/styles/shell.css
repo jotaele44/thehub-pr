@@ -284,6 +284,7 @@
 .fd-inspector__close:focus-visible {
   outline: var(--fd-focus-width) solid var(--fd-accent-strong);
   outline-offset: calc(var(--fd-focus-width) * -1);
+  box-shadow: none;
 }
 .fd-nav__link[aria-current="page"] {
   background: var(--fd-surface-2);

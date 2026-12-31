@@ -18,7 +18,7 @@ function fail(message) { console.error(`[verify] ${message}`); process.exitCode 
 function requireCondition(condition, message) { if (!condition) fail(message) }
 
 requireCondition(pkg.version === snapshot.packageVersion, 'package version and API snapshot version differ')
-requireCondition(tokens.version === '2.0.0', 'token version must be 2.0.0')
+requireCondition(tokens.version === '2.1.0', 'token version must be 2.1.0')
 requireCondition(schema.properties?.version?.const === tokens.version, 'token schema version does not match token source')
 requireCondition(Array.isArray(snapshot.exports) && snapshot.exports.length >= 30, 'API snapshot is unexpectedly small')
 requireCondition(harness.viewports.length === 6, 'test harness must define six certified viewports')
@@ -73,6 +73,12 @@ for (const [themeName, surface] of Object.entries({ light: tokens.semantic.light
   for (const textKey of ['textPrimary', 'textSecondary']) {
     const ratio = contrast(surface[textKey], surface.background)
     requireCondition(ratio >= 4.5, `${themeName}.${textKey} contrast ${ratio.toFixed(2)} is below 4.5`)
+  }
+}
+for (const theme of ['light', 'dark']) {
+  for (const color of tokens.charts.categorical[theme]) {
+    const ratio = contrast(color, tokens.semantic[theme].surface)
+    requireCondition(ratio >= 3, `charts.categorical.${theme} ${color} contrast ${ratio.toFixed(2)} is below 3`)
   }
 }
 for (const [name, token] of Object.entries(tokens.semantic.statusRoles)) {

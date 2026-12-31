@@ -29,20 +29,20 @@ export default function SearchableTable({ columns, rows, onRowClick, emptyTitle,
 
   if (!rows.length) {
     return (
-      <div className="rounded-xl border border-border bg-card">
+      <div className="rounded-xl border border-border bg-card shadow-sm">
         <EmptyState title={emptyTitle} description={emptyDescription} />
       </div>
     );
   }
 
   return (
-    <div className="rounded-xl border border-border bg-card overflow-hidden">
+    <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow className="border-border hover:bg-transparent">
               {columns.map((col) => (
-                <TableHead key={col.key} className={cn("text-xs uppercase tracking-wide text-muted-foreground", col.className)}>
+                <TableHead key={col.key} className={cn("text-xs text-muted-foreground", col.className)}>
                   {col.sortable === false ? col.label : (
                     <button onClick={() => toggleSort(col.key)} className="inline-flex items-center gap-1 hover:text-foreground transition-colors">
                       {col.label}
@@ -58,7 +58,7 @@ export default function SearchableTable({ columns, rows, onRowClick, emptyTitle,
               <TableRow
                 key={row.id}
                 onClick={() => onRowClick?.(row)}
-                className={cn("border-border", onRowClick && "cursor-pointer hover:bg-secondary/50")}
+                className={cn(onRowClick && "cursor-pointer hover:bg-secondary/50")}
               >
                 {columns.map((col) => (
                   <TableCell key={col.key} className={cn("text-sm", col.className)}>

@@ -49,7 +49,7 @@ export default function ConfidenceTrendChart() {
   const { days, datedCount } = useMemo(() => buildSeries(crossovers, locale), [crossovers, locale]);
 
   return (
-    <div className="rounded-xl border border-border bg-card p-5">
+    <div className="rounded-xl border border-border bg-card shadow-sm p-5">
       <div className="flex items-start justify-between gap-3 mb-1">
         <div className="flex items-center gap-2">
           <TrendingUp className="h-4 w-4 text-status-info-fg" />
@@ -85,7 +85,7 @@ export default function ConfidenceTrendChart() {
                 contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }}
                 labelStyle={{ color: "var(--foreground)" }}
               />
-              <Legend wrapperStyle={{ fontSize: 11 }} />
+              <Legend wrapperStyle={{ fontSize: 12 }} formatter={(name) => <span className="text-muted-foreground">{name}</span>} />
               {BANDS.map((b) => (
                 <Area key={b.key} type="monotone" dataKey={b.key} name={enumLabel(t, b.key)} stroke={b.color} strokeWidth={2} fill={`url(#grad-${b.key})`} stackId="1" />
               ))}

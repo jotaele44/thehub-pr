@@ -69,7 +69,7 @@ function TopicCard({ topic }) {
   const { t } = useT();
   const [open, setOpen] = useState(false);
   return (
-    <li className="rounded-xl border border-border bg-card p-4" data-topic-card={topic.record_id}>
+    <li className="rounded-xl border border-border bg-card shadow-sm p-4" data-topic-card={topic.record_id}>
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <IdCode>{topic.record_id}</IdCode>
         <StatusBadge status={topic.status} />
@@ -117,7 +117,7 @@ function Overview({ overview }) {
   return (
     <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-research-overview>
       {items.map(([label, value]) => (
-        <div key={label} className="rounded-xl border border-border bg-card p-3">
+        <div key={label} className="rounded-xl border border-border bg-card shadow-sm p-3">
           <dt className="text-xs text-muted-foreground">{t(label)}</dt>
           <dd className="text-xl font-semibold text-foreground">{value}</dd>
         </div>

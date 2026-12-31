@@ -21,7 +21,7 @@ export default function TaskRollup({ scope }) {
     if (!group) return null;
     const m = group.metrics;
     return (
-      <div className="rounded-xl border border-border bg-card p-5">
+      <div className="rounded-xl border border-border bg-card shadow-sm p-5">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-sm font-semibold flex items-center gap-2"><ListChecks className="h-4 w-4" /> {t("dashboard.rollup.module_tasks")}</h3>
           <Link to={`/tasks?program=${scope}`} className="text-xs text-status-info-fg hover:underline flex items-center gap-1">
@@ -38,7 +38,7 @@ export default function TaskRollup({ scope }) {
         </div>
         {group.metrics.total > 0 && (
           <div className="mt-3 pt-3 border-t border-border space-y-1.5">
-            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{t("dashboard.rollup.recently_updated")}</p>
+            <p className="text-xs text-muted-foreground">{t("dashboard.rollup.recently_updated")}</p>
             {[...group.tasks]
               .sort((a, b) => new Date(b.updated_date || 0) - new Date(a.updated_date || 0))
               .slice(0, 4)
@@ -92,7 +92,7 @@ export default function TaskRollup({ scope }) {
           )}
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-5">
+        <div className="rounded-xl border border-border bg-card shadow-sm p-5">
           <h3 className="text-sm font-semibold mb-3">{t("dashboard.rollup.recent")}</h3>
           <div className="space-y-2">
             {rollups.recent.map((task) => (
@@ -104,7 +104,7 @@ export default function TaskRollup({ scope }) {
             {!rollups.recent.length && <p className="text-xs text-muted-foreground">{t("dashboard.rollup.none")}</p>}
           </div>
           <div className="mt-3 pt-3 border-t border-border">
-            <p className="text-[10px] uppercase tracking-wide text-muted-foreground mb-2">{t("dashboard.rollup.by_entity")}</p>
+            <p className="text-xs text-muted-foreground mb-2">{t("dashboard.rollup.by_entity")}</p>
             <div className="flex flex-wrap gap-1.5">
               {Object.entries(rollups.linkageCounts).sort((a, b) => b[1] - a[1]).map(([k, v]) => (
                 <span key={k} className="text-[10px] px-1.5 py-0.5 rounded border border-border bg-secondary/40 text-muted-foreground">{taskText(t, TASK_LINKAGE_KEY, k)} <span className="font-mono-id text-foreground">{v}</span></span>
@@ -121,7 +121,7 @@ function MiniStat({ label, value, alert }) {
   return (
     <div className="rounded-lg border border-border bg-secondary/30 p-2.5">
       <div className={cn("text-lg font-semibold font-mono-id", alert && value > 0 ? "text-status-danger-fg" : "text-foreground")}>{value}</div>
-      <div className="text-[10px] text-muted-foreground uppercase tracking-wide">{label}</div>
+      <div className="text-xs text-muted-foreground">{label}</div>
     </div>
   );
 }

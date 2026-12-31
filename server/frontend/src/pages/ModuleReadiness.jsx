@@ -76,7 +76,7 @@ export default function ModuleReadiness() {
         actions={data && <Button onClick={() => setDialogOpen(true)}><Plus className="h-4 w-4 mr-2" aria-hidden="true" />{t("readiness.new_issue")}</Button>}
       />
 
-      <div className="rounded-xl border border-border bg-card p-4 mb-5 flex flex-col sm:flex-row sm:items-end gap-3">
+      <div className="rounded-xl border border-border bg-card shadow-sm p-4 mb-5 flex flex-col sm:flex-row sm:items-end gap-3">
         <div className="space-y-1.5 flex-1">
           <Label htmlFor="readiness-owner" className="text-xs">{t("readiness.owner")}</Label>
           <Input id="readiness-owner" value={owner} onChange={(e) => setOwner(e.target.value)} placeholder={t("readiness.owner_placeholder")} className="bg-background border-border" onKeyDown={(e) => e.key === "Enter" && load()} />
@@ -102,7 +102,7 @@ export default function ModuleReadiness() {
       )}
 
       {!data && !error && (
-        <div className="rounded-xl border border-border bg-card">
+        <div className="rounded-xl border border-border bg-card shadow-sm">
           <EmptyState title={t("readiness.empty")} description={t("readiness.empty_body")} />
         </div>
       )}
@@ -114,14 +114,14 @@ export default function ModuleReadiness() {
             <TabsTrigger value="pulls">{t("readiness.tab.pulls", { count: data.pulls.length })}</TabsTrigger>
           </TabsList>
           <TabsContent value="issues">
-            <div className="rounded-xl border border-border bg-card overflow-hidden">
+            <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
               {data.issues.length === 0
                 ? <EmptyState title={t("readiness.no_issues")} description={t("readiness.no_issues_body")} />
                 : data.issues.map((it) => <IssueRow key={it.number} item={it} isPull={false} onToggle={toggleIssue} busy={busyNum === it.number} />)}
             </div>
           </TabsContent>
           <TabsContent value="pulls">
-            <div className="rounded-xl border border-border bg-card overflow-hidden">
+            <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
               {data.pulls.length === 0
                 ? <EmptyState title={t("readiness.no_pulls")} description={t("readiness.no_pulls_body")} />
                 : data.pulls.map((it) => <IssueRow key={it.number} item={it} isPull onToggle={toggleIssue} busy={false} />)}

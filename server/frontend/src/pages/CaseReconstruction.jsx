@@ -19,7 +19,7 @@ import {
 function Section({ title, count, children, empty }) {
   return (
     <section aria-label={title} className="space-y-2" data-case-section={title}>
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+      <h2 className="text-sm font-semibold text-muted-foreground">
         {title}{count !== undefined ? ` (${count})` : ''}
       </h2>
       {count === 0 ? <p className="text-sm text-muted-foreground">{empty}</p> : children}
@@ -133,7 +133,7 @@ export default function CaseReconstruction() {
       <Section title={t('case.section.duplicates')} count={data.adjudications.length} empty={t('case.empty.duplicates')}>
         <ul className="space-y-3">
           {data.adjudications.map((pair) => (
-            <li key={pair.record_id} className="rounded-xl border border-border bg-card p-4" data-adjudication={pair.record_id}>
+            <li key={pair.record_id} className="rounded-xl border border-border bg-card shadow-sm p-4" data-adjudication={pair.record_id}>
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <IdCode>{pair.record_id}</IdCode><StatusBadge status={pair.status} origin={pair.origin} />
               </div>
@@ -152,7 +152,7 @@ export default function CaseReconstruction() {
       <Section title={t('case.section.findings')} count={data.findings.length} empty={t('case.empty.findings')}>
         <ul className="space-y-3">
           {data.findings.map((finding) => (
-            <li key={finding.record_id} className="rounded-xl border border-border bg-card p-4" data-finding={finding.record_id}>
+            <li key={finding.record_id} className="rounded-xl border border-border bg-card shadow-sm p-4" data-finding={finding.record_id}>
               <div className="flex flex-wrap items-center gap-2 text-xs"><IdCode>{finding.record_id}</IdCode><StatusBadge status={finding.status} /></div>
               <p className="mt-1 text-sm">{finding.attributes.statement}</p>
               <SourceRefs refs={finding.attributes.source_refs} />
@@ -164,7 +164,7 @@ export default function CaseReconstruction() {
       <Section title={t('case.section.hypotheses')} count={data.hypotheses.length} empty={t('case.empty.hypotheses')}>
         <ul className="space-y-3">
           {data.hypotheses.map((hypothesis) => (
-            <li key={hypothesis.record_id} className="rounded-xl border border-border bg-card p-4">
+            <li key={hypothesis.record_id} className="rounded-xl border border-border bg-card shadow-sm p-4">
               <div className="flex flex-wrap items-center gap-2 text-xs"><IdCode>{hypothesis.record_id}</IdCode><StatusBadge status={hypothesis.status} /></div>
               <p className="mt-1 text-sm">{hypothesis.attributes.statement}</p>
               <FalsificationChecklist checks={hypothesis.attributes.falsification} />
@@ -176,7 +176,7 @@ export default function CaseReconstruction() {
       <Section title={t('case.section.contradictions')} count={data.contradictions.length} empty={t('case.empty.contradictions')}>
         <ul className="space-y-3">
           {data.contradictions.map((contradiction) => (
-            <li key={contradiction.record_id} className="rounded-xl border border-border bg-card p-4">
+            <li key={contradiction.record_id} className="rounded-xl border border-border bg-card shadow-sm p-4">
               <div className="flex flex-wrap items-center gap-2 text-xs"><IdCode>{contradiction.record_id}</IdCode><StatusBadge status={contradiction.status} /></div>
               <p className="mt-1 text-sm">“{contradiction.attributes.claim_a?.text}” / “{contradiction.attributes.claim_b?.text}”</p>
             </li>
