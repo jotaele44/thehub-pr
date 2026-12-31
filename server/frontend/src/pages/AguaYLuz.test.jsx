@@ -145,7 +145,8 @@ describe('AguaYLuz Environment tab', () => {
     render(<MemoryRouter initialEntries={['/aguayluz?tab=environment']}><AguaYLuz /></MemoryRouter>);
     expect(await screen.findByText(/23 earthquakes of magnitude 2.5 or more/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Read the gauges' })).toBeInTheDocument();
-    expect(fetchSpy.mock.calls.map(([url]) => String(url)).filter((url) => url.includes('waterdata.usgs.gov'))).toEqual([]);
+    // the host is compared whole, on the parsed address: a substring test would also match "https://other.example/?q=api.waterdata.usgs.gov"
+    expect(fetchSpy.mock.calls.map(([url]) => new URL(String(url)).hostname).filter((host) => host === 'api.waterdata.usgs.gov')).toEqual([]);
     expect(document.querySelectorAll('[data-gauge-row]')).toHaveLength(0);
     expect(document.querySelector('[data-gauges-unavailable]')).toBeNull();
   });
