@@ -1991,6 +1991,9 @@ const USGS_EARTHQUAKES = readJson('../../src/environment/fixtures/usgsEarthquake
 // Phase 7, P7-B: the weather panel, served with the REAL answers frozen from the National Weather Service (and its CORS header). A station the service holds no report for
 // answers with the service's own 404 problem document, which is also real.
 const NWS_OBSERVATIONS = readJson('../../src/environment/fixtures/nwsObservations.json');
+// Phase 7, P7-F: the gauge panel, served with the REAL answers frozen from the U.S. Geological Survey Water Data API (and its CORS header, which the real service sends on
+// every answer). Nothing is asked of it until the button is pressed.
+const USGS_GAUGES = readJson('../../src/environment/fixtures/usgsGauges.json');
 
 test.describe('aguayluz environment', () => {
   const NWS_HEADERS = { 'access-control-allow-origin': '*' };
@@ -2267,6 +2270,162 @@ test.describe('aguayluz environment', () => {
 
     // Nothing but plain GETs of the Weather Service's own addresses left the browser.
     for (const w of weather) { expect(w.method).toBe('GET'); expect(w.url).toMatch(/^https:\/\/api\.weather\.gov\/stations(\?state=PR&limit=500|\/[A-Za-z0-9_]+\/observations\/latest)$/); }
+  });
+
+  // Phase 7, P7-F: the stream and lake gauges. The expectations come from the raw frozen files (the service's own strings, times and approval labels), not from the page's code.
+  const GAUGE_HEADERS = { 'access-control-allow-origin': '*' };
+  const gaugeKind = (pathname) => pathname.split('/collections/')[1]?.split('/')[0];
+  const serveGauges = async (page, seen = []) => {
+    await page.route('https://api.waterdata.usgs.gov/**', (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      const kind = gaugeKind(url.pathname);
+      seen.push({ url: request.url(), method: request.method(), kind, headers: request.headers() });
+      const body = { 'latest-continuous': USGS_GAUGES.latest, daily: USGS_GAUGES.daily, 'monitoring-locations': USGS_GAUGES.names }[kind];
+      if (!body) return route.fulfill({ status: 500, contentType: 'text/plain', headers: GAUGE_HEADERS, body: 'unexpected request' });
+      return route.fulfill({ status: 200, contentType: 'application/geo+json', headers: GAUGE_HEADERS, body: JSON.stringify(body) });
+    });
+  };
+  const rawLatest = (id, code) => USGS_GAUGES.latest.features.map((f) => f.properties).filter((p) => p.monitoring_location_id === id && p.parameter_code === code).sort((a, b) => b.time.localeCompare(a.time))[0];
+  const rawDaily = (id, code) => USGS_GAUGES.daily.features.map((f) => f.properties).filter((p) => p.monitoring_location_id === id && p.parameter_code === code).sort((a, b) => b.time.localeCompare(a.time))[0];
+  const rowsOfRaw = new Set([...USGS_GAUGES.latest.features, ...USGS_GAUGES.daily.features].map((f) => `${f.properties.monitoring_location_id}-${f.properties.parameter_code}`));
+
+  test('reads the gauges only when the button is pressed, shows each value with its approval label and no value as no value, keeps a silent gauge\'s last time, filters without a request, and sends nothing but three plain GETs to the Survey', async ({ page }, testInfo) => {
+    await page.clock.setFixedTime(new Date(USGS_GAUGES.retrievedAt));
+    await mockApi(page);
+    const gauges = [];
+    await serveCatalogue(page, []);
+    await serveWeather(page, []);
+    await serveGauges(page, gauges);
+    await page.goto('/aguayluz?tab=environment', { waitUntil: 'networkidle' });
+    const panel = page.locator('[data-gauges]');
+    const row = (id, code) => panel.locator(`[data-gauge-row="${id}-${code}"]`);
+    const cell = (id, code, name) => row(id, code).locator(`[data-gauge-cell="${name}"]`);
+
+    // Opening the tab asks the Survey for nothing: the page says what pressing the button will ask, and there is no row.
+    expect(gauges).toEqual([]);
+    await expect(panel.locator('[data-gauges-source]')).toContainText('api.waterdata.usgs.gov');
+    await expect(panel.locator('[data-gauges-source]')).toContainText('and nothing else');
+    await expect(panel.locator('[data-gauge-row]')).toHaveCount(0);
+    await expect(panel.locator('[data-gauges-notes]')).toContainText('Gage height is the height of the water above a reference point chosen for each gauge');
+
+    await panel.getByRole('button', { name: 'Read the gauges' }).click();
+    await expect(panel.locator('[data-gauges-count]')).toHaveText('7 of 12 gauges have a value from the last 48 h.');
+    await expect(panel.locator('[data-gauges-read]')).toContainText('Read from the U.S. Geological Survey at 2026-12-30 15:01:00 UTC');
+    await expect(panel.locator('[data-gauge-row]')).toHaveCount(rowsOfRaw.size);
+
+    // Exactly three questions, all plain GETs of the Survey's own service, with no header of ours (so no preflight), no key, no cookie, and the recorded addresses.
+    expect(gauges.map((g) => g.kind).sort()).toEqual(['daily', 'latest-continuous', 'monitoring-locations']);
+    for (const g of gauges) {
+      expect(g.method).toBe('GET');
+      expect(g.url.startsWith('https://api.waterdata.usgs.gov/ogcapi/v0/collections/')).toBe(true);
+      expect(Object.keys(g.headers).filter((h) => /^(authorization|cookie|x-api-key)$/i.test(h))).toEqual([]);
+    }
+    expect(gauges.map((g) => g.url).sort()).toEqual([USGS_GAUGES.source.urls.latest, USGS_GAUGES.source.urls.daily, USGS_GAUGES.source.urls.names].sort());
+    expect(gauges.find((g) => g.kind === 'latest-continuous').url).toContain('parameter_code=00060,00065');
+
+    // A live gauge: the service's own digits and unit, its approval label, the time, and the daily mean beside it as a different statistic.
+    const live = rawLatest('USGS-50010500', '00060');
+    await expect(cell('USGS-50010500', '00060', 'latest')).toContainText(`${live.value} ft³/s`);
+    await expect(cell('USGS-50010500', '00060', 'latest')).toContainText('2026-12-30 14:15:00 UTC (46 min before it was read)');
+    await expect(cell('USGS-50010500', '00060', 'latest').locator('[data-gauge-approval]')).toHaveText(live.approval_status);
+    const daily = rawDaily('USGS-50010500', '00060');
+    await expect(cell('USGS-50010500', '00060', 'daily')).toContainText(`${daily.value} ft³/s`);
+    await expect(cell('USGS-50010500', '00060', 'daily')).toContainText(`mean for ${daily.time}`);
+    await expect(row('USGS-50010500', '00060')).toHaveAttribute('data-gauge-state', 'REPORTING');
+    await expect(cell('USGS-50010500', '00065', 'latest')).toContainText(`${rawLatest('USGS-50010500', '00065').value} ft`);
+
+    // A gauge that stopped reporting keeps its last time and value and says only that its last reading is old.
+    const silent = rawLatest('USGS-50075000', '00060');
+    await expect(row('USGS-50075000', '00060')).toHaveAttribute('data-gauge-state', 'SILENT');
+    await expect(cell('USGS-50075000', '00060', 'latest')).toContainText(`${silent.value} ft³/s`);
+    await expect(cell('USGS-50075000', '00060', 'latest')).toContainText('2025-07-16 14:30:00 UTC');
+    await expect(cell('USGS-50075000', '00060', 'state')).toHaveText('last reading older than 48 h');
+
+    // A value the service left empty is "no value" with its own qualifier, in the latest reading and in the daily mean, and is never 0.
+    expect(rawLatest('USGS-50106100', '00060').value).toBeNull();
+    await expect(row('USGS-50106100', '00060')).toHaveAttribute('data-gauge-state', 'NO_VALUE');
+    await expect(cell('USGS-50106100', '00060', 'latest')).toContainText('no value');
+    await expect(cell('USGS-50106100', '00060', 'latest')).toContainText('qualifier: EQUIP');
+    await expect(cell('USGS-50106100', '00060', 'daily')).toContainText('no value');
+    await expect(cell('USGS-50106100', '00060', 'daily')).toContainText('qualifier: EQUIP');
+
+    // The canal whose parameter has two series: the live one is the reading, the dead one (last reported in 2010) is listed beside it and is not mistaken for it.
+    await expect(cell('USGS-50011000', '00060', 'latest')).toContainText('47.4 ft³/s');
+    await expect(row('USGS-50011000', '00060').locator('[data-gauge-other-series]')).toContainText('69.0 ft³/s, 2010-10-01 03:45:00 UTC');
+
+    // Filters work in the browser and ask for nothing.
+    expect(gauges).toHaveLength(3);
+    await panel.getByLabel('Find a gauge').fill('guajataca');
+    await expect(panel.locator('[data-gauge-row]')).toHaveCount(4);
+    await expect(panel.locator('[data-gauges-shown]')).toHaveText(`Showing 4 of ${rowsOfRaw.size} rows.`);
+    await panel.getByLabel('Find a gauge').fill('');
+    await panel.getByLabel('State').selectOption('SILENT');
+    await expect(panel.locator('[data-gauge-row]')).toHaveCount(7);
+    await panel.getByLabel('State').selectOption('');
+    await panel.getByLabel('Find a gauge').fill('zzzz-no-such-gauge');
+    await expect(panel.locator('[data-gauges-shown]')).toHaveText('No row matches.');
+    await expect(panel.locator('[data-gauges-table]')).toHaveCount(0);
+    await panel.getByLabel('Find a gauge').fill('');
+    expect(gauges).toHaveLength(3);
+
+    // Nothing is cut off at either width, and the table scrolls inside its own box rather than widening the page.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await panel.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await page.screenshot({ path: testInfo.outputPath('gauges.png') });
+
+    // Nothing was posted, and nothing left for anywhere but the Survey's own address.
+    expect(gauges.every((g) => new URL(g.url).hostname === 'api.waterdata.usgs.gov')).toBe(true);
+  });
+
+  test('shows no row and no count when the gauges cannot be read, says a 429 is not "0 gauges reporting", says what the service asked only when the browser may read it, and still shows the readings when only the daily means fail', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(USGS_GAUGES.retrievedAt));
+    await mockApi(page);
+    const gauges = [];
+    await serveCatalogue(page, []);
+    await serveWeather(page, []);
+    await serveGauges(page, gauges);
+    await page.goto('/aguayluz?tab=environment', { waitUntil: 'networkidle' });
+    const panel = page.locator('[data-gauges]');
+    const press = () => panel.getByRole('button', { name: /Read the gauges|Reading… \(read again\)/ }).click();
+
+    // The service cannot be reached: no number at all.
+    await page.unroute('https://api.waterdata.usgs.gov/**');
+    await page.route('https://api.waterdata.usgs.gov/**', (route) => route.abort('failed'));
+    await press();
+    await expect(panel.locator('[data-gauges-unavailable]')).toContainText('The gauge readings could not be read.');
+    await expect(panel.locator('[data-gauges-unavailable]')).toContainText('not “0 gauges reporting”');
+    await expect(panel.locator('[data-gauges-count]')).toHaveCount(0);
+    await expect(panel.locator('[data-gauge-row]')).toHaveCount(0);
+
+    // A 429. A browser lets a page read Retry-After across origins only when the service exposes it, so this page says it was not told when it was not.
+    const rateLimited = (headers) => async (route) => route.fulfill({ status: 429, contentType: 'application/json', headers: { ...GAUGE_HEADERS, ...headers }, body: '{}' });
+    await page.unroute('https://api.waterdata.usgs.gov/**');
+    await page.route('https://api.waterdata.usgs.gov/**', rateLimited({ 'retry-after': '30' }));
+    await press();
+    await expect(panel.locator('[data-gauges-unavailable]')).toContainText('The service says there have been too many requests.');
+    await expect(panel.locator('[data-gauges-unavailable]')).toContainText('It did not say how long to wait');
+    await expect(panel.locator('[data-gauges-unavailable]')).toContainText('Nothing was retried');
+    await expect(panel.locator('[data-gauge-row]')).toHaveCount(0);
+    await page.unroute('https://api.waterdata.usgs.gov/**');
+    await page.route('https://api.waterdata.usgs.gov/**', rateLimited({ 'retry-after': '30', 'access-control-expose-headers': 'retry-after' }));
+    await press();
+    await expect(panel.locator('[data-gauges-unavailable]')).toContainText('It asked for 30 seconds before another request');
+
+    // Only the daily means fail: the latest readings are shown, and the daily column says it was not read.
+    await page.unroute('https://api.waterdata.usgs.gov/**');
+    await page.route('https://api.waterdata.usgs.gov/**', (route) => {
+      const url = new URL(route.request().url());
+      const kind = gaugeKind(url.pathname);
+      if (kind === 'daily') return route.fulfill({ status: 500, contentType: 'text/plain', headers: GAUGE_HEADERS, body: 'down' });
+      const body = { 'latest-continuous': USGS_GAUGES.latest, 'monitoring-locations': USGS_GAUGES.names }[kind];
+      return route.fulfill({ status: 200, contentType: 'application/geo+json', headers: GAUGE_HEADERS, body: JSON.stringify(body) });
+    });
+    await press();
+    await expect(panel.locator('[data-gauges-count]')).toHaveText('7 of 12 gauges have a value from the last 48 h.');
+    await expect(panel.locator('[data-gauge-cell="daily"]').first()).toContainText('daily means not read: The service answered HTTP 500');
+    await expect(panel.locator('[data-gauges-read-note="daily-failed"]')).toContainText('The daily means were not read');
+    await expect(panel.locator('[data-gauge-row="USGS-50010500-00060"] [data-gauge-cell="latest"]')).toContainText(`${rawLatest('USGS-50010500', '00060').value} ft³/s`);
   });
 });
 

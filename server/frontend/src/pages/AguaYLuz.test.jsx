@@ -140,6 +140,17 @@ describe('AguaYLuz Environment tab', () => {
     expect(asked.filter((url) => url.startsWith('https://api.weather.gov/'))).toHaveLength(2);
   });
 
+  it('asks the Water Data API nothing when the tab opens: the gauges are read only when their button is pressed', async () => {
+    const fetchSpy = stubCatalogue();
+    render(<MemoryRouter initialEntries={['/aguayluz?tab=environment']}><AguaYLuz /></MemoryRouter>);
+    expect(await screen.findByText(/23 earthquakes of magnitude 2.5 or more/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Read the gauges' })).toBeInTheDocument();
+    // the host is compared whole, on the parsed address: a substring test would also match "https://other.example/?q=api.waterdata.usgs.gov"
+    expect(fetchSpy.mock.calls.map(([url]) => new URL(String(url)).hostname).filter((host) => host === 'api.waterdata.usgs.gov')).toEqual([]);
+    expect(document.querySelectorAll('[data-gauge-row]')).toHaveLength(0);
+    expect(document.querySelector('[data-gauges-unavailable]')).toBeNull();
+  });
+
   it('reads nothing while another tab is showing, and reads when the Environment tab is opened', async () => {
     const fetchSpy = stubCatalogue();
     render(<MemoryRouter><AguaYLuz /></MemoryRouter>);
