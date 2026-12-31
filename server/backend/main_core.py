@@ -27,6 +27,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+from hub.ingest import _stored_created_date
 from hub.project_signs import build_project_signs, render_sign_html, write_project_signs
 from server.backend.seed_federation import seed_federation_collections
 
@@ -139,7 +140,6 @@ def _now() -> str:
 def _row(row: sqlite3.Row) -> dict[str, Any]:
     d = json.loads(row["data"])
     d.setdefault("id", row["entity_id"])
-    d.setdefault("created_date", row["updated_at"])
     d.setdefault("updated_date", row["updated_at"])
     return d
 
@@ -526,7 +526,7 @@ async def bulk_create(entity_name: str, request: Request):
         for item in items:
             entity_id = item.get("id") or str(uuid.uuid4())
             item.setdefault("id", entity_id)
-            item.setdefault("created_date", ts)
+            item["created_date"] = item.get("created_date") or _stored_created_date(c, entity_name, entity_id) or ts
             item["updated_date"] = ts
             c.execute(
                 "INSERT OR REPLACE INTO entities (entity_type, entity_id, data, updated_at) VALUES (?,?,?,?)",

@@ -65,11 +65,12 @@ def domain_for(module: Any) -> str:
 # ── Pure decision core ──────────────────────────────────────────────────────────
 
 def _ts(alert: dict[str, Any]) -> str:
-    """Recency key for an alert row (occurred/observed, else created)."""
+    """Recency key for an alert row (occurred/observed, else created, else updated)."""
     return str(
         alert.get("occurred_at")
         or alert.get("observed_at")
         or alert.get("created_date")
+        or alert.get("updated_date")
         or ""
     )
 

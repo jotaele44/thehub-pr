@@ -14,14 +14,15 @@ Design notes:
 
 * **Idempotent.** Re-ingesting the same aggregate replaces rows in place
   (``INSERT OR REPLACE`` on the ``(entity_type, entity_id)`` primary key) — no
-  duplicates, stable counts.
+  duplicates, stable counts. A row keeps the ``created_date`` it was first stored
+  with; only ``updated_date`` moves on each ingest.
 * **No server process required.** The bridge writes ``data/hub.db`` directly with
   the *same* DDL as ``server/backend/main.py::_init_db``, so the store and this
   bridge can never diverge; the server picks the rows up on its next read.
 * **Canonical, lossless.** The full canonical row (including the aggregate's
   ``_producers`` provenance array) is stored verbatim in the JSON ``data`` column;
-  only an ``id`` key is injected so the server's read path (which backfills
-  ``id`` / ``created_date`` / ``updated_date``) and mutations key off it.
+  only the store's own keys are added: ``id``, which the server's reads and
+  mutations key off, and the ``created_date`` / ``updated_date`` pair.
 
 Stream -> collection naming is a single module constant (``STREAM_TO_COLLECTION``)
 so the frontend-facing retarget (Phase 2: map onto the UI's per-domain collection
@@ -604,12 +605,24 @@ def _read_jsonl(path: Path) -> List[Dict[str, Any]]:
     return rows
 
 
+def _stored_created_date(conn: sqlite3.Connection, collection: str, entity_id: str) -> Optional[str]:
+    """The ``created_date`` a stored row already carries, or None (no row, or undated)."""
+    row = conn.execute(
+        "SELECT data FROM entities WHERE entity_type=? AND entity_id=?", (collection, entity_id)
+    ).fetchone()
+    return json.loads(row[0]).get("created_date") if row else None
+
+
 def _upsert(conn: sqlite3.Connection, collection: str, entity_id: str,
             payload: Dict[str, Any], ts: str) -> None:
-    """Store one row, mirroring server/backend/main.py::bulk_create semantics."""
+    """Store one row, mirroring server/backend/main_core.py::bulk_create semantics.
+
+    ``created_date`` is when the Hub first stored the row: the payload's own date
+    wins, then the date already stored, then ``ts`` for a row seen for the first time.
+    """
     item = dict(payload)
     item["id"] = entity_id
-    item.setdefault("created_date", ts)
+    item["created_date"] = item.get("created_date") or _stored_created_date(conn, collection, entity_id) or ts
     item["updated_date"] = ts
     conn.execute(
         "INSERT OR REPLACE INTO entities (entity_type, entity_id, data, updated_at) "
@@ -928,8 +941,10 @@ def ingest_aggregate(aggregate_dir: str | Path, db_path: str | Path) -> dict:
         monitors = project_source_monitors(agg, now=ts)
         if monitors is not None:
             monitor_pairs, monitor_summary = monitors
-            conn.execute("DELETE FROM entities WHERE entity_type=?", (MONITOR_COLLECTION,))
             _ingest_pairs(conn, MONITOR_COLLECTION, monitor_pairs, ts, collections, always=True)
+            # Drop sources this run did not write. Deleting afterwards, not before,
+            # lets the surviving rows keep their created_date.
+            conn.execute("DELETE FROM entities WHERE entity_type=? AND updated_at<>?", (MONITOR_COLLECTION, ts))
             _ingest_pairs(conn, MONITOR_SUMMARY_COLLECTION, [(MONITOR_SUMMARY_ID, monitor_summary)],
                           ts, collections, always=True)
 
