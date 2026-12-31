@@ -32,6 +32,12 @@ def test_rank_none_cursor_returns_all():
     assert len(notif.rank_new_alerts([_alert("HYDRO_OPS"), _alert("SEISMIC_GEO")], None)) == 2
 
 
+def test_rank_falls_back_to_updated_date_for_an_otherwise_undated_alert():
+    alert = {"module": "HYDRO_OPS", "updated_date": "2026-07-19T10:00:00Z"}
+    assert notif.rank_new_alerts([alert], "2026-07-19T00:00:00Z") == [alert]
+    assert notif.rank_new_alerts([alert], "2026-07-20T00:00:00Z") == []
+
+
 # ── preference resolution ─────────────────────────────────────────────────────────
 
 def test_resolve_pref_per_domain_overrides_global():

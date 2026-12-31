@@ -406,3 +406,60 @@ def test_ingest_without_monitor_file_keeps_previous_monitor_rows(valid_package, 
     summary = ingest_aggregate(agg, db)
     assert "MonitoredSources" not in summary["collections"]
     assert set(_rows(db, "MonitoredSources")) == {"moneysweep-pr:usaspending_prime"}
+
+
+# ── created_date: when the Hub first stored a row ─────────────────────────────
+
+_T1 = "2026-01-01T00:00:00+00:00"
+_T2 = "2026-02-01T00:00:00+00:00"
+
+
+def _ingest_at(monkeypatch, ts, agg, db):
+    monkeypatch.setattr("hub.ingest._now", lambda: ts)
+    return ingest_aggregate(agg, db)
+
+
+def _write_links(agg, *rel_ids):
+    agg.mkdir(exist_ok=True)
+    rows = [{"relationship_id": rel_id, "source_entity_id": f"ent_a_{rel_id}",
+             "target_entity_id": f"ent_b_{rel_id}", "relationship_type": "entity_correlation",
+             "confidence": 0.9, "created_at": "1970-01-01T00:00:00Z"} for rel_id in rel_ids]
+    (agg / "correlations.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+
+
+def test_reingest_keeps_the_first_created_date(tmp_path, monkeypatch):
+    agg, db = tmp_path / "agg", tmp_path / "hub.db"
+    _write_links(agg, "rel_1")
+    _ingest_at(monkeypatch, _T1, agg, db)
+    _write_links(agg, "rel_1", "rel_2")
+    _ingest_at(monkeypatch, _T2, agg, db)
+
+    links = _rows(db, "CrossoverLinks")
+    assert (links["rel_1"]["created_date"], links["rel_1"]["updated_date"]) == (_T1, _T2)
+    # First seen in the second ingest, so that run is its creation.
+    assert links["rel_2"]["created_date"] == _T2
+
+
+def test_reingest_keeps_monitored_source_created_dates(tmp_path, monkeypatch):
+    agg, db = tmp_path / "agg", tmp_path / "hub.db"
+    _write_monitor(agg, ["usaspending_prime", "usaspending_subawards"])
+    _ingest_at(monkeypatch, _T1, agg, db)
+    _write_monitor(agg, ["usaspending_subawards"])
+    _ingest_at(monkeypatch, _T2, agg, db)
+
+    rows = _rows(db, "MonitoredSources")
+    assert set(rows) == {"moneysweep-pr:usaspending_subawards"}  # the dropped source still leaves
+    kept = rows["moneysweep-pr:usaspending_subawards"]
+    assert (kept["created_date"], kept["updated_date"]) == (_T1, _T2)
+
+
+def test_ingest_prefers_the_payloads_own_created_date(tmp_path, monkeypatch):
+    agg, db = tmp_path / "agg", tmp_path / "hub.db"
+    agg.mkdir()
+    entity = {"entity_id": "ent_1", "name": "FEMA"}
+    (agg / "entities.jsonl").write_text(json.dumps(entity) + "\n")
+    _ingest_at(monkeypatch, _T1, agg, db)
+    own = "2020-05-05T00:00:00Z"
+    (agg / "entities.jsonl").write_text(json.dumps({**entity, "created_date": own}) + "\n")
+    _ingest_at(monkeypatch, _T2, agg, db)
+    assert _rows(db, "Entities")["ent_1"]["created_date"] == own

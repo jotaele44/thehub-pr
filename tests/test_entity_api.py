@@ -8,6 +8,9 @@ a wrong answer).
 """
 from __future__ import annotations
 
+import json
+import sqlite3
+
 import pytest
 
 pytest.importorskip("fastapi")
@@ -120,3 +123,41 @@ def test_filter_oversized_limit_is_clamped_not_unbounded(client):
     )
     assert response.status_code == 200
     assert len(response.json()) == 5  # bounded by the actual row count, not the huge prefetch
+
+
+# ── created_date: when the Hub first stored a row ────────────────────────────
+
+def _bulk(client, *items):
+    response = client.post("/api/entities/TestThing/bulk", json={"items": list(items)}, headers=auth())
+    assert response.status_code == 200
+    return response.json()
+
+
+def test_bulk_resend_keeps_the_first_created_date(client):
+    first = _bulk(client, {"id": "row-1", "name": "a"})[0]
+    second = _bulk(client, {"id": "row-1", "name": "b"})[0]
+    assert second["created_date"] == first["created_date"]
+    assert second["updated_date"] > first["updated_date"]
+    assert client.get("/api/entities/TestThing/row-1").json() == second
+
+
+def test_bulk_resend_prefers_an_explicit_created_date(client):
+    _bulk(client, {"id": "row-1"})
+    own = "2020-05-05T00:00:00Z"
+    assert _bulk(client, {"id": "row-1", "created_date": own})[0]["created_date"] == own
+
+
+def test_row_without_created_date_is_not_given_its_update_time(client):
+    conn = sqlite3.connect(backend_main.DB_PATH)
+    conn.execute(
+        "INSERT INTO entities (entity_type, entity_id, data, updated_at) VALUES (?,?,?,?)",
+        ("TestThing", "undated", json.dumps({"name": "x"}), "2026-01-01T00:00:00Z"),
+    )
+    conn.commit()
+    conn.close()
+
+    listed = client.get("/api/entities/TestThing").json()
+    filtered = client.post("/api/entities/TestThing/filter", json={"filters": {}}).json()
+    one = client.get("/api/entities/TestThing/undated").json()
+    assert listed == filtered == [one]
+    assert one == {"id": "undated", "name": "x", "updated_date": "2026-01-01T00:00:00Z"}
