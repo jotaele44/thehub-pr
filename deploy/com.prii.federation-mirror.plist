@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Example launchd job: back up the federation repositories every day at 03:17.
+  A Mac that is asleep then runs the job when it wakes; one that is shut down skips it.
+
+  Before installing, replace every /Users/YOU path. Then:
+    cp deploy/com.prii.federation-mirror.plist ~/Library/LaunchAgents/
+    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.prii.federation-mirror.plist
+    launchctl kickstart gui/$(id -u)/com.prii.federation-mirror
+
+  Never put a token in this file. If a login Keychain item named federation-read-token
+  exists, its value is used; otherwise the job reads the public repositories anonymously.
+  See docs/federation/MIRROR_BACKUP.md.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.prii.federation-mirror</string>
+  <key>WorkingDirectory</key>
+  <string>/Users/YOU/thehub-pr</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/sh</string>
+    <string>-c</string>
+    <string>FEDERATION_READ_TOKEN="$(security find-generic-password -s federation-read-token -w 2>/dev/null)"; export FEDERATION_READ_TOKEN; exec .venv/bin/python tools/mirror_federation.py</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>FEDERATION_MIRROR_DIR</key>
+    <string>/Users/YOU/Backups/federation</string>
+    <!-- launchd has a minimal PATH; Homebrew's git-lfs lives in one of the first two. -->
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+  </dict>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>3</integer>
+    <key>Minute</key>
+    <integer>17</integer>
+  </dict>
+  <key>ProcessType</key>
+  <string>Background</string>
+  <key>StandardOutPath</key>
+  <string>/Users/YOU/Library/Logs/federation-mirror.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/YOU/Library/Logs/federation-mirror.log</string>
+</dict>
+</plist>

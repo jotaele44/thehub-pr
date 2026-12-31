@@ -103,6 +103,12 @@ CI runs on a PR that token opens wait for a maintainer to approve them, so the w
 `tools/check_docs_sync.py` itself and records the `docs-sync` status, the one check `main`
 requires, on the PR's head. Approve the PR's runs to see the rest of CI.
 
+## Mirror backup
+
+`tools/mirror_federation.py` keeps a verified local mirror of all seven repositories. Setup,
+schedule and restore steps are in
+[`docs/federation/MIRROR_BACKUP.md`](docs/federation/MIRROR_BACKUP.md).
+
 ## Desktop app
 
 Double-click launchers at the repo root start the local desktop app. The first
